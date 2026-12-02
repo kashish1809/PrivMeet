@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, Circle, Loader2, RotateCcw, X } from "lucide-react";
+import { AlertTriangle, Bell, BellRing, Check, Circle, Loader2, RotateCcw, X } from "lucide-react";
 
 import { duration, isProcessing } from "../format";
 import { Button, Card, ConfirmDialog, cx, ProgressBar } from "../ui";
+import { canNotify, isWatching, notifyWhenReady } from "./notifyWhenReady";
 
 /** The pipeline in order, in the words the rest of the app uses (see ui/Badge.jsx). */
 const STEPS = [
@@ -36,6 +37,31 @@ function useElapsed(meeting) {
   }, [key, working, meeting.id]);
 
   return Math.max(0, (now - (firstSeen.get(key) ?? now)) / 1000);
+}
+
+/** Asks for permission on the click, as browsers require, then says what will happen. */
+function NotifyButton({ meeting }) {
+  const [on, setOn] = useState(() => isWatching(meeting.id));
+  const [refused, setRefused] = useState(false);
+
+  async function ask() {
+    const granted = await notifyWhenReady(meeting.id).catch(() => false);
+    setOn(granted);
+    setRefused(!granted);
+  }
+
+  if (refused) {
+    return (
+      <p role="status" className="text-xs text-zinc-500 dark:text-zinc-400">
+        Notifications are blocked for PrivMeet. Allow them in the browser’s site settings.
+      </p>
+    );
+  }
+  return (
+    <Button variant="secondary" size="sm" icon={on ? BellRing : Bell} disabled={on} onClick={ask}>
+      {on ? "We will notify you" : "Notify me when it is ready"}
+    </Button>
+  );
 }
 
 function Failed({ meeting, onRetry }) {
@@ -145,13 +171,14 @@ export default function ProcessingSteps({ meeting, onRetry, onCancel }) {
         The transcript and notes appear here as each step finishes.
       </p>
 
-      {onCancel && (
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {canNotify() && <NotifyButton key={meeting.id} meeting={meeting} />}
+        {onCancel && (
           <Button variant="secondary" size="sm" icon={X} disabled={cancelling} onClick={() => setAsking(true)}>
             {cancelling ? "Cancelling…" : "Cancel"}
           </Button>
-        </div>
-      )}
+        )}
+      </div>
 
       <ConfirmDialog
         open={asking}
