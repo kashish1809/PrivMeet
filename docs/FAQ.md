@@ -142,3 +142,70 @@ file from disk. There is no trash: the confirmation is the last step.
 Your browser also keeps small preferences (theme, font, recorder choices) in `localStorage`.
 Clearing the site data for `127.0.0.1:8000` removes them.
 
+## Using it
+
+### Which file types work?
+
+`.mp3`, `.wav`, `.m4a`, `.mp4`, `.webm`, `.ogg`, `.opus`, `.flac`, `.mkv` and `.mov`. The
+server checks the extension, the size (2 GB by default, `MAX_UPLOAD_MB`) and then the file
+itself with `ffprobe`, so a renamed file without an audio track is refused with "No audio
+stream found" instead of failing later. The browser's own recorder produces `.webm` with Opus
+audio, which is one of the supported types.
+
+### Which languages does it understand?
+
+Whisper detects the spoken language by itself and handles most of the languages it was trained
+on, including English, Hindi, Tamil, Telugu, Bengali, Spanish, French and German. Accuracy
+depends on the model: the low tier's `base` model is the weakest, and a larger model on the
+Models page does noticeably better on accented speech and on languages other than English.
+
+There is no language picker in the app yet. The upload endpoint already accepts `language` (an
+ISO code such as `hi`, empty for auto-detect) and `translate=1` for English output; see
+[API.md](API.md#post-apimeetings).
+
+### How long can a meeting be?
+
+There is no limit in the code beyond the 2 GB upload and your disk. Time grows with the length:
+a 10-minute file takes tens of seconds on the low tier, and a 45–60 minute recording is the
+case the pipeline is tested on. The summary is written in chunks and then combined, so a long
+transcript does not overflow the model's context window. Very long recordings are best
+processed on the mid or high tier.
+
+### Can I fix a name or a line in the transcript?
+
+Yes for names: open the meeting, click the speaker's name in the **Participants** card and type
+the right one. If two speakers are really one person, use **Merge into…**. Both survive a
+reload and show up in search and in every export.
+
+Editing the text of a single line is supported by the server but has no button in the app yet;
+[API.md](API.md) documents the endpoint.
+
+### Does it work without an internet connection?
+
+Yes, once the Docker images and the models are on the machine. Transcription, speaker labels and
+summaries all run locally, and the app makes no request of its own. The first start and the
+first meeting need the connection to download the images and the models.
+
+### Can several people use one PrivMeet?
+
+No. There are no accounts and no sharing between users: it is one person's app on one machine.
+Two people can each run their own copy and move meetings between them with a backup zip
+(above). Exposing one copy to a team means putting your own authentication in front of it; see
+[SECURITY.md](../SECURITY.md).
+
+### Can I use it from my phone?
+
+Not as it ships. The layout adapts to a phone-sized screen, but the server binds to
+`127.0.0.1` and has no login, so another device cannot reach it safely. Use it on the machine
+that runs it.
+
+## Getting help
+
+- Something in the app: the [user guide](USER_GUIDE.md), and the troubleshooting table at its
+  end.
+- Installing, Docker, the GPU or the environment variables: [README.md](../README.md).
+- The HTTP API: [API.md](API.md).
+- A bug or a security problem: [SECURITY.md](../SECURITY.md) says how to report one privately;
+  ordinary bugs go to the repository's issue tracker.
+
+
