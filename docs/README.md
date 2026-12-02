@@ -69,3 +69,29 @@ These are binary or drawn files, not prose. They are listed here so they can be 
 | [logo.svg](ui/logo.svg) | The master pixel speech-bubble logo. The desktop icon and the installers are rendered from it. |
 | [logo-mockup.png](ui/logo-mockup.png) | The structure reference the logo was drawn from. |
 | [logo-texture-ref.jpg](ui/logo-texture-ref.jpg) | The texture reference for the logo. |
+
+## Glossary
+
+Words the documents use without defining them. Each row points at a document that uses the
+word in context.
+
+| Term | What it means | Used in |
+|---|---|---|
+| **tier** | The hardware profile the server picks at startup: `low`, `mid` or `high`, from the RAM and whether an NVIDIA GPU works. It decides the Whisper model, the summary model and the thread count. `TIER=` forces one. | [README.md](../README.md#hardware-tiers), [ARCHITECTURE.md](ARCHITECTURE.md) |
+| **diarization** | Working out who spoke when, so each transcript line gets a speaker label. sherpa-onnx does it on the machine; it is off on the low tier because it needs about 0.3 GB more RAM. | [ARCHITECTURE.md](ARCHITECTURE.md), [BENCHMARKS.md](BENCHMARKS.md) |
+| **WER** | Word error rate: the share of words a transcript gets wrong against a reference transcript, as a percentage. Lower is better. | [BENCHMARKS.md](BENCHMARKS.md) |
+| **RSS** | Resident set size: the physical memory a process is holding right now. It counts a shared page in every process that maps it, so adding up processes overstates the total. | [BENCHMARKS.md](BENCHMARKS.md) |
+| **PSS** | Proportional set size: like RSS, but a shared page is divided between the processes that map it, so a sum of PSS values is the real memory cost. | [BENCHMARKS.md](BENCHMARKS.md), [TECH_STACK.md](TECH_STACK.md) |
+| **feature flag** | A short name in the `features` list of `GET /api/system/` that marks a capability added after v1. The web app shows a control only when its flag is present, so an older server never offers a button that fails. | [API.md](API.md), [TASKS.md](TASKS.md) |
+| **ggml** | The model file format whisper.cpp loads (for example `ggml-base.bin`), including the quantized 8-bit files used to cut memory and time. | [ARCHITECTURE.md](ARCHITECTURE.md), [native/README.md](../native/README.md) |
+| **FTS5** | SQLite's full-text search extension. PrivMeet keeps a `segment_fts` table with triggers so meeting and transcript search stays in step with edits. | [TECH_STACK.md](TECH_STACK.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
+| **CSRF** | Cross-site request forgery: another site making a write with your cookies. Every write here needs an `X-CSRFToken` header equal to the `csrftoken` cookie, and the server checks `Origin` as well. | [API.md](API.md), [SECURITY.md](../SECURITY.md) |
+| **map-reduce** | Summarizing a long transcript in two passes: split it into chunks and summarize each (map), then combine those summaries (reduce), so no single request exceeds the model's context window. | [ARCHITECTURE.md](ARCHITECTURE.md), [PLAN.md](PLAN.md) |
+| **Ollama** | The local server that runs the summary model, at `http://127.0.0.1:11434` by default. It is the default provider; a cloud provider is opt-in. | [README.md](../README.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
+| **compose override** | A second Compose file merged over `compose.yml` with `-f`. `compose.gpu.yml` gives the server and Ollama the NVIDIA GPU; without it the stack runs on the CPU. | [README.md](../README.md#using-an-nvidia-gpu), [TASKS.md](TASKS.md) |
+
+## Keeping this index current
+
+A new document, or a new README, gets a row here in the same branch that adds it. A document
+that is deleted loses its row. Links are relative, so the index works on GitHub and in a local
+checkout.
