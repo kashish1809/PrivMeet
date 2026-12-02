@@ -212,7 +212,7 @@ pub fn has_cuda() -> bool {
 }
 
 /// The error of the last CUDA failure ("" when the GPU never failed): DATA_DIR/cuda_broken.json,
-/// the same file the Python worker writes.
+/// written when a GPU run falls back to the CPU and read on every later run.
 pub fn cuda_error(data_dir: &Path) -> String {
     std::fs::read_to_string(data_dir.join("cuda_broken.json"))
         .ok()
