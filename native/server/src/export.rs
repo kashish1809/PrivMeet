@@ -441,7 +441,7 @@ fn valid(y: i64, m: u32, d: u32) -> bool {
     d >= 1 && (1..=12).contains(&m) && db::civil_from_days(db::days_from_civil(y, m, d)) == (y, m, d)
 }
 
-/// Monday = 0, as Python's date.weekday().
+/// Monday = 0.
 fn weekday(days: i64) -> i64 {
     (days + 3).rem_euclid(7) // 1970-01-01 was a Thursday
 }
@@ -463,7 +463,7 @@ pub fn resolve_due(text: &str, anchor: i64) -> Option<i64> {
     if has(r"\bnext week\b") {
         return Some(anchor + 7 - weekday(anchor)); // the Monday after
     }
-    // full names first, then abbreviations: Python's dict order
+    // full names first, then abbreviations, so the first match wins
     let names = DAY_NAMES.iter().map(|n| n.to_string()).chain(DAY_NAMES.iter().map(|n| n[..3].to_string()));
     for (k, name) in names.enumerate() {
         if has(&format!(r"\b{name}\b")) {

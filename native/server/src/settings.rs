@@ -62,7 +62,8 @@ fn kind(key: &str) -> Option<Kind> {
     SCHEMA.iter().find(|(k, _)| *k == key).map(|(_, kind)| *kind)
 }
 
-/// Python's `^[\w.\-/:]+$`: \w is any Unicode letter or digit, or "_".
+/// An Ollama model name: letters, digits, `_`, `.`, `-`, `/` and `:`; `\w` is any Unicode
+/// letter or digit, or "_".
 pub fn is_model_name(v: &str) -> bool {
     !v.is_empty() && v.chars().all(|c| c.is_alphanumeric() || "_.-/:".contains(c))
 }
@@ -98,7 +99,7 @@ fn check(key: &str, v: &Value, exists: &dyn Fn(&str) -> bool) -> Result<Value, S
             Value::String(s)
         }
         Kind::Int(lo, hi) => {
-            // JSON true is not a 1, and 5.0 is not an int (Python rejects both too)
+            // JSON true is not a 1, and 5.0 is not an int
             let n = v.as_i64().filter(|_| !v.is_boolean()).ok_or(format!("{key} must be a whole number."))?;
             if !(lo..=hi).contains(&n) {
                 return Err(format!("{key} must be between {lo} and {hi}."));

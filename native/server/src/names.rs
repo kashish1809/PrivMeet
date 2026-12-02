@@ -64,8 +64,8 @@ pub fn skeleton(word: &str) -> String {
     out
 }
 
-/// Python's difflib.SequenceMatcher(None, a, b).ratio(): 2 * matched / total, matched being the
-/// longest common block and, recursively, the blocks to its left and right.
+/// Similarity of two names, 0..1: 2 * matched / total, matched being the longest common
+/// block and, recursively, the blocks to its left and right.
 pub fn ratio(a: &str, b: &str) -> f64 {
     fn matched(a: &[char], b: &[char]) -> usize {
         let (mut best, mut ai, mut bj) = (0, 0, 0);
