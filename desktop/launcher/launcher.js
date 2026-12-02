@@ -70,6 +70,7 @@ let logLines = [];
 let logStreamStarted = false;
 let docsUrl = "";
 let running = false; // guards against a second Retry while a start is in flight
+let problem = ""; // what the failure panel says, for the diagnostics
 let abandoned = false; // the data was deleted while a start was waiting for the server
 let currentStep = ""; // the step in flight, so a thrown error can mark the right one failed
 
@@ -128,6 +129,7 @@ function showLogs(show) {
 }
 
 function hidePanel() {
+  problem = "";
   el.panel.hidden = true;
   el.retry.hidden = true;
   el.goOn.hidden = true;
@@ -136,6 +138,7 @@ function hidePanel() {
 function fail({ title, text, items = [], docs = "", logs = false }) {
   // Docker problems are not in the container logs; start-up problems are.
   if (logs) showLogs(true);
+  problem = `${title}: ${text}`;
   el.panel.hidden = false;
   el.panel.setAttribute("tabindex", "-1");
   el.panel.focus();
@@ -590,12 +593,12 @@ el.help.addEventListener("click", () => {
 el.helpClose.addEventListener("click", () => el.helpDialog.close());
 el.copyDiagnostics.addEventListener("click", () =>
   help(el.copyDiagnostics, "Collecting…", async () => {
-    await copyText(await invoke("diagnostics"));
+    await copyText(await invoke("diagnostics", { problem }));
     return "Copied. Paste it wherever you ask for help.";
   }),
 );
 el.saveLogs.addEventListener("click", () =>
-  help(el.saveLogs, "Collecting…", async () => `Saved to ${await invoke("save_logs")}`),
+  help(el.saveLogs, "Collecting…", async () => `Saved to ${await invoke("save_logs", { problem })}`),
 );
 el.checkUpdates.addEventListener("click", () => help(el.checkUpdates, "", () => invoke("open_releases")));
 el.report.addEventListener("click", () => help(el.report, "Collecting…", () => invoke("report_problem")));

@@ -123,15 +123,22 @@ async fn summary(app: &AppHandle) -> String {
     )
 }
 
-/// Everything for "Copy diagnostics".
+/// Everything for "Copy diagnostics". `problem` is what the launcher shows: a container that was
+/// never created has no log, so Docker's own message is often the only reason there is.
 #[tauri::command]
-pub async fn diagnostics(app: AppHandle) -> String {
-    format!("{}\n\nLast {LOG_LINES} log lines:\n{}\n", summary(&app).await, logs(&app).await)
+pub async fn diagnostics(app: AppHandle, problem: Option<String>) -> String {
+    let problem = problem.filter(|p| !p.trim().is_empty()).unwrap_or_else(|| "(none)".to_string());
+    let problem: String = problem.chars().take(2000).collect();
+    format!(
+        "{}\n\nProblem shown:\n{problem}\n\nLast {LOG_LINES} log lines:\n{}\n",
+        summary(&app).await,
+        logs(&app).await
+    )
 }
 
 /// Write the same text to the logs folder and say where.
 #[tauri::command]
-pub async fn save_logs(app: AppHandle) -> Result<String, String> {
+pub async fn save_logs(app: AppHandle, problem: Option<String>) -> Result<String, String> {
     let dir = app.path().app_log_dir().map_err(|e| format!("Could not find the logs folder: {e}"))?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
     let seconds = std::time::SystemTime::now()
@@ -139,7 +146,7 @@ pub async fn save_logs(app: AppHandle) -> Result<String, String> {
         .map(|d| d.as_secs())
         .unwrap_or_default();
     let path = dir.join(format!("privmeet-{seconds}.log"));
-    let text = diagnostics(app.clone()).await;
+    let text = diagnostics(app.clone(), problem).await;
     std::fs::write(&path, text).map_err(|e| format!("Could not write {}: {e}", path.display()))?;
     Ok(path.display().to_string())
 }
