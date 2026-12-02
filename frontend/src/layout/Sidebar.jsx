@@ -1,3 +1,6 @@
+// The sidebar: the five v2 items, the filled active pill, the icon rail below 900 px, the
+// phone drawer and the self-hosted card.
+
 import { Calendar, ChevronRight, Cpu, History, House, LayoutTemplate, Settings } from "lucide-react";
 
 import { TOOLS } from "../pages/Tools";

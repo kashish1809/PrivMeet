@@ -1,3 +1,6 @@
+// Body for a route whose real screen is not built yet, so an old link stays inside the
+// shell instead of showing Page not found.
+
 import { Card, EmptyState } from "../ui";
 
 /** Body for pages whose real screen lands in a later task; keeps every route inside the shell meanwhile. */
