@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, FileText, SearchX } from "lucide-react";
 
 import { meetingAudioUrl } from "../api";
@@ -101,7 +101,7 @@ export default function TranscriptPanel({ meeting, startAt = 0, onEditLine }) {
     showLine(current);
   }, [current, follow]);
 
-  const needle = query.trim();
+  const needle = useDeferredValue(query.trim()); // typing stays smooth while hundreds of lines re-filter
   const choices = useMemo(() => speakerChoices(meeting), [meeting]);
   const newSpeaker = useMemo(() => nextSpeaker(meeting), [meeting]);
   // A merge or an edit can remove a speaker whose chip was on; a chip nobody can see must not filter.
