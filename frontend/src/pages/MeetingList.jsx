@@ -9,6 +9,8 @@ import ListFilters from "../components/ListFilters";
 import MeetingRow from "../components/MeetingRow";
 import { applyFilters, fetchMeetings, filtersHash, hasFilters, readFilters } from "../components/meetingFilters";
 import { groupByDay } from "../components/meetingGroups";
+import { useShortcuts } from "../components/shortcuts";
+import ShortcutsDialog from "../components/ShortcutsDialog";
 import { isProcessing } from "../format";
 import { Button, Card, ConfirmDialog, EmptyState, SearchInput, toast } from "../ui";
 
@@ -153,6 +155,21 @@ export default function MeetingList() {
     if (failed.length) toast(`Could not download ${failed.map((m) => m.title).join(", ")}.`, "red");
   }
 
+  // Rows are reached through their title links, so Enter opens one with no code of ours.
+  function moveFocus(step) {
+    const links = [...document.querySelectorAll("[data-meeting-link]")];
+    const at = links.indexOf(document.activeElement);
+    const next = at < 0 ? (step > 0 ? 0 : links.length - 1) : Math.min(Math.max(at + step, 0), links.length - 1);
+    links[next]?.focus();
+  }
+
+  useShortcuts({
+    "/": () => document.querySelector("[data-list-search] input")?.focus(),
+    n: () => navigate("/new"),
+    ArrowDown: () => moveFocus(1),
+    ArrowUp: () => moveFocus(-1),
+  });
+
   return (
     <section className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
@@ -167,13 +184,15 @@ export default function MeetingList() {
         </div>
       </div>
 
-      <SearchInput
-        label="Search meetings"
-        placeholder="Search meetings and transcripts…"
-        value={filters.q}
-        onChange={(e) => change({ ...filters, q: e.target.value })}
-        className="w-full max-w-md"
-      />
+      <div data-list-search>
+        <SearchInput
+          label="Search meetings"
+          placeholder="Search meetings and transcripts…"
+          value={filters.q}
+          onChange={(e) => change({ ...filters, q: e.target.value })}
+          className="w-full max-w-md"
+        />
+      </div>
 
       <ListFilters filters={filters} onChange={change} tags={withTags ? tags : null} />
 
@@ -249,6 +268,8 @@ export default function MeetingList() {
       >
         “{pendingDelete?.title}” and its audio file will be removed. This cannot be undone.
       </ConfirmDialog>
+
+      <ShortcutsDialog page="list" />
 
       <ConfirmDialog
         open={confirmingBulk}

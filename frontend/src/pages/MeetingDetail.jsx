@@ -9,6 +9,8 @@ import NotesTab from "../components/NotesTab";
 import ParticipantsCard from "../components/ParticipantsCard";
 import ProcessingSteps from "../components/ProcessingSteps";
 import RegenerateDialog, { canRegenerate } from "../components/RegenerateDialog";
+import { useShortcuts } from "../components/shortcuts";
+import ShortcutsDialog from "../components/ShortcutsDialog";
 import SummaryPanel from "../components/SummaryPanel";
 import TranscriptPanel from "../components/TranscriptPanel";
 
@@ -98,6 +100,8 @@ export default function MeetingDetail({ id }) {
   }
 
   const closeRegenerate = useCallback(() => setRegenerating(false), []);
+
+  useShortcuts(Object.fromEntries(TABS.map((t, i) => [String(i + 1), () => setTab(t.value)])));
 
   async function removeMeeting() {
     setConfirmingDelete(false);
@@ -209,6 +213,8 @@ export default function MeetingDetail({ id }) {
           load(); // the status is now "processing", which starts the 2 s poll again
         }}
       />
+
+      <ShortcutsDialog page="detail" />
 
       <ConfirmDialog
         open={confirmingDelete}
