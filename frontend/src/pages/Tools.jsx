@@ -1,3 +1,5 @@
+// The old #/tools/* routes: stubs that name the page each tool moved to in v2.
+
 import { AudioLines, CheckSquare, LayoutGrid, ListTree } from "lucide-react";
 
 import Placeholder from "../layout/Placeholder";

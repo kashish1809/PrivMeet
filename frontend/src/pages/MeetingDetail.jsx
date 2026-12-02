@@ -1,3 +1,6 @@
+// The meeting page: header, the Summary / Transcript / Action Items / Notes tabs, the
+// right column, the 2 s poll while processing, and Retry when a run fails.
+
 import { useCallback, useEffect, useId, useState } from "react";
 import { deleteMeeting, getMeeting, patchMeeting, retryMeeting, useFeatures } from "../api";
 import { isProcessing } from "../format";

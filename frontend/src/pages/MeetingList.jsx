@@ -1,3 +1,6 @@
+// The Meetings page: the search box (from #/meetings?q=), day groups, rows and the 2 s
+// poll while anything is processing.
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Plus, SearchX } from "lucide-react";
 

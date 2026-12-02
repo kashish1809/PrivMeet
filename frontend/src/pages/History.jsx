@@ -1,3 +1,6 @@
+// The old #/history route: a stub that sends the reader to the Meetings page, which
+// replaced History in v2.
+
 import { History as HistoryIcon } from "lucide-react";
 
 import Placeholder from "../layout/Placeholder";

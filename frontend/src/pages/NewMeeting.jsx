@@ -1,3 +1,5 @@
+// New Meeting: the upload card and the Record instead card.
+
 import { useState } from "react";
 import { FileAudio, Mic, Sparkles, Upload, Users } from "lucide-react";
 
