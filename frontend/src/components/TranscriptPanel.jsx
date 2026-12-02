@@ -1,36 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FileText, SearchX } from "lucide-react";
+import { Copy, FileText, SearchX } from "lucide-react";
 
 import { meetingAudioUrl } from "../api";
 import { duration, isProcessing } from "../format";
-import { Avatar, cx, EmptyState, SearchInput, Toggle, focusRing } from "../ui";
+import { Button, EmptyState, SearchInput, toast, Toggle } from "../ui";
 import Player from "./Player";
 import QABox from "./QABox";
+import { copyText } from "./ShareMenu";
+import TranscriptRow from "./TranscriptRow";
+import { lineText, speakerName, transcriptText } from "./transcriptText";
 
-/** Split text around the query so matches can be wrapped in <mark> without innerHTML. */
-export function highlighted(text, query) {
-  if (!query) return text;
-  const lower = text.toLowerCase();
-  const needle = query.toLowerCase();
-  const parts = [];
-  let at = 0;
-  for (;;) {
-    const i = lower.indexOf(needle, at);
-    if (i === -1) break;
-    if (i > at) parts.push(text.slice(at, i));
-    // primary-*, never amber-*: the theme remap (R1.1) only knows zinc, primary and the
-    // Badge tones, so a fixed amber highlight would be the one thing that ignores the theme.
-    parts.push(
-      <mark key={i} className="rounded bg-primary-200/70 text-inherit dark:bg-primary-500/30">
-        {text.slice(i, i + needle.length)}
-      </mark>,
-    );
-    at = i + needle.length;
-  }
-  if (!parts.length) return text;
-  parts.push(text.slice(at));
-  return parts;
-}
+const NONE = [];
 
 /** Index of the segment being played: the last one that starts at or before `time`. */
 export function segmentAt(segments, time) {
@@ -54,15 +34,19 @@ export function segmentAt(segments, time) {
  * - QABox sits under the list, and its [mm:ss] citations seek this same player.
  */
 export default function TranscriptPanel({ meeting, startAt = 0 }) {
-  const segments = meeting.segments || [];
+  const segments = meeting.segments || NONE;
   const audio = useRef(null);
-  const rows = useRef({});
+  const list = useRef(null);
   const [time, setTime] = useState(startAt);
   const [playing, setPlaying] = useState(false);
   const [follow, setFollow] = useState(true);
   const [query, setQuery] = useState("");
 
   const current = segmentAt(segments, time);
+
+  /** Scroll one line into view, if the filters have not hidden it. */
+  const showLine = (index) =>
+    list.current?.querySelector(`[data-line="${index}"]`)?.scrollIntoView({ block: "nearest" });
 
   const seek = useCallback((seconds) => {
     const el = audio.current;
@@ -108,22 +92,24 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
   // Keep the playing line in view, but never yank the list while the user scrolls it.
   useEffect(() => {
     if (!follow || current < 0) return;
-    rows.current[current]?.scrollIntoView({ block: "nearest" });
+    showLine(current);
   }, [current, follow]);
 
+  const needle = query.trim();
+  const lines = useMemo(() => segments.map((segment, index) => ({ segment, index })), [segments]);
   const matches = useMemo(() => {
-    if (!query.trim()) return null;
-    const needle = query.trim().toLowerCase();
-    return segments
-      .map((s, i) => ({ ...s, i }))
-      .filter((s) => s.text.toLowerCase().includes(needle));
-  }, [segments, query]);
+    if (!needle) return null;
+    const wanted = needle.toLowerCase();
+    return lines.filter(({ segment }) => segment.text.toLowerCase().includes(wanted));
+  }, [lines, needle]);
+  const shown = matches ?? lines;
 
-  const shown = matches ?? segments.map((s, i) => ({ ...s, i }));
-  const speakerName = (speaker) =>
-    speaker === null || speaker === undefined
-      ? "Speaker"
-      : meeting.speaker_names?.[speaker] || `Speaker ${speaker + 1}`;
+  const copy = useCallback((text, what) => {
+    copyText(text)
+      .then(() => toast(`Copied ${what}`, "green"))
+      .catch(() => toast(`Could not copy ${what}. Select it and copy it by hand.`, "red"));
+  }, []);
+  const copyLine = useCallback((segment) => copy(lineText(meeting, segment), "the line"), [copy, meeting]);
 
   if (!segments.length) {
     return (
@@ -145,6 +131,9 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
           onChange={(e) => setQuery(e.target.value)}
           className="min-w-48 flex-1"
         />
+        <Button variant="secondary" size="sm" icon={Copy} onClick={() => copy(transcriptText(meeting), "the transcript")}>
+          Copy all
+        </Button>
         <Toggle checked={follow} onChange={setFollow} label="Follow playback" />
         <span className="hidden text-xs text-zinc-400 sm:inline dark:text-zinc-500">
           Space plays and pauses
@@ -169,49 +158,28 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
       />
 
       <ol
+        ref={list}
         className="max-h-[min(32rem,70vh)] space-y-0.5 overflow-y-auto rounded-xl border border-zinc-200 p-1 dark:border-zinc-800"
         aria-label="Transcript"
       >
-        {shown.map((s) => {
-          const active = s.i === current;
-          return (
-            <li key={s.i} ref={(el) => (rows.current[s.i] = el)}>
-              <button
-                type="button"
-                onClick={() => seek(s.start)}
-                aria-current={active ? "true" : undefined}
-                className={cx(
-                  "flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left transition-colors",
-                  active
-                    ? "bg-primary-50 dark:bg-primary-950/60"
-                    : "hover:bg-zinc-50 dark:hover:bg-zinc-800/60",
-                  focusRing,
-                )}
-              >
-                <Avatar name={speakerName(s.speaker)} colorKey={s.speaker ?? "?"} size="sm" className="mt-0.5" />
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-xs font-medium text-zinc-700 dark:text-zinc-200">
-                      {speakerName(s.speaker)}
-                    </span>
-                    <span className="font-mono text-[11px] text-zinc-400 tabular-nums dark:text-zinc-500">
-                      {duration(s.start)}
-                    </span>
-                  </span>
-                  <span className="mt-0.5 block text-sm text-zinc-700 dark:text-zinc-300">
-                    {highlighted(s.text, query.trim())}
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
+        {shown.map(({ segment, index }) => (
+          <TranscriptRow
+            key={segment.id ?? index}
+            segment={segment}
+            index={index}
+            name={speakerName(meeting, segment.speaker)}
+            query={needle}
+            active={index === current}
+            onSeek={seek}
+            onCopy={copyLine}
+          />
+        ))}
       </ol>
 
       {matches && !matches.length && (
         <div className="flex items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
           <SearchX className="size-4 shrink-0" aria-hidden="true" />
-          No line contains “{query.trim()}”.
+          No line contains “{needle}”.
         </div>
       )}
 
