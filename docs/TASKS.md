@@ -71,7 +71,11 @@ further down is kept only as the specification each was built to, and its headin
 | **R1.18** auto title + speaker suggestions | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | the same summary call returns `title` and `speakers`; `auto_title` (set by an untitled upload, cleared by a title PATCH) lets the title replace the file name; `speaker_suggestions` (migration 5) from the inferred names and the model's, kept only when the name was said, never written to `speaker_names`; flag `suggestions`. Checked on the test meeting with Groq and qwen2.5:1.5b. |
 | **R1.19** storage + audio retention | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | `GET /api/storage/` (recordings, models, database, free disk; matched `du -b` exactly), `DELETE /api/meetings/<id>/audio` (notes, transcript, search and exports stay; audio 404, retry 409), `has_audio` on every row, settings key `keep_audio`, a Storage card on the Models page; flag `storage`. |
 | **R1.20** backup + restore | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | `native/server/src/backup.rs`: `GET /api/backup.zip?audio=0\|1` (meetings, transcripts, questions, own templates, settings without API keys; zip via `export::zip`), `POST /api/restore` with a small stored-zip reader (refuses `../`, absolute, backslash and compressed members; CRC checked; fresh file names; every field validated; existing meetings skipped); "Your data" in Settings → General; flag `backup`. **Shortcut:** the backup zip is built in memory. |
+| **D4.1** docs index + glossary | Harsha | `docs/harsha/D4.1-docs-index` | `docs/README.md`: what each document is for and who reads it (the root docs, every `docs/*.md`, the three folder READMEs and the `docs/ui/` design files), a start-by-role table, and a twelve-term glossary |
+| **D4.2** user guide | Harsha | `docs/harsha/D4.2-user-guide` | `docs/USER_GUIDE.md`: every screen in the order a user meets it, the recorder controls and failure paths, the meeting tabs with Share and Download, the settings tabs, a table of what leaves the machine, and troubleshooting |
+| **D4.4** FAQ | Harsha | `docs/harsha/D4.4-faq` | `docs/FAQ.md`: privacy, hardware, data (storage, backup, the Django import, uninstalling) and use (file types, languages, length, names), each answer linking to the full document |
 | **D4.5** remove stale comments | Harsha | `docs/harsha/D4.5-stale-comments` | comment lines only, in `native/server/src/*.rs`, `frontend/src/**`, `desktop/src-tauri/src/*.rs` and `desktop/launcher/*`: the "port of Python's X" and "faster-whisper did this" notes now describe the Rust code, the `manage.py dumpdata` note in `cli.rs` no longer names the old backend, and the "not merged yet" notes in `Home.jsx`, `format.js`, `record/{NotesCard,session}.js`, `Templates.jsx` and `media.rs` say what the code does today. **Exception:** `Django` stays in `cli.rs` where it names the live `import-django` command and the old database it reads; that code exists. |
+| **R2.7** transcript tools | Kashish | `v2/kashish/R2.7-transcript-tools` | speaker chips (`SpeakerFilter.jsx`), match count with Enter / Shift+Enter to jump, copy a line or the whole transcript, and edit a line or move it to another speaker behind `transcript-edit` (`TranscriptRow.jsx`; rules in `transcriptText.js`). A refused edit shows the server's message and puts the old text back. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -987,7 +991,8 @@ Built; the text below is the specification it was built to.
   - A short "Copied" confirmation.
 - **Done when:** the copied summary pastes cleanly into an email, in Chrome and Firefox.
 
-#### R2.7 · Transcript tools
+#### R2.7 · Transcript tools — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.7-transcript-tools`
 - **Needs:** T2.4
 - **Files:** new files in `frontend/src/components/`, `frontend/src/pages/MeetingDetail.jsx`
@@ -1153,7 +1158,7 @@ Built; the text below is the specification it was built to.
 ## Docs track: Harsha (D4.1 – D4.6)
 Documentation, and comments in the code. No code changes: in a source file only comment lines change, so the app builds and behaves exactly as before. Each task is its own branch, with the same protocol and commit rules as every task (AGENTS.md). To see the app, use the desktop app or ask Vinayak for a running copy with the demo meetings. The track does not hold up Day 6.
 
-#### D4.1 · Docs index + glossary
+#### D4.1 · Docs index + glossary — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.1-docs-index`
 - **Needs:** none
 - **Files:** `docs/README.md` (new)
@@ -1162,7 +1167,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - A glossary of the words the docs use without explaining: tier, diarization, WER, RSS and PSS, feature flag, ggml, FTS5, CSRF, map-reduce, Ollama, compose override.
 - **Done when:** every document is listed with a working link, and every glossary term is found in at least one doc.
 
-#### D4.2 · User guide
+#### D4.2 · User guide — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.2-user-guide`
 - **Needs:** none
 - **Files:** `docs/USER_GUIDE.md` (new)
@@ -1183,7 +1188,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - Put each into the user guide next to its section, with alt text.
 - **Done when:** every section of the guide has its picture and the images load on GitHub.
 
-#### D4.4 · FAQ
+#### D4.4 · FAQ — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.4-faq`
 - **Needs:** none
 - **Files:** `docs/FAQ.md` (new)
