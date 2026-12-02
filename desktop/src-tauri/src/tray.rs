@@ -47,7 +47,6 @@ impl Entries {
 }
 
 /// Whether there is a tray to come back from. Without one a hidden window would be lost.
-#[allow(dead_code)]
 pub fn present(app: &AppHandle) -> bool {
     app.tray_by_id(ID).is_some()
 }

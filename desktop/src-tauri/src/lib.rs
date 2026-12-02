@@ -70,13 +70,18 @@ pub fn run() {
             Ok(())
         })
         // Closing the window quits, which stops the containers unless "keep running in
-        // background" is on.
+        // background" is on. With that setting and a tray, it hides there instead.
         // `prevent_close` keeps the window up while `docker compose down` runs, so the
         // user sees the app still working instead of a window that vanishes mid-stop.
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let app = window.app_handle();
                 api.prevent_close();
-                tray::quit(window.app_handle());
+                if backend::keep_running(app) && tray::present(app) {
+                    let _ = window.hide();
+                } else {
+                    tray::quit(app);
+                }
             }
         })
         .run(tauri::generate_context!())
