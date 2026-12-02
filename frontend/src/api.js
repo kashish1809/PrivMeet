@@ -151,8 +151,10 @@ export const meetingAudioUrl = (id) => `/api/meetings/${id}/audio`;
 export const getTags = () => api("/api/tags/");
 export const getActionItems = () => api("/api/action-items/");
 
-/** Any export: md, txt, json, srt, vtt, docx, odt, ics, mp3, opus, html (the share page). */
+/** Any export of the notes: md, txt, json, srt, vtt, docx, odt, ics, html (the share page). */
 export const exportUrl = (id, fmt = "md") => `/api/meetings/${id}/export.${fmt}`;
+/** The recording converted for sharing: mp3 or opus. */
+export const audioExportUrl = (id, fmt) => `/api/meetings/${id}/audio.${fmt}`;
 /** The Markdown export, the one every server has had since Day 1. */
 export const meetingExportUrl = (id) => exportUrl(id, "md");
 
