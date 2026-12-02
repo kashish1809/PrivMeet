@@ -4,13 +4,16 @@ import { ListChecks, Mic, Plus, SearchX } from "lucide-react";
 import { deleteMeeting, exportUrl, getTags, useFeatures } from "../api";
 import { navigate, useRoute } from "../App";
 import BulkBar from "../components/BulkBar";
+import ConnectionBanner from "../components/ConnectionBanner";
 import { downloadFile } from "../components/DownloadMenu";
 import ListFilters from "../components/ListFilters";
 import MeetingRow from "../components/MeetingRow";
 import { applyFilters, fetchMeetings, filtersHash, hasFilters, readFilters } from "../components/meetingFilters";
 import { groupByDay } from "../components/meetingGroups";
+import PageBoundary from "../components/PageBoundary";
 import { useShortcuts } from "../components/shortcuts";
 import ShortcutsDialog from "../components/ShortcutsDialog";
+import { ListSkeleton } from "../components/Skeletons";
 import { isProcessing } from "../format";
 import { Button, Card, ConfirmDialog, EmptyState, SearchInput, toast } from "../ui";
 
@@ -24,12 +27,13 @@ const POLL_MS = 2000;
  * top bar's field (R1.5) navigates here with `q` instead of reaching into this page, and so a
  * reload or a bookmark keeps them.
  */
-export default function MeetingList() {
+function List() {
   const { query: route } = useRoute();
   const features = useFeatures();
 
   const [meetings, setMeetings] = useState(null);
   const [error, setError] = useState("");
+  const [offline, setOffline] = useState(false);
   const [filters, setFilters] = useState(() => readFilters(route));
   const [asked, setAsked] = useState(filters); // debounced: what the server was asked for
   const [tags, setTags] = useState(null);
@@ -64,8 +68,13 @@ export default function MeetingList() {
         if (ticket !== latest.current) return;
         setMeetings(data.meetings);
         setError("");
+        setOffline(false);
       })
-      .catch((e) => ticket === latest.current && setError(e.message));
+      .catch((e) => {
+        if (ticket !== latest.current) return;
+        setOffline(!!e.offline);
+        setError(e.offline ? "" : e.message);
+      });
   }, [asked, features]);
 
   const withTags = features.has("tags");
@@ -172,6 +181,8 @@ export default function MeetingList() {
 
   return (
     <section className="mx-auto flex max-w-4xl flex-col gap-4">
+      <ConnectionBanner offline={offline} onRetry={load} />
+
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Meetings</h1>
         <div className="flex items-center gap-2">
@@ -215,7 +226,7 @@ export default function MeetingList() {
       )}
 
       {meetings === null && !error && (
-        <p className="px-1 py-6 text-sm text-zinc-500 dark:text-zinc-400">Loading meetings…</p>
+        <ListSkeleton />
       )}
 
       {meetings && !shown.length && !search && !filtering && (
@@ -282,5 +293,13 @@ export default function MeetingList() {
         cannot be undone.
       </ConfirmDialog>
     </section>
+  );
+}
+
+export default function MeetingList() {
+  return (
+    <PageBoundary>
+      <List />
+    </PageBoundary>
   );
 }

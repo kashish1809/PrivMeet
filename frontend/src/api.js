@@ -25,15 +25,21 @@ function parse(text) {
 
 function failure(status, statusText, data) {
   const message = (data && data.error) || [status, statusText].filter(Boolean).join(" ");
-  return new Error(message || "Request failed.");
+  return Object.assign(new Error(message || "Request failed."), { status });
+}
+
+/** The server could not be reached at all, as opposed to answering with an error. */
+function unreachable(message = "Cannot reach PrivMeet.") {
+  return Object.assign(new Error(message), { offline: true });
 }
 
 /**
  * JSON request. `body` is serialised; the CSRF header is added for every write.
- * Resolves to the parsed JSON (null for 204), rejects with Error(data.error).
+ * Resolves to the parsed JSON (null for 204), rejects with Error(data.error) carrying `status`,
+ * or with an Error carrying `offline: true` when the server cannot be reached.
  */
 export async function api(path, { method = "GET", body, headers = {} } = {}) {
-  const res = await fetch(path, {
+  const request = {
     method,
     credentials: "same-origin",
     headers: {
@@ -42,8 +48,16 @@ export async function api(path, { method = "GET", body, headers = {} } = {}) {
       ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = parse(await res.text());
+  };
+  let res;
+  let text;
+  try {
+    res = await fetch(path, request);
+    text = await res.text(); // a server that stops half way through an answer fails here
+  } catch {
+    throw unreachable();
+  }
+  const data = parse(text);
   if (!res.ok) throw failure(res.status, res.statusText, data);
   return data;
 }
@@ -67,7 +81,7 @@ export function upload(path, formData, onProgress = () => {}) {
       if (xhr.status >= 200 && xhr.status < 300) resolve(data);
       else reject(failure(xhr.status, xhr.statusText, data));
     });
-    xhr.addEventListener("error", () => reject(new Error("Upload failed: network error.")));
+    xhr.addEventListener("error", () => reject(unreachable("Upload failed: network error.")));
     xhr.addEventListener("abort", () => reject(new Error("Upload cancelled.")));
 
     xhr.send(formData);
