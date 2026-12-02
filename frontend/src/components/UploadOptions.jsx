@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { listTemplates } from "../api";
-import { Select } from "../ui";
+import { Select, Toggle } from "../ui";
+import { languageOptions } from "./languages";
 
 /**
  * Which note template the summary follows. Shown only with the `templates` flag. Starts on
@@ -43,5 +44,22 @@ export function TemplatePicker({ value, onChange, wanted, disabled }) {
       onChange={(e) => onChange(e.target.value)}
       options={templates.map((t) => ({ value: t.id, label: t.is_default ? `${t.name} (default)` : t.name }))}
     />
+  );
+}
+
+/** The spoken language, and whether the transcript is written in English. `language` flag. */
+export function LanguagePicker({ language, onLanguage, translate, onTranslate, disabled }) {
+  const options = useMemo(languageOptions, []);
+  return (
+    <div className="flex flex-col gap-3">
+      <Select
+        label="Spoken language"
+        value={language}
+        disabled={disabled}
+        onChange={(e) => onLanguage(e.target.value)}
+        options={options}
+      />
+      <Toggle checked={translate} onChange={onTranslate} disabled={disabled} label="Translate to English" />
+    </div>
   );
 }

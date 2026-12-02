@@ -4,7 +4,7 @@ import { FileAudio, Mic, Sparkles, Upload, Users } from "lucide-react";
 import { upload, useFeatures } from "../api";
 import { navigate, useRoute } from "../App";
 import UploadDropzone, { checkFile } from "../components/UploadDropzone";
-import { TemplatePicker } from "../components/UploadOptions";
+import { LanguagePicker, TemplatePicker } from "../components/UploadOptions";
 import UploadQueue from "../components/UploadQueue";
 import { Button, Card, CardHeader, Input } from "../ui";
 
@@ -28,6 +28,8 @@ export default function NewMeeting() {
   const [items, setItems] = useState([]);
   const [title, setTitle] = useState("");
   const [template, setTemplate] = useState("");
+  const [language, setLanguage] = useState(""); // "" = detect
+  const [translate, setTranslate] = useState(false);
   const [busy, setBusy] = useState(false);
   const queue = useRef(items); // the upload loop outlives the render it started in
   const mounted = useRef(true);
@@ -62,6 +64,8 @@ export default function NewMeeting() {
     form.append("file", item.file);
     if (title.trim() && queue.current.length === 1) form.append("title", title.trim());
     if (template) form.append("template", template);
+    if (language) form.append("language", language);
+    if (translate) form.append("translate", "1");
     try {
       const meeting = await upload("/api/meetings/", form, (progress) => patch(item.id, { progress }));
       patch(item.id, { status: "done", meeting });
@@ -125,6 +129,16 @@ export default function NewMeeting() {
 
             {features.has("templates") && (
               <TemplatePicker value={template} onChange={setTemplate} wanted={query.get("template") || ""} disabled={busy} />
+            )}
+
+            {features.has("language") && (
+              <LanguagePicker
+                language={language}
+                onLanguage={setLanguage}
+                translate={translate}
+                onTranslate={setTranslate}
+                disabled={busy}
+              />
             )}
 
             <div className="flex flex-wrap items-center gap-3">
