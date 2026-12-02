@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { FileAudio, Mic, Sparkles, Upload, Users } from "lucide-react";
 
-import { upload } from "../api";
-import { navigate } from "../App";
+import { upload, useFeatures } from "../api";
+import { navigate, useRoute } from "../App";
 import UploadDropzone, { checkFile } from "../components/UploadDropzone";
+import { TemplatePicker } from "../components/UploadOptions";
 import UploadQueue from "../components/UploadQueue";
 import { Button, Card, CardHeader, Input } from "../ui";
 
@@ -22,8 +23,11 @@ const STAGES = [
  * stays in the queue with its error, and nothing navigates away from it.
  */
 export default function NewMeeting() {
+  const { query } = useRoute();
+  const features = useFeatures();
   const [items, setItems] = useState([]);
   const [title, setTitle] = useState("");
+  const [template, setTemplate] = useState("");
   const [busy, setBusy] = useState(false);
   const queue = useRef(items); // the upload loop outlives the render it started in
   const mounted = useRef(true);
@@ -57,6 +61,7 @@ export default function NewMeeting() {
     const form = new FormData();
     form.append("file", item.file);
     if (title.trim() && queue.current.length === 1) form.append("title", title.trim());
+    if (template) form.append("template", template);
     try {
       const meeting = await upload("/api/meetings/", form, (progress) => patch(item.id, { progress }));
       patch(item.id, { status: "done", meeting });
@@ -116,6 +121,10 @@ export default function NewMeeting() {
                 maxLength={200}
                 disabled={busy}
               />
+            )}
+
+            {features.has("templates") && (
+              <TemplatePicker value={template} onChange={setTemplate} wanted={query.get("template") || ""} disabled={busy} />
             )}
 
             <div className="flex flex-wrap items-center gap-3">
