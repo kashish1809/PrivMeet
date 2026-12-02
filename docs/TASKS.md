@@ -80,6 +80,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.11** list filters, sort, bulk actions | Kashish | `v2/kashish/R2.11-list-filters` | Status, Date (custom range), Tag (behind `tags`) and Sort in `ListFilters.jsx`, kept in the address; the rules are in `meetingFilters.js` and always run in the browser, with the server narrowing first behind `filters`. Select mode (`BulkBar.jsx`): delete or download the selected meetings that are on screen. |
 | **R2.12** regenerate summary | Kashish | `v2/kashish/R2.12-regenerate` | "Regenerate summary" in the meeting menu opens `RegenerateDialog.jsx`: only the summary step, with a template, behind `summarize` / `templates`; otherwise a full retry that says so. A failed one shows the reason and keeps the old notes. |
 | **R2.13** keyboard shortcuts | Kashish | `v2/kashish/R2.13-shortcuts` | `shortcuts.js` (`useShortcuts`, one rule for when a key may fire) and `ShortcutsDialog.jsx` on `?`. List: `/`, `n`, arrows, Enter. Meeting: `1`–`4`, `e`, and Space and the left / right arrows on the Transcript tab, where the player is. |
+| **R2.14** loading and error states | Kashish | `v2/kashish/R2.14-states` | `PageBoundary.jsx` around the three pages, `Skeletons.jsx` while loading, `ConnectionBanner.jsx` (retries every 5 s), "Meeting not found". `api.js` errors carry `status`, or `offline: true` when the server cannot be reached. With the Vite dev server a stopped backend answers 500 instead, so the banner shows on the built app. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1083,7 +1084,8 @@ Built; the text below is the specification it was built to.
   - No shortcut fires while typing in an input, textarea or select, and none uses `Ctrl/Cmd+K` (the top bar owns it).
 - **Done when:** the list and detail pages can be used without a mouse.
 
-#### R2.14 · Loading and error states
+#### R2.14 · Loading and error states — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.14-states`
 - **Needs:** R2.1
 - **Files:** `frontend/src/components/PageBoundary.jsx` (new), new files in `frontend/src/components/`, your three pages
