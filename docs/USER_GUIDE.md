@@ -252,4 +252,30 @@ and a normal one.
 
 Picking a theme re-colours every screen at once, including the landscape behind the page.
 
+## What stays on your machine
 
+By default, everything: the audio, the transcript, the summary and the search index. The
+speech model and the summary model run on your computer, and the app sends no telemetry.
+
+Two settings change that, and both are opt-in:
+
+| Setting | What leaves the machine |
+|---|---|
+| A cloud provider in **Settings → AI Model** | The **transcript** (never the audio) is sent there to write summaries, key points, action items and answers. That provider bills your API key. |
+| **Transcribe with this provider instead of on this machine** | The **audio** is sent to that provider's speech API. |
+
+The sidebar card under the logo says **Self-hosted** with a green dot while everything is
+local. It turns amber and names the provider when one of the two settings above is on. API keys
+are stored on your machine, are never written into a backup, and can be removed with
+**Unlink**.
+
+## When something goes wrong
+
+| What you see | What to do |
+|---|---|
+| The microphone is refused | Allow it in the browser's site settings, then press **Try again**. You can still record a shared tab's audio. |
+| "No audio stream found" | The file has no audio track or is not really a media file. Convert it with ffmpeg or pick another file. |
+| A meeting fails | Open it, read the error on the status card and press **Retry**. The uploaded file is kept. |
+| "Ollama is not answering" | The local model server is down. Start it (`docker compose restart ollama`), then retry. |
+| The first meeting takes minutes at "Writing the notes" | The summary model is still downloading. Watch `docker compose logs -f ollama`; later meetings are fast. |
+| The page does not open | Check that the server is running and that port 8000 is free. [README](../README.md#troubleshooting) has the rest. |

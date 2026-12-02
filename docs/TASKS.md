@@ -72,6 +72,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R1.19** storage + audio retention | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | `GET /api/storage/` (recordings, models, database, free disk; matched `du -b` exactly), `DELETE /api/meetings/<id>/audio` (notes, transcript, search and exports stay; audio 404, retry 409), `has_audio` on every row, settings key `keep_audio`, a Storage card on the Models page; flag `storage`. |
 | **R1.20** backup + restore | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | `native/server/src/backup.rs`: `GET /api/backup.zip?audio=0\|1` (meetings, transcripts, questions, own templates, settings without API keys; zip via `export::zip`), `POST /api/restore` with a small stored-zip reader (refuses `../`, absolute, backslash and compressed members; CRC checked; fresh file names; every field validated; existing meetings skipped); "Your data" in Settings → General; flag `backup`. **Shortcut:** the backup zip is built in memory. |
 | **D4.1** docs index + glossary | Harsha | `docs/harsha/D4.1-docs-index` | `docs/README.md`: what each document is for and who reads it (the root docs, every `docs/*.md`, the three folder READMEs and the `docs/ui/` design files), a start-by-role table, and a twelve-term glossary |
+| **D4.2** user guide | Harsha | `docs/harsha/D4.2-user-guide` | `docs/USER_GUIDE.md`: every screen in the order a user meets it, the recorder controls and failure paths, the meeting tabs with Share and Download, the settings tabs, a table of what leaves the machine, and troubleshooting |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1162,7 +1163,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - A glossary of the words the docs use without explaining: tier, diarization, WER, RSS and PSS, feature flag, ggml, FTS5, CSRF, map-reduce, Ollama, compose override.
 - **Done when:** every document is listed with a working link, and every glossary term is found in at least one doc.
 
-#### D4.2 · User guide
+#### D4.2 · User guide — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.2-user-guide`
 - **Needs:** none
 - **Files:** `docs/USER_GUIDE.md` (new)

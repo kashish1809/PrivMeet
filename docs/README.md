@@ -15,6 +15,7 @@ documents use without explaining.
 |---|---|
 | New to the project | [README.md](../README.md), then [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Running PrivMeet on your own machine | [README.md](../README.md) |
+| Using the app, screen by screen | [USER_GUIDE.md](USER_GUIDE.md) |
 | Planning work, or reviewing a task | [TASKS.md](TASKS.md) |
 | Calling the HTTP API | [API.md](API.md) |
 | Checking speed, memory or quality numbers | [BENCHMARKS.md](BENCHMARKS.md) |
@@ -49,6 +50,7 @@ documents use without explaining.
 | [API.md](API.md) | Every HTTP endpoint with its request, response, error codes and feature flag, plus the CSRF rule. | Whoever calls the API from the frontend, the desktop app or a script. |
 | [BENCHMARKS.md](BENCHMARKS.md) | Measured numbers: time per pipeline stage, peak memory, WER, speaker count and idle footprint, with the change that produced each row. | Anyone tuning a tier, or checking that a change did not slow the app down. |
 | [RELEASING.md](RELEASING.md) | How to cut a release: version bumps, the changelog, the tag, what CI publishes, and the PKGBUILD checksum afterwards. | Whoever releases. Agents prepare it; the person pushes the tag. |
+| [USER_GUIDE.md](USER_GUIDE.md) | The app screen by screen for someone using it: Home, New Meeting, Record / Live, the meeting page (Summary, Transcript, Action Items, Notes, Share, Download), Meetings, Templates, Models, Settings, what stays on the machine, and a troubleshooting table. | People using PrivMeet, and anyone demoing it. |
 
 ## READMEs for each part of the code
 
