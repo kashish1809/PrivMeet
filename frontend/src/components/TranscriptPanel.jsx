@@ -7,11 +7,13 @@ import { Button, EmptyState, SearchInput, toast, Toggle } from "../ui";
 import Player from "./Player";
 import QABox from "./QABox";
 import { copyText } from "./ShareMenu";
+import { useShortcuts } from "./shortcuts";
 import SpeakerFilter from "./SpeakerFilter";
 import TranscriptRow from "./TranscriptRow";
 import { lineText, nextSpeaker, speakerChoices, speakerKey, speakerName, transcriptText } from "./transcriptText";
 
 const NONE = [];
+const SKIP = 10; // seconds, like the player's own buttons
 
 /** Index of the segment being played: the last one that starts at or before `time`. */
 export function segmentAt(segments, time) {
@@ -29,7 +31,8 @@ export function segmentAt(segments, time) {
  * - The segment being played is highlighted and scrolled into view; "Follow playback"
  *   turns the scrolling off for someone reading further down.
  * - Clicking a line (or its timestamp) seeks there and starts playing. Space plays and
- *   pauses, unless the focus is somewhere that needs the key itself (a field, a button).
+ *   pauses and the left and right arrows skip 10 s, unless the focus is somewhere that needs
+ *   the key itself (a field, a button).
  * - The search box filters the list and highlights the matches in place; it does not
  *   hit the server, because the whole transcript is already in the meeting JSON.
  * - With `onEditLine(segmentId, patch)` each line can be edited or given to another speaker.
@@ -74,26 +77,26 @@ export default function TranscriptPanel({ meeting, startAt = 0, onEditLine }) {
     else el.addEventListener("loadedmetadata", jump, { once: true });
   }, [startAt]);
 
-  // Space plays and pauses, the way every media page does. It has to stay out of the way of
-  // typing and of the player's own controls: a focused <input>, <button>, link, select or the
-  // <audio> element itself keeps the key.
-  useEffect(() => {
-    function onKeyDown(e) {
-      if (e.code !== "Space" && e.key !== " ") return;
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target;
-      if (target instanceof Element && target.closest("input, textarea, select, button, a, audio, [contenteditable]")) {
-        return;
-      }
+  // The player only exists on this tab, so its keys live here. useShortcuts() keeps them out of
+  // the way of typing and of the player's own controls.
+  useShortcuts({
+    " ": () => {
       const el = audio.current;
       if (!el) return;
-      e.preventDefault(); // otherwise the page scrolls as well
       if (el.paused) el.play().catch(() => {});
       else el.pause();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+    },
+    ArrowLeft: () => skip(-SKIP),
+    ArrowRight: () => skip(SKIP),
+  });
+
+  function skip(by) {
+    const el = audio.current;
+    if (!el) return;
+    const end = Number.isFinite(el.duration) ? el.duration : meeting.duration || Infinity;
+    el.currentTime = Math.min(Math.max(0, el.currentTime + by), end);
+    setTime(el.currentTime);
+  }
 
   // Keep the playing line in view, but never yank the list while the user scrolls it.
   useEffect(() => {

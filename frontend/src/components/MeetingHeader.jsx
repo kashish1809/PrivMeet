@@ -6,6 +6,7 @@ import { minutes, participants as participantCount, shortDate, statusBadge } fro
 import { Badge, LogoMark, Menu, cx, focusRing } from "../ui";
 import DownloadMenu from "./DownloadMenu";
 import ShareMenu from "./ShareMenu";
+import { useShortcuts } from "./shortcuts";
 
 const outline =
   "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 " +
@@ -42,6 +43,8 @@ export default function MeetingHeader({ meeting, onRename, onDelete, onRegenerat
     setError("");
     setEditing(true);
   }
+
+  useShortcuts({ e: startEditing });
 
   // The title button only exists once editing is over, so focus has to be restored after
   // the re-render. Clicking somewhere else (blur) must not pull focus back to the title.
@@ -159,7 +162,7 @@ export default function MeetingHeader({ meeting, onRename, onDelete, onRegenerat
                 type="button"
                 onClick={startEditing}
                 disabled={!onRename}
-                title={onRename ? "Rename meeting" : undefined}
+                title={onRename ? "Rename meeting (e)" : undefined}
                 className={cx(
                   "-mx-1 block max-w-full truncate rounded-lg px-1 text-left text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100",
                   onRename && "hover:bg-zinc-100 dark:hover:bg-zinc-800",
