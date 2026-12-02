@@ -159,3 +159,97 @@ supports it, downloads a single-file `.html` page you can send to someone.
 
 Every file is named after the meeting title. Empty groups do not appear.
 
+## Meetings
+
+The full list, newest first, grouped by day. Each row has the icon, title,
+`date · length · participants`, a status pill and a kebab with **Open**, **Download** and
+**Delete**.
+
+- **Search** looks at titles and transcript lines. Type in the box and the list narrows after a
+  short pause; the search is kept in the address, so a reload keeps it.
+- The top bar's search does the same thing from any page: press Enter there and you land here
+  with the box filled in. `Ctrl+K` (or `Cmd+K`) jumps to that field.
+- A meeting that is processing shows its stage and percentage, and the list refreshes every two
+  seconds until everything is finished.
+
+## Templates
+
+The note templates the summary can follow: General, Stand-up, One-on-one, Client call,
+Interview and Lecture are built in. Each card shows the name, the description, a **Default**
+pill on the one in use and a **Built-in** tag, plus **What it asks the AI** with the exact
+instructions.
+
+- **Set as default** makes a template the one new meetings are summarized with.
+- **Use** opens New Meeting.
+- **New Template** opens a dialog with a name, a description and the instructions. Your own
+  templates get a pencil to edit and a bin to delete; built-ins cannot be changed.
+
+## Models
+
+Everything that runs the pipeline, and what it costs in memory.
+
+- **Hardware:** the tier, the memory, and whether it runs on the CPU or an NVIDIA GPU.
+- **Speech to text:** the Whisper sizes with their memory and download size, the recommended
+  one and the ones already downloaded. Pick one; a larger model hears better and is slower. A
+  **Heavy** warning appears when the choice needs more memory than the machine is tuned for.
+- **Summaries:** the Ollama models installed on this machine, the one in use and the
+  recommended one. Pick one, delete one (not the one in use), or download another by name with
+  a progress bar. A **Cloud** badge appears when Settings points at a cloud provider.
+- **Speakers:** the switch that tells speakers apart, and whether the speaker models are
+  present. Without them, speaker labels are skipped.
+- **Storage:** the space used by recordings, models and the database, the free space on the
+  disk, and **Keep recordings after processing**. Turn it off and the audio is deleted once a
+  meeting is done; the transcript, notes and exports stay.
+
+## Settings
+
+Four tabs.
+
+### General
+
+- **Display name:** shown on Home and as the initials in the top-right avatar.
+- **Names and terms:** people, products and spellings the transcript should get right, comma
+  separated.
+- **Default title for new recordings:** the pattern used for a recording that has no title.
+  Uploaded files keep their file name.
+- **Your data:** download a backup (meetings, transcripts, notes, questions, your own templates
+  and settings, with or without the recordings) and restore one. A restore adds the meetings
+  this server does not have and never overwrites one it does.
+
+### AI Model
+
+The provider that writes summaries, key points, action items and answers.
+
+- **Ollama (on this machine)** is the default and keeps everything local. **Server URL** and
+  **Test Connection** check the Ollama server; **Model name** picks the installed model. The
+  next meeting uses the new choice.
+- The cloud providers (ChatGPT, Claude, Gemini, Groq, OpenRouter, or any OpenAI-compatible
+  server) ask for confirmation first, because the transcript is then sent to that provider.
+  Paste an API key, press **Test Connection**, pick a model. The audio still stays on this
+  machine unless you also turn on cloud transcription.
+- **Transcribe with this provider instead of on this machine** sends the audio to that
+  provider's speech API. It is off by default and is the one setting that moves audio off the
+  machine.
+- **Advanced options:** context length (`num_ctx`), CPU threads, and **Find speakers
+  (diarization)**.
+
+### Recording
+
+- **Default microphone** for the recorder.
+- **Include tab or system audio when sharing.**
+- **Turn the camera on when the recorder opens.**
+
+These three are stored in this browser, not on the server.
+
+### Appearance
+
+A card per theme, with a small preview and a caption, and a ring on the chosen one. Eleven:
+Indigo (default), Teal, Amber, Slate (light), Sakura, Pine, Dawn (light), Glacier (light), Neon
+Drive, Meadow (light), and **Custom** last. The pencil on the Custom card opens its editor:
+accent colour, light or dark, neutral tint, landscape, and Home's greeting, with a contrast
+check for body text, links and buttons. **Font** switches between the pixel font (Monocraft)
+and a normal one.
+
+Picking a theme re-colours every screen at once, including the landscape behind the page.
+
+
