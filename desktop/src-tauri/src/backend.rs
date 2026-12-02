@@ -174,7 +174,12 @@ fn compose_command(dir: &Path, gpu: bool) -> Command {
 /// Start the stack in the background. Returns compose's output, or its error text.
 #[tauri::command]
 pub async fn start_backend(app: AppHandle, dir: Option<String>) -> Result<String, String> {
-    let dir = compose_dir(&app, dir)?;
+    start_stack(&app, dir).await
+}
+
+/// The body of `start_backend`, reusable from the tray.
+pub async fn start_stack(app: &AppHandle, dir: Option<String>) -> Result<String, String> {
+    let dir = compose_dir(app, dir)?;
     let out = compose_command(&dir, has_nvidia().await)
         .args(["up", "-d", "--remove-orphans"])
         .output()
