@@ -401,6 +401,11 @@ h1 {
   width: 100%;
 }
 
+.setting.row .link {
+  flex: none;
+  white-space: nowrap;
+}
+
 .links {
   display: flex;
   gap: 14px;

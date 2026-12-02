@@ -47,6 +47,15 @@ const el = {
   deleteWord: document.getElementById("delete-word"),
   deleteCancel: document.getElementById("delete-cancel"),
   deleteGo: document.getElementById("delete-go"),
+  help: document.getElementById("help"),
+  helpDialog: document.getElementById("help-dialog"),
+  helpMessage: document.getElementById("help-message"),
+  helpClose: document.getElementById("help-close"),
+  installed: document.getElementById("installed"),
+  copyDiagnostics: document.getElementById("copy-diagnostics"),
+  saveLogs: document.getElementById("save-logs"),
+  checkUpdates: document.getElementById("check-updates"),
+  report: document.getElementById("report"),
   about: document.getElementById("about"),
   aboutDialog: document.getElementById("about-dialog"),
   aboutVersion: document.getElementById("about-version"),
@@ -368,8 +377,8 @@ async function run({ accepted = false } = {}) {
     }
 
     setStep("wait", "done");
-    if (el.settingsDialog.open) setStatus("PrivMeet is ready. Close the settings to open it.", "done");
-    await settingsClosed();
+    if (el.settingsDialog.open || el.helpDialog.open) setStatus("PrivMeet is ready. Close this panel to open it.", "done");
+    await panelsClosed();
     if (abandoned) return;
     setTitle("Opening");
     setStatus("Opening PrivMeet…", "done");
@@ -454,10 +463,13 @@ function openSettings() {
   if (!el.settingsDialog.open) el.settingsDialog.showModal();
 }
 
-/** Resolves once the settings panel is closed, at once when it is not open. */
-function settingsClosed() {
-  if (!el.settingsDialog.open) return Promise.resolve();
-  return new Promise((resolve) => el.settingsDialog.addEventListener("close", resolve, { once: true }));
+/** Resolves once no panel is open: the app must not open over one the user is reading. */
+async function panelsClosed() {
+  for (;;) {
+    const open = [el.settingsDialog, el.helpDialog].find((dialog) => dialog.open);
+    if (!open) return;
+    await new Promise((resolve) => open.addEventListener("close", resolve, { once: true }));
+  }
 }
 
 async function deleteEverything() {
@@ -477,6 +489,41 @@ async function deleteEverything() {
   }
 }
 
+// --- help -----------------------------------------------------------------------
+
+/** The clipboard API needs a secure page, which not every webview counts this one as. */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    // fall through to the old way
+  }
+  const box = document.createElement("textarea");
+  box.value = text;
+  // Inside the open dialog: everything outside it is inert and cannot be selected.
+  el.helpDialog.appendChild(box);
+  box.select();
+  const copied = document.execCommand("copy");
+  box.remove();
+  if (!copied) throw new Error("The text could not be copied. Use Save logs to file.");
+}
+
+/** Run one help action and say what happened; its button is off meanwhile. */
+async function help(button, busy, action) {
+  button.disabled = true;
+  el.helpMessage.classList.remove("error");
+  el.helpMessage.textContent = busy;
+  try {
+    el.helpMessage.textContent = (await action()) || "";
+  } catch (err) {
+    el.helpMessage.classList.add("error");
+    el.helpMessage.textContent = String(err?.message || err);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 // --- about ----------------------------------------------------------------------
 
 let homepage = "";
@@ -487,6 +534,7 @@ async function loadAppInfo() {
     const info = await invoke("app_info");
     homepage = info.homepage || "";
     el.version.textContent = `v${info.version}`;
+    el.installed.textContent = `Version ${info.version} is installed. Opens the releases page in your browser.`;
     el.aboutVersion.textContent = `Version ${info.version}`;
     el.aboutAuthors.textContent = `By ${info.authors}`;
     el.aboutLicense.textContent = `${info.license} licensed · self-hosted, no account`;
@@ -535,6 +583,23 @@ el.docs.addEventListener("click", async () => {
   }
 });
 
+el.help.addEventListener("click", () => {
+  el.helpMessage.textContent = "";
+  el.helpDialog.showModal();
+});
+el.helpClose.addEventListener("click", () => el.helpDialog.close());
+el.copyDiagnostics.addEventListener("click", () =>
+  help(el.copyDiagnostics, "Collecting…", async () => {
+    await copyText(await invoke("diagnostics"));
+    return "Copied. Paste it wherever you ask for help.";
+  }),
+);
+el.saveLogs.addEventListener("click", () =>
+  help(el.saveLogs, "Collecting…", async () => `Saved to ${await invoke("save_logs")}`),
+);
+el.checkUpdates.addEventListener("click", () => help(el.checkUpdates, "", () => invoke("open_releases")));
+el.report.addEventListener("click", () => help(el.report, "Collecting…", () => invoke("report_problem")));
+
 el.about.addEventListener("click", () => el.aboutDialog.showModal());
 el.aboutClose.addEventListener("click", () => el.aboutDialog.close());
 el.aboutHome.addEventListener("click", async () => {
@@ -558,7 +623,7 @@ async function begin() {
     openSettings();
     setTitle("Settings");
     setStatus("Close the settings to open PrivMeet.", "done");
-    await settingsClosed();
+    await panelsClosed();
     if (abandoned) return; // the data was deleted from this panel: do not start again
   }
   run();
