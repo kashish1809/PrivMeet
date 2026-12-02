@@ -12,6 +12,7 @@ import { groupByDay } from "../components/meetingGroups";
 import PageBoundary from "../components/PageBoundary";
 import { useShortcuts } from "../components/shortcuts";
 import ShortcutsDialog from "../components/ShortcutsDialog";
+import { ListSkeleton } from "../components/Skeletons";
 import { isProcessing } from "../format";
 import { Button, Card, ConfirmDialog, EmptyState, SearchInput, toast } from "../ui";
 
@@ -216,7 +217,7 @@ function List() {
       )}
 
       {meetings === null && !error && (
-        <p className="px-1 py-6 text-sm text-zinc-500 dark:text-zinc-400">Loading meetings…</p>
+        <ListSkeleton />
       )}
 
       {meetings && !shown.length && !search && !filtering && (

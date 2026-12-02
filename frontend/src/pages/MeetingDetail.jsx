@@ -12,6 +12,7 @@ import ProcessingSteps from "../components/ProcessingSteps";
 import RegenerateDialog, { canRegenerate } from "../components/RegenerateDialog";
 import { useShortcuts } from "../components/shortcuts";
 import ShortcutsDialog from "../components/ShortcutsDialog";
+import { DetailSkeleton } from "../components/Skeletons";
 import SummaryPanel from "../components/SummaryPanel";
 import TranscriptPanel from "../components/TranscriptPanel";
 
@@ -127,7 +128,7 @@ function Detail({ id }) {
     );
   }
 
-  if (!meeting) return <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading meeting…</p>;
+  if (!meeting) return <DetailSkeleton />;
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-5">
