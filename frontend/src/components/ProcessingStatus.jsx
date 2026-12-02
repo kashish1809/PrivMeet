@@ -1,3 +1,6 @@
+// The processing card: the stage and percentage while a meeting runs, and the error with
+// Retry when it fails.
+
 import { AlertTriangle, Loader2, RotateCcw } from "lucide-react";
 
 import { isProcessing } from "../format";

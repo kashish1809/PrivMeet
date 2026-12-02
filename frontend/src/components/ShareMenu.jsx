@@ -1,3 +1,6 @@
+// The Share menu: copy the summary as text, copy the link, the system share sheet where
+// the browser has one, and the single-file .html share page.
+
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown, Download, Link2, Share2 } from "lucide-react";
 

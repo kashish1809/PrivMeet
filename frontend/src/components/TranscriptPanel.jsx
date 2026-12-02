@@ -1,3 +1,6 @@
+// The Transcript tab: the player, the speaker-coloured segment list that follows playback,
+// the transcript search and the Q&A box underneath.
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileText, SearchX } from "lucide-react";
 

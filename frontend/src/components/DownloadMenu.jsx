@@ -1,3 +1,6 @@
+// The Download menu on the meeting page and on list rows: notes, transcript, action items
+// and audio, each server format shown only when its feature flag is present.
+
 import { useEffect, useId, useRef, useState } from "react";
 import {
   CalendarDays,

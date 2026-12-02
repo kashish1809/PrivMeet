@@ -1,3 +1,6 @@
+// One meeting row: icon tile, title, date, length, participants, status pill and kebab.
+// Used by the Meetings list, Home's Recent Meetings and the search hits.
+
 import { ExternalLink, FileText, MoreVertical, Trash2, Users } from "lucide-react";
 
 import { useFeatures } from "../api";
