@@ -1,7 +1,7 @@
 import { ExternalLink, FileText, MoreVertical, Trash2, Users } from "lucide-react";
 
 import { useFeatures } from "../api";
-import { Badge, Card, Checkbox, ProgressBar } from "../ui";
+import { Badge, Card, Checkbox, cx, focusRing, ProgressBar } from "../ui";
 import DownloadMenu from "./DownloadMenu";
 import { duration, isProcessing, minutes, participants, shortDate, statusBadge } from "../format";
 
@@ -45,7 +45,11 @@ export default function MeetingRow({ meeting, onDelete, selected, onSelect }) {
           <div className="min-w-0 flex-1">
             <a
               href={`#/m/${meeting.id}`}
-              className="block truncate text-sm font-medium text-zinc-900 hover:text-primary-700 dark:text-zinc-100 dark:hover:text-primary-300"
+              data-meeting-link
+              className={cx(
+                "block truncate rounded text-sm font-medium text-zinc-900 hover:text-primary-700 dark:text-zinc-100 dark:hover:text-primary-300",
+                focusRing,
+              )}
             >
               {meeting.title}
             </a>

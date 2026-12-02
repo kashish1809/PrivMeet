@@ -3,6 +3,7 @@ import { FileAudio, Mic, Sparkles, Upload, Users } from "lucide-react";
 
 import { upload, useFeatures } from "../api";
 import { navigate, useRoute } from "../App";
+import ShortcutsDialog from "../components/ShortcutsDialog";
 import UploadDropzone, { checkFile } from "../components/UploadDropzone";
 import { LanguagePicker, TemplatePicker } from "../components/UploadOptions";
 import UploadQueue from "../components/UploadQueue";
@@ -198,6 +199,8 @@ export default function NewMeeting() {
           </Card>
         </div>
       </div>
+
+      <ShortcutsDialog page="new" />
     </section>
   );
 }
