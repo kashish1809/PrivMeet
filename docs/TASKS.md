@@ -84,6 +84,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.15** print view | Kashish | `v2/kashish/R2.15-print` | `printMeeting.js` builds a paper version in a hidden frame and opens the print dialog; "PDF (print / save)" is in the Download menu (the entry R2.5 waited for). Also fixed there: MP3 / Opus asked for a path the server does not have, and the CSVs were empty from a list row. |
 | **R2.16** launcher look | Kashish | `v2/kashish/R2.16-launcher-v2` | Indigo variables, Slate on a light desktop, the logo inline from `docs/ui/logo.svg`, the tagline, and a step list with a mark and a word per state. Still plain HTML, CSS and JS. |
 | **R2.17** system tray | Kashish | `v2/kashish/R2.17-tray` | `desktop/src-tauri/src/tray.rs`: Open, status line, Start / Stop, Quit; closing hides to the tray with "keep running" on. Linux needs `libayatana-appindicator3` (bundled into the .deb; **Karthik: add `libayatana-appindicator` to the PKGBUILD**); without it there is no tray and nothing else changes. Windows compiled, not run. |
+| **R2.18** first-run checks | Kashish | `v2/kashish/R2.18-first-run` | `preflight.rs` measures disk, port 8000, Docker memory and missing images; the launcher explains each, with "Continue anyway" for the warnings, and shows "Downloading n of m parts" from `pull_backend`. Not run against a real Docker here. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1135,7 +1136,8 @@ Built; the text below is the specification it was built to.
   - A left click shows the window.
 - **Done when:** on Linux the tray starts, stops and reopens the app; the Windows result is documented.
 
-#### R2.18 · First-run checks
+#### R2.18 · First-run checks — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.18-first-run`
 - **Needs:** A2.3
 - **Files:** `desktop/src-tauri/src/*`, `desktop/launcher/*`
