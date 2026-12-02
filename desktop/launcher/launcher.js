@@ -55,12 +55,20 @@ function setStatus(text, state = "busy") {
   if (state !== "busy") el.status.classList.add(state);
 }
 
+/** What each state is called next to the step. */
+const STATE_NAMES = { active: "Running", done: "Done", failed: "Failed" };
+
+function showState(item, state) {
+  item.classList.remove("active", "done", "failed");
+  if (state) item.classList.add(state);
+  item.querySelector(".step-state").textContent = STATE_NAMES[state] || "Waiting";
+}
+
 /** Mark one step active, done or failed; every other step keeps its own state. */
 function setStep(name, state) {
   for (const item of el.steps) {
     if (item.dataset.step !== name) continue;
-    item.classList.remove("active", "done", "failed");
-    if (state && state !== "idle") item.classList.add(state);
+    showState(item, state);
     if (state === "active") {
       item.setAttribute("aria-current", "step");
       currentStep = name;
@@ -70,8 +78,10 @@ function setStep(name, state) {
 }
 
 function resetSteps() {
-  for (const item of el.steps) item.classList.remove("active", "done", "failed");
-  for (const item of el.steps) item.removeAttribute("aria-current");
+  for (const item of el.steps) {
+    showState(item, "");
+    item.removeAttribute("aria-current");
+  }
 }
 
 function appendLog(line) {

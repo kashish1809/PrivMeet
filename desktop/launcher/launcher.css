@@ -130,19 +130,55 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinner {
+  .spinner,
+  .steps li.active .mark {
     animation: none;
   }
 }
 
 .steps {
   margin: 0;
-  padding: 0 0 0 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--field);
   font-size: 13px;
   color: var(--muted);
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+
+.steps li + li {
+  border-top: 1px solid var(--border);
+}
+
+.step-name {
+  flex: 1;
+}
+
+.step-state {
+  font-size: 11px;
+}
+
+/* One mark per state: an empty ring, a spinner, a tick, a cross. The word next to it says the
+   same, so nothing depends on colour or shape alone. */
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .steps li.active {
@@ -150,14 +186,35 @@ h1 {
   font-weight: 600;
 }
 
-.steps li.done {
-  color: var(--muted);
-  text-decoration: line-through;
+.steps li.active .mark {
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+
+.steps li.done .mark {
+  border-color: transparent;
+  color: var(--success);
+}
+
+.steps li.done .mark::before {
+  content: "✓";
+}
+
+.steps li.done .step-state {
+  color: var(--success);
 }
 
 .steps li.failed {
   color: var(--danger);
   font-weight: 600;
+}
+
+.steps li.failed .mark {
+  border-color: transparent;
+}
+
+.steps li.failed .mark::before {
+  content: "✕";
 }
 
 .panel {
