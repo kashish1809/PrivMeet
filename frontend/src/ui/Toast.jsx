@@ -1,3 +1,6 @@
+// toast() and dismissToast() with the Toaster that AppShell mounts, for short
+// confirmations such as Copied summary.
+
 import { useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 
