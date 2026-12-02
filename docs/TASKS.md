@@ -78,6 +78,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.9** New Meeting v2 | Kashish | `v2/kashish/R2.9-new-meeting-v2` | several files at once in `UploadQueue.jsx`, uploaded in order with a progress bar each; one file opens its meeting, several go to the list, a failed one stays with Retry. `UploadOptions.jsx`: template list behind `templates` (`?template=<id>` preselected), language and "Translate to English" behind `language`. |
 | **R2.10** processing view | Kashish | `v2/kashish/R2.10-processing-steps` | `ProcessingSteps.jsx` (replaces `ProcessingStatus.jsx`): the five steps, percentage, time in the step, "n meetings ahead"; Cancel behind `cancel`; the failed card with Retry; `notifyWhenReady.js` sends one browser notification. **Shortcut:** the time in a step restarts on a page reload, because the server does not report when a step started. |
 | **R2.11** list filters, sort, bulk actions | Kashish | `v2/kashish/R2.11-list-filters` | Status, Date (custom range), Tag (behind `tags`) and Sort in `ListFilters.jsx`, kept in the address; the rules are in `meetingFilters.js` and always run in the browser, with the server narrowing first behind `filters`. Select mode (`BulkBar.jsx`): delete or download the selected meetings that are on screen. |
+| **R2.12** regenerate summary | Kashish | `v2/kashish/R2.12-regenerate` | "Regenerate summary" in the meeting menu opens `RegenerateDialog.jsx`: only the summary step, with a template, behind `summarize` / `templates`; otherwise a full retry that says so. A failed one shows the reason and keeps the old notes. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1057,7 +1058,8 @@ Built; the text below is the specification it was built to.
   - Keep filters and sort in the hash query, so a reload keeps them.
 - **Done when:** filters, sort and search combine correctly, with and without the server flag.
 
-#### R2.12 · Regenerate summary
+#### R2.12 · Regenerate summary — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.12-regenerate`
 - **Needs:** T2.4, R2.1
 - **Files:** `frontend/src/components/RegenerateDialog.jsx` (new), `frontend/src/pages/MeetingDetail.jsx`
