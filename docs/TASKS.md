@@ -81,6 +81,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.12** regenerate summary | Kashish | `v2/kashish/R2.12-regenerate` | "Regenerate summary" in the meeting menu opens `RegenerateDialog.jsx`: only the summary step, with a template, behind `summarize` / `templates`; otherwise a full retry that says so. A failed one shows the reason and keeps the old notes. |
 | **R2.13** keyboard shortcuts | Kashish | `v2/kashish/R2.13-shortcuts` | `shortcuts.js` (`useShortcuts`, one rule for when a key may fire) and `ShortcutsDialog.jsx` on `?`. List: `/`, `n`, arrows, Enter. Meeting: `1`–`4`, `e`, and Space and the left / right arrows on the Transcript tab, where the player is. |
 | **R2.14** loading and error states | Kashish | `v2/kashish/R2.14-states` | `PageBoundary.jsx` around the three pages, `Skeletons.jsx` while loading, `ConnectionBanner.jsx` (retries every 5 s), "Meeting not found". `api.js` errors carry `status`, or `offline: true` when the server cannot be reached. With the Vite dev server a stopped backend answers 500 instead, so the banner shows on the built app. |
+| **R2.15** print view | Kashish | `v2/kashish/R2.15-print` | `printMeeting.js` builds a paper version in a hidden frame and opens the print dialog; "PDF (print / save)" is in the Download menu (the entry R2.5 waited for). Also fixed there: MP3 / Opus asked for a path the server does not have, and the CSVs were empty from a list row. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1096,7 +1097,8 @@ Built; the text below is the specification it was built to.
   - A "Meeting not found" state for a wrong id, with a link to the list.
 - **Done when:** stopping the backend shows the banner, starting it again clears it, and a thrown error in a row no longer blanks the page.
 
-#### R2.15 · Print view
+#### R2.15 · Print view — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.15-print`
 - **Needs:** T2.4
 - **Files:** `frontend/src/components/printMeeting.js` (new), `frontend/src/components/DownloadMenu.jsx` or `frontend/src/pages/MeetingDetail.jsx`
