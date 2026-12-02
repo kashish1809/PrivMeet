@@ -73,6 +73,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R1.20** backup + restore | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | `native/server/src/backup.rs`: `GET /api/backup.zip?audio=0\|1` (meetings, transcripts, questions, own templates, settings without API keys; zip via `export::zip`), `POST /api/restore` with a small stored-zip reader (refuses `../`, absolute, backslash and compressed members; CRC checked; fresh file names; every field validated; existing meetings skipped); "Your data" in Settings → General; flag `backup`. **Shortcut:** the backup zip is built in memory. |
 | **D4.1** docs index + glossary | Harsha | `docs/harsha/D4.1-docs-index` | `docs/README.md`: what each document is for and who reads it (the root docs, every `docs/*.md`, the three folder READMEs and the `docs/ui/` design files), a start-by-role table, and a twelve-term glossary |
 | **D4.2** user guide | Harsha | `docs/harsha/D4.2-user-guide` | `docs/USER_GUIDE.md`: every screen in the order a user meets it, the recorder controls and failure paths, the meeting tabs with Share and Download, the settings tabs, a table of what leaves the machine, and troubleshooting |
+| **D4.4** FAQ | Harsha | `docs/harsha/D4.4-faq` | `docs/FAQ.md`: privacy, hardware, data (storage, backup, the Django import, uninstalling) and use (file types, languages, length, names), each answer linking to the full document |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1184,7 +1185,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - Put each into the user guide next to its section, with alt text.
 - **Done when:** every section of the guide has its picture and the images load on GitHub.
 
-#### D4.4 · FAQ
+#### D4.4 · FAQ — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.4-faq`
 - **Needs:** none
 - **Files:** `docs/FAQ.md` (new)
