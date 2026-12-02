@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Mic, Plus, SearchX } from "lucide-react";
+import { ListChecks, Mic, Plus, SearchX } from "lucide-react";
 
-import { deleteMeeting, getTags, useFeatures } from "../api";
+import { deleteMeeting, exportUrl, getTags, useFeatures } from "../api";
 import { navigate, useRoute } from "../App";
+import BulkBar from "../components/BulkBar";
+import { downloadFile } from "../components/DownloadMenu";
 import ListFilters from "../components/ListFilters";
 import MeetingRow from "../components/MeetingRow";
 import { applyFilters, fetchMeetings, filtersHash, hasFilters, readFilters } from "../components/meetingFilters";
 import { groupByDay } from "../components/meetingGroups";
 import { isProcessing } from "../format";
-import { Button, Card, ConfirmDialog, EmptyState, SearchInput } from "../ui";
+import { Button, Card, ConfirmDialog, EmptyState, SearchInput, toast } from "../ui";
 
 const POLL_MS = 2000;
 
@@ -30,6 +32,9 @@ export default function MeetingList() {
   const [asked, setAsked] = useState(filters); // debounced: what the server was asked for
   const [tags, setTags] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [picked, setPicked] = useState(null); // select mode: a Set of ids; null = off
+  const [confirmingBulk, setConfirmingBulk] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   // The URL is the source of truth when it changes from outside this page (the top bar, a
   // bookmark, back/forward): useRoute() makes a new `route` only then.
@@ -104,11 +109,62 @@ export default function MeetingList() {
     return filters.sort === "oldest" ? days.reverse() : days;
   }, [shown, filters.sort]);
 
+  // Only what is on screen: a filter change must not leave hidden meetings picked for deletion.
+  const chosen = picked ? shown.filter((m) => picked.has(m.id)) : [];
+
+  function pick(id, on) {
+    setPicked((old) => {
+      const next = new Set(old);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  /** Run one request per meeting, in order; returns the ones that failed. */
+  async function forEachChosen(action) {
+    setBusy(true);
+    const failed = [];
+    for (const m of chosen) {
+      try {
+        await action(m);
+      } catch {
+        failed.push(m);
+      }
+    }
+    setBusy(false);
+    return failed;
+  }
+
+  async function deleteChosen() {
+    setConfirmingBulk(false);
+    const failed = await forEachChosen(async (m) => {
+      await deleteMeeting(m.id);
+      setMeetings((list) => (list || []).filter((row) => row.id !== m.id));
+    });
+    const done = chosen.length - failed.length;
+    if (failed.length) toast(`${done} deleted, ${failed.length} could not be deleted.`, "red");
+    else toast(`${done} ${done === 1 ? "meeting" : "meetings"} deleted`, "green");
+    setPicked(failed.length ? new Set(failed.map((m) => m.id)) : null);
+  }
+
+  async function downloadChosen() {
+    const failed = await forEachChosen((m) => downloadFile(exportUrl(m.id, "md"), m.title, "md"));
+    if (failed.length) toast(`Could not download ${failed.map((m) => m.title).join(", ")}.`, "red");
+  }
+
   return (
     <section className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Meetings</h1>
-        <Button icon={Plus} onClick={() => navigate("/new")}>New Meeting</Button>
+        <div className="flex items-center gap-2">
+          {!picked && shown.length > 0 && (
+            <Button variant="secondary" icon={ListChecks} onClick={() => setPicked(new Set())}>
+              Select
+            </Button>
+          )}
+          <Button icon={Plus} onClick={() => navigate("/new")}>New Meeting</Button>
+        </div>
       </div>
 
       <SearchInput
@@ -120,6 +176,18 @@ export default function MeetingList() {
       />
 
       <ListFilters filters={filters} onChange={change} tags={withTags ? tags : null} />
+
+      {picked && (
+        <BulkBar
+          count={chosen.length}
+          total={shown.length}
+          busy={busy}
+          onAll={(on) => setPicked(new Set(on ? shown.map((m) => m.id) : []))}
+          onDownload={downloadChosen}
+          onDelete={() => setConfirmingBulk(true)}
+          onDone={() => setPicked(null)}
+        />
+      )}
 
       {error && (
         <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
@@ -161,7 +229,13 @@ export default function MeetingList() {
             </h2>
           )}
           {items.map((m) => (
-            <MeetingRow key={m.id} meeting={m} onDelete={setPendingDelete} />
+            <MeetingRow
+              key={m.id}
+              meeting={m}
+              onDelete={setPendingDelete}
+              selected={picked?.has(m.id)}
+              onSelect={picked ? pick : undefined}
+            />
           ))}
         </div>
       ))}
@@ -174,6 +248,17 @@ export default function MeetingList() {
         onCancel={() => setPendingDelete(null)}
       >
         “{pendingDelete?.title}” and its audio file will be removed. This cannot be undone.
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={confirmingBulk}
+        title={`Delete ${chosen.length} ${chosen.length === 1 ? "meeting" : "meetings"}?`}
+        confirmLabel={`Delete ${chosen.length}`}
+        onConfirm={deleteChosen}
+        onCancel={() => setConfirmingBulk(false)}
+      >
+        {chosen.length === 1 ? `“${chosen[0].title}” and its` : "These meetings and their"} audio will be removed. This
+        cannot be undone.
       </ConfirmDialog>
     </section>
   );

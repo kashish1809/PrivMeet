@@ -59,7 +59,7 @@ function follow(url) {
  * are converted on the server before the first byte arrives - and the original audio the
  * extension its content type implies.
  */
-async function downloadFile(url, title, fallbackExt) {
+export async function downloadFile(url, title, fallbackExt) {
   const res = await fetch(url, { credentials: "same-origin" });
   if (!res.ok) {
     let message = "Could not download that file.";
