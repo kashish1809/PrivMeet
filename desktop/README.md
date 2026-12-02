@@ -147,6 +147,18 @@ Quit stops the stack unless that setting is on.
 
 A PrivMeet that already answers on port 8000, or whose container is still starting, is reused.
 
+## Diagnostics and help (R2.20)
+
+Help on the launcher, `src/diagnostics.rs` behind it:
+
+- **Copy diagnostics / Save logs to file:** app version, system, Docker and Compose versions,
+  `docker compose ps`, the problem shown and the last 200 log lines.
+- **Nothing from a meeting:** a server line is kept only when it starts in a known way, and a line
+  about one meeting loses its error text. When the server gets a new log line, add its start to
+  `KNOWN`, or it is left out.
+- **Check for updates / Report a problem:** open the browser. The app sends nothing itself, and
+  the user reads the issue before sending it.
+
 ## Verified
 
 - `cargo build` (dev) and `cargo build --release` both finish with no warnings on

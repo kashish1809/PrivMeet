@@ -60,6 +60,7 @@
         <button type="button" class="link" id="toggle-logs" aria-expanded="false" aria-controls="logs">
           Show logs
         </button>
+        <button type="button" class="link" id="help">Help</button>
       </div>
 
       <pre class="logs" id="logs" role="log" aria-live="off" hidden></pre>
@@ -149,6 +150,49 @@
           <button type="submit" class="button danger" id="delete-go" disabled>Delete everything</button>
         </div>
       </form>
+    </dialog>
+
+    <!-- Everything here runs on a click. The app makes no request of its own. -->
+    <dialog id="help-dialog" class="about settings" aria-labelledby="help-title">
+      <h2 id="help-title">Help</h2>
+
+      <div class="setting row">
+        <span>
+          <strong>Diagnostics</strong>
+          <span class="setting-hint">Versions, container states and the log. Nothing from your meetings.</span>
+        </span>
+        <button type="button" class="link" id="copy-diagnostics">Copy diagnostics</button>
+      </div>
+
+      <div class="setting row">
+        <span>
+          <strong>Logs</strong>
+          <span class="setting-hint">The same text as a file in the logs folder.</span>
+        </span>
+        <button type="button" class="link" id="save-logs">Save logs to file</button>
+      </div>
+
+      <div class="setting row">
+        <span>
+          <strong>Updates</strong>
+          <span class="setting-hint" id="installed">Opens the releases page in your browser.</span>
+        </span>
+        <button type="button" class="link" id="check-updates">Check for updates</button>
+      </div>
+
+      <div class="setting row">
+        <span>
+          <strong>Report a problem</strong>
+          <span class="setting-hint">Opens a new GitHub issue in your browser with the versions filled in. You send it.</span>
+        </span>
+        <button type="button" class="link" id="report">Report a problem</button>
+      </div>
+
+      <p class="settings-message" id="help-message" role="status"></p>
+      <div class="about-actions">
+        <span></span>
+        <button type="button" class="button" id="help-close">Close</button>
+      </div>
     </dialog>
 
     <!-- Version, licence and authors, straight from the binary that is running. -->

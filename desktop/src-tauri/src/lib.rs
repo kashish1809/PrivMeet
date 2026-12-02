@@ -8,6 +8,7 @@
 //! launch to the running window instead of letting it start a second stack.
 
 mod backend;
+mod diagnostics;
 mod media;
 mod preflight;
 mod tray;
@@ -68,6 +69,10 @@ pub fn run() {
             backend::delete_all_data,
             backend::open_link,
             preflight::preflight,
+            diagnostics::diagnostics,
+            diagnostics::save_logs,
+            diagnostics::open_releases,
+            diagnostics::report_problem,
             app_info,
         ])
         // The Record / Live screen needs the mic (and the camera, when it is on)
