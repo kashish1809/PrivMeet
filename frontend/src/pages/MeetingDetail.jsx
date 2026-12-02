@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from "react";
-import { deleteMeeting, getMeeting, patchMeeting, patchSegment, retryMeeting, useFeatures } from "../api";
+import { cancelMeeting, deleteMeeting, getMeeting, patchMeeting, patchSegment, retryMeeting, useFeatures } from "../api";
 import { isProcessing } from "../format";
 import { Button, Card, ConfirmDialog, Tabs, tabPanelProps } from "../ui";
 import { navigate, useRoute } from "../App";
@@ -83,6 +83,18 @@ export default function MeetingDetail({ id }) {
     [load],
   );
 
+  /** True once the server has taken the request; the stage itself may take a few seconds to stop. */
+  async function cancel() {
+    try {
+      await cancelMeeting(id);
+      load();
+      return true;
+    } catch (e) {
+      setError(e.message || "Could not cancel this meeting.");
+      return false;
+    }
+  }
+
   async function removeMeeting() {
     setConfirmingDelete(false);
     try {
@@ -129,6 +141,7 @@ export default function MeetingDetail({ id }) {
       <ProcessingSteps
         meeting={meeting}
         onRetry={() => retryMeeting(id).then(load).catch((e) => setError(e.message))}
+        onCancel={features.has("cancel") ? cancel : undefined}
       />
 
       {/* Phones: the four labels do not fit, so they scroll sideways instead of wrapping. */}

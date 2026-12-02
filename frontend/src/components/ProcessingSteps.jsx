@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, Circle, Loader2, RotateCcw } from "lucide-react";
+import { AlertTriangle, Check, Circle, Loader2, RotateCcw, X } from "lucide-react";
 
 import { duration, isProcessing } from "../format";
-import { Button, Card, cx, ProgressBar } from "../ui";
+import { Button, Card, ConfirmDialog, cx, ProgressBar } from "../ui";
 
 /** The pipeline in order, in the words the rest of the app uses (see ui/Badge.jsx). */
 const STEPS = [
@@ -75,9 +75,20 @@ function Failed({ meeting, onRetry }) {
  * - processing: every step in order, the current one with its percentage and time so far.
  * - failed: the error and a Retry button.
  * - done: nothing at all.
+ * `onCancel` is passed only when the server has the `cancel` flag.
  */
-export default function ProcessingSteps({ meeting, onRetry }) {
+export default function ProcessingSteps({ meeting, onRetry, onCancel }) {
   const elapsed = useElapsed(meeting);
+  const [asking, setAsking] = useState(false);
+  const [cancelling, setCancelling] = useState(false); // asked for, but the stage has not stopped yet
+
+  useEffect(() => setCancelling(false), [meeting.id, isProcessing(meeting)]);
+
+  async function cancel() {
+    setAsking(false);
+    setCancelling(true);
+    if (!(await onCancel())) setCancelling(false);
+  }
 
   if (meeting.status === "failed") return <Failed meeting={meeting} onRetry={onRetry} />;
   if (!isProcessing(meeting)) return null;
@@ -133,6 +144,24 @@ export default function ProcessingSteps({ meeting, onRetry }) {
       <p className="text-xs text-zinc-500 dark:text-zinc-400">
         The transcript and notes appear here as each step finishes.
       </p>
+
+      {onCancel && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" size="sm" icon={X} disabled={cancelling} onClick={() => setAsking(true)}>
+            {cancelling ? "Cancelling…" : "Cancel"}
+          </Button>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={asking}
+        title="Cancel processing?"
+        confirmLabel="Cancel processing"
+        onConfirm={cancel}
+        onCancel={() => setAsking(false)}
+      >
+        PrivMeet stops working on “{meeting.title}”. The recording is kept, and Retry starts again from the beginning.
+      </ConfirmDialog>
     </Card>
   );
 }
