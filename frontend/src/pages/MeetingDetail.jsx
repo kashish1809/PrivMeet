@@ -8,6 +8,7 @@ import MeetingHeader from "../components/MeetingHeader";
 import NotesTab from "../components/NotesTab";
 import ParticipantsCard from "../components/ParticipantsCard";
 import ProcessingSteps from "../components/ProcessingSteps";
+import RegenerateDialog, { canRegenerate } from "../components/RegenerateDialog";
 import SummaryPanel from "../components/SummaryPanel";
 import TranscriptPanel from "../components/TranscriptPanel";
 
@@ -35,6 +36,7 @@ export default function MeetingDetail({ id }) {
   const [error, setError] = useState("");
   const [tab, setTab] = useState("summary");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
   const tabsId = useId();
 
   const startAt = Math.max(0, Number(query.get("t")) || 0);
@@ -95,6 +97,8 @@ export default function MeetingDetail({ id }) {
     }
   }
 
+  const closeRegenerate = useCallback(() => setRegenerating(false), []);
+
   async function removeMeeting() {
     setConfirmingDelete(false);
     try {
@@ -126,6 +130,9 @@ export default function MeetingDetail({ id }) {
         meeting={meeting}
         onRename={(title) => onSave({ title })}
         onDelete={() => setConfirmingDelete(true)}
+        onRegenerate={
+          !isProcessing(meeting) && canRegenerate(meeting, features) ? () => setRegenerating(true) : undefined
+        }
       />
 
       {/* A failed rename, retry or delete has to be visible, not only a failed first load. */}
@@ -143,6 +150,16 @@ export default function MeetingDetail({ id }) {
         onRetry={() => retryMeeting(id).then(load).catch((e) => setError(e.message))}
         onCancel={features.has("cancel") ? cancel : undefined}
       />
+
+      {/* A new summary that failed leaves the meeting finished, with the reason in `error`. */}
+      {meeting.status === "done" && meeting.error && (
+        <p
+          role="alert"
+          className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+        >
+          {meeting.error} The earlier notes are still here.
+        </p>
+      )}
 
       {/* Phones: the four labels do not fit, so they scroll sideways instead of wrapping. */}
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -181,6 +198,17 @@ export default function MeetingDetail({ id }) {
           <ParticipantsCard meeting={meeting} onSave={onSave} features={features} />
         </aside>
       </div>
+
+      <RegenerateDialog
+        open={regenerating}
+        meeting={meeting}
+        features={features}
+        onClose={closeRegenerate}
+        onStarted={() => {
+          setTab("summary");
+          load(); // the status is now "processing", which starts the 2 s poll again
+        }}
+      />
 
       <ConfirmDialog
         open={confirmingDelete}
