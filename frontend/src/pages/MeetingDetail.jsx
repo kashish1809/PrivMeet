@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from "react";
-import { deleteMeeting, getMeeting, patchMeeting, retryMeeting, useFeatures } from "../api";
+import { deleteMeeting, getMeeting, patchMeeting, patchSegment, retryMeeting, useFeatures } from "../api";
 import { isProcessing } from "../format";
 import { Button, Card, ConfirmDialog, Tabs, tabPanelProps } from "../ui";
 import { navigate, useRoute } from "../App";
@@ -73,6 +73,16 @@ export default function MeetingDetail({ id }) {
     [id],
   );
 
+  /** Save one transcript line. Throws the server's reason, which the line itself shows. */
+  const onEditLine = useCallback(
+    async (segmentId, patch) => {
+      const line = await patchSegment(segmentId, patch);
+      setMeeting((m) => ({ ...m, segments: m.segments.map((s) => (s.id === line.id ? { ...s, ...line } : s)) }));
+      if ("speaker" in patch) load(); // the header's participant count comes from the server
+    },
+    [load],
+  );
+
   async function removeMeeting() {
     setConfirmingDelete(false);
     try {
@@ -139,7 +149,11 @@ export default function MeetingDetail({ id }) {
 
           {tab === "transcript" && (
             <Card className="px-4 py-4 sm:px-5">
-              <TranscriptPanel meeting={meeting} startAt={startAt} />
+              <TranscriptPanel
+                meeting={meeting}
+                startAt={startAt}
+                onEditLine={features.has("transcript-edit") ? onEditLine : undefined}
+              />
             </Card>
           )}
 

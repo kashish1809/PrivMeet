@@ -74,6 +74,7 @@ further down is kept only as the specification each was built to, and its headin
 | **D4.1** docs index + glossary | Harsha | `docs/harsha/D4.1-docs-index` | `docs/README.md`: what each document is for and who reads it (the root docs, every `docs/*.md`, the three folder READMEs and the `docs/ui/` design files), a start-by-role table, and a twelve-term glossary |
 | **D4.2** user guide | Harsha | `docs/harsha/D4.2-user-guide` | `docs/USER_GUIDE.md`: every screen in the order a user meets it, the recorder controls and failure paths, the meeting tabs with Share and Download, the settings tabs, a table of what leaves the machine, and troubleshooting |
 | **D4.4** FAQ | Harsha | `docs/harsha/D4.4-faq` | `docs/FAQ.md`: privacy, hardware, data (storage, backup, the Django import, uninstalling) and use (file types, languages, length, names), each answer linking to the full document |
+| **R2.7** transcript tools | Kashish | `v2/kashish/R2.7-transcript-tools` | speaker chips (`SpeakerFilter.jsx`), match count with Enter / Shift+Enter to jump, copy a line or the whole transcript, and edit a line or move it to another speaker behind `transcript-edit` (`TranscriptRow.jsx`; rules in `transcriptText.js`). A refused edit shows the server's message and puts the old text back. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -989,7 +990,8 @@ Built; the text below is the specification it was built to.
   - A short "Copied" confirmation.
 - **Done when:** the copied summary pastes cleanly into an email, in Chrome and Firefox.
 
-#### R2.7 · Transcript tools
+#### R2.7 · Transcript tools — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.7-transcript-tools`
 - **Needs:** T2.4
 - **Files:** new files in `frontend/src/components/`, `frontend/src/pages/MeetingDetail.jsx`
