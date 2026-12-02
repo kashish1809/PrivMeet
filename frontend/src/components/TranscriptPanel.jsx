@@ -9,7 +9,7 @@ import QABox from "./QABox";
 import { copyText } from "./ShareMenu";
 import SpeakerFilter from "./SpeakerFilter";
 import TranscriptRow from "./TranscriptRow";
-import { lineText, speakerChoices, speakerKey, speakerName, transcriptText } from "./transcriptText";
+import { lineText, nextSpeaker, speakerChoices, speakerKey, speakerName, transcriptText } from "./transcriptText";
 
 const NONE = [];
 
@@ -32,9 +32,10 @@ export function segmentAt(segments, time) {
  *   pauses, unless the focus is somewhere that needs the key itself (a field, a button).
  * - The search box filters the list and highlights the matches in place; it does not
  *   hit the server, because the whole transcript is already in the meeting JSON.
+ * - With `onEditLine(segmentId, patch)` each line can be edited or given to another speaker.
  * - QABox sits under the list, and its [mm:ss] citations seek this same player.
  */
-export default function TranscriptPanel({ meeting, startAt = 0 }) {
+export default function TranscriptPanel({ meeting, startAt = 0, onEditLine }) {
   const segments = meeting.segments || NONE;
   const audio = useRef(null);
   const list = useRef(null);
@@ -45,6 +46,8 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
   const [found, setFound] = useState(-1); // which match Enter last jumped to
   const [people, setPeople] = useState(() => new Set()); // speaker keys to show; empty = everyone
 
+  // The server refuses edits while the pipeline may still rewrite the transcript.
+  const editable = !!onEditLine && !isProcessing(meeting);
   const current = segmentAt(segments, time);
 
   /** Scroll one line into view, if the filters have not hidden it. */
@@ -100,6 +103,7 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
 
   const needle = query.trim();
   const choices = useMemo(() => speakerChoices(meeting), [meeting]);
+  const newSpeaker = useMemo(() => nextSpeaker(meeting), [meeting]);
   // A merge or an edit can remove a speaker whose chip was on; a chip nobody can see must not filter.
   const wanted = useMemo(() => new Set(choices.map((c) => c.key).filter((key) => people.has(key))), [choices, people]);
   const lines = useMemo(
@@ -223,6 +227,9 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
             found={found >= 0 && matches?.[found]?.index === index}
             onSeek={seek}
             onCopy={copyLine}
+            choices={choices}
+            newSpeaker={newSpeaker}
+            onSave={editable ? onEditLine : undefined}
           />
         ))}
       </ol>
