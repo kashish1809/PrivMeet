@@ -47,6 +47,8 @@ pub fn run() {
         }))
         // Opens the per-OS Docker install guides from the launcher's failure panel.
         .plugin(tauri_plugin_opener::init())
+        // "Start on login" in the launcher's settings; off until the user turns it on.
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         // Holds the running `docker compose logs -f` child so a retry replaces it.
         .manage(backend::Logs::default())
         // Backend-manager commands, called from the launcher with invoke(...).
@@ -60,6 +62,10 @@ pub fn run() {
             backend::backend_logs,
             backend::get_settings,
             backend::set_settings,
+            backend::get_autostart,
+            backend::set_autostart,
+            backend::open_folder,
+            backend::delete_all_data,
             backend::open_link,
             preflight::preflight,
             app_info,

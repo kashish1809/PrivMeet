@@ -31,7 +31,22 @@ const el = {
   goOn: document.getElementById("go-on"),
   toggleLogs: document.getElementById("toggle-logs"),
   logs: document.getElementById("logs"),
+  settings: document.getElementById("settings"),
+  settingsDialog: document.getElementById("settings-dialog"),
+  settingsMessage: document.getElementById("settings-message"),
+  settingsClose: document.getElementById("settings-close"),
   keepRunning: document.getElementById("keep-running"),
+  autostart: document.getElementById("autostart"),
+  gpu: document.getElementById("gpu"),
+  pinned: document.getElementById("pinned"),
+  openData: document.getElementById("open-data"),
+  openLogs: document.getElementById("open-logs"),
+  deleteAll: document.getElementById("delete-all"),
+  deleteDialog: document.getElementById("delete-dialog"),
+  deleteForm: document.getElementById("delete-form"),
+  deleteWord: document.getElementById("delete-word"),
+  deleteCancel: document.getElementById("delete-cancel"),
+  deleteGo: document.getElementById("delete-go"),
   about: document.getElementById("about"),
   aboutDialog: document.getElementById("about-dialog"),
   aboutVersion: document.getElementById("about-version"),
@@ -46,6 +61,7 @@ let logLines = [];
 let logStreamStarted = false;
 let docsUrl = "";
 let running = false; // guards against a second Retry while a start is in flight
+let abandoned = false; // the data was deleted while a start was waiting for the server
 let currentStep = ""; // the step in flight, so a thrown error can mark the right one failed
 
 /** The window title follows this page, so say which step the launcher is on. */
@@ -231,7 +247,7 @@ async function waitForServer(deadline) {
   const started = Date.now();
   for (;;) {
     const status = await invoke("backend_status");
-    if (status.running) return true;
+    if (status.running || abandoned) return status.running;
     if (Date.now() > deadline) return false;
     const seconds = Math.round((Date.now() - started) / 1000);
     setStatus(`Waiting for the server on 127.0.0.1:8000 · ${seconds}s`);
@@ -262,7 +278,9 @@ async function run({ accepted = false } = {}) {
     return;
   }
   running = true;
+  abandoned = false;
   el.retry.disabled = true;
+  el.deleteAll.disabled = true; // not while containers are being created
   hidePanel();
   resetSteps();
   showLogs(false);
@@ -330,12 +348,14 @@ async function run({ accepted = false } = {}) {
       const output = await invoke("start_backend");
       if (output) appendLog(output);
     }
+    el.deleteAll.disabled = false;
     setStep("start", "done");
     setStep("wait", "active");
     setTitle("Waiting for the server");
     setStatus("Waiting for the server on 127.0.0.1:8000…");
 
     const ready = await waitForServer(Date.now() + FIRST_RUN_MS);
+    if (abandoned) return;
     if (!ready) {
       setStep("wait", "failed");
       fail({
@@ -348,6 +368,9 @@ async function run({ accepted = false } = {}) {
     }
 
     setStep("wait", "done");
+    if (el.settingsDialog.open) setStatus("PrivMeet is ready. Close the settings to open it.", "done");
+    await settingsClosed();
+    if (abandoned) return;
     setTitle("Opening");
     setStatus("Opening PrivMeet…", "done");
     window.location.replace(APP_URL);
@@ -364,27 +387,93 @@ async function run({ accepted = false } = {}) {
   } finally {
     running = false;
     el.retry.disabled = false;
+    el.deleteAll.disabled = false;
   }
 }
 
-// --- keep running in background ------------------------------------------------
+// --- settings -------------------------------------------------------------------
 
-async function loadSetting() {
+function say(text, isError = false) {
+  el.settingsMessage.textContent = text;
+  el.settingsMessage.classList.toggle("error", isError);
+}
+
+/** Put what is saved into the controls. Each part is read on its own, so one failing is not all. */
+async function loadSettings() {
   if (!invoke) return;
   try {
     const settings = await invoke("get_settings");
     el.keepRunning.checked = !!settings.keep_running;
+    el.gpu.value = settings.gpu || "auto";
+    el.pinned.value = settings.version || "";
   } catch (err) {
-    appendLog(`Could not read the settings: ${err}`);
+    say(`Could not read the settings: ${err}`, true);
+  }
+  try {
+    el.autostart.checked = await invoke("get_autostart");
+  } catch (err) {
+    el.autostart.disabled = true; // a desktop without login entries
+    appendLog(String(err));
   }
 }
 
-async function saveSetting() {
+async function saveSettings() {
   if (!invoke) return;
   try {
-    await invoke("set_settings", { settings: { keep_running: el.keepRunning.checked } });
+    const saved = await invoke("set_settings", {
+      settings: { keep_running: el.keepRunning.checked, gpu: el.gpu.value, version: el.pinned.value },
+    });
+    el.pinned.value = saved?.version ?? el.pinned.value;
+    say("Saved.");
   } catch (err) {
-    appendLog(`Could not save the setting: ${err}`);
+    say(String(err), true);
+  }
+}
+
+async function saveAutostart() {
+  const on = el.autostart.checked;
+  try {
+    await invoke("set_autostart", { on });
+    say("Saved.");
+  } catch (err) {
+    el.autostart.checked = !on; // it did not happen
+    say(String(err), true);
+  }
+}
+
+async function openFolder(which) {
+  try {
+    await invoke("open_folder", { which });
+  } catch (err) {
+    say(String(err), true);
+  }
+}
+
+function openSettings() {
+  say("");
+  if (!el.settingsDialog.open) el.settingsDialog.showModal();
+}
+
+/** Resolves once the settings panel is closed, at once when it is not open. */
+function settingsClosed() {
+  if (!el.settingsDialog.open) return Promise.resolve();
+  return new Promise((resolve) => el.settingsDialog.addEventListener("close", resolve, { once: true }));
+}
+
+async function deleteEverything() {
+  abandoned = true; // before the dialog closes: a finished start must not open the app now
+  el.deleteDialog.close();
+  el.settingsDialog.close();
+  setStatus("Deleting all PrivMeet data…");
+  resetSteps();
+  try {
+    await invoke("delete_all_data", { confirm: el.deleteWord.value });
+    fail({
+      title: "All PrivMeet data was deleted",
+      text: "PrivMeet is stopped. Press Retry to start again from empty.",
+    });
+  } catch (err) {
+    fail({ title: "The data could not be deleted", text: String(err) });
   }
 }
 
@@ -418,7 +507,25 @@ el.goOn.addEventListener("click", () => {
   run({ accepted: true });
 });
 el.toggleLogs.addEventListener("click", () => showLogs(el.logs.hidden));
-el.keepRunning.addEventListener("change", saveSetting);
+el.settings.addEventListener("click", openSettings);
+el.settingsClose.addEventListener("click", () => el.settingsDialog.close());
+for (const control of [el.keepRunning, el.gpu, el.pinned]) control.addEventListener("change", saveSettings);
+el.autostart.addEventListener("change", saveAutostart);
+el.openData.addEventListener("click", () => openFolder("data"));
+el.openLogs.addEventListener("click", () => openFolder("logs"));
+el.deleteAll.addEventListener("click", () => {
+  el.deleteWord.value = "";
+  el.deleteGo.disabled = true;
+  el.deleteDialog.showModal();
+});
+el.deleteWord.addEventListener("input", () => {
+  el.deleteGo.disabled = el.deleteWord.value !== "DELETE";
+});
+el.deleteCancel.addEventListener("click", () => el.deleteDialog.close());
+el.deleteForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (el.deleteWord.value === "DELETE") deleteEverything();
+});
 el.docs.addEventListener("click", async () => {
   if (!docsUrl || !invoke) return;
   try {
@@ -443,6 +550,21 @@ listen?.("pull-progress", ({ payload }) => {
   setStatus(`Downloading ${payload.done} of ${payload.total} parts`);
 });
 
-loadAppInfo();
-loadSetting();
-run();
+/** The tray opens this page with #settings: show the panel, and start nothing until it is closed. */
+async function begin() {
+  loadAppInfo();
+  loadSettings();
+  if (window.location.hash === "#settings") {
+    openSettings();
+    setTitle("Settings");
+    setStatus("Close the settings to open PrivMeet.", "done");
+    await settingsClosed();
+    if (abandoned) return; // the data was deleted from this panel: do not start again
+  }
+  run();
+}
+
+window.addEventListener("hashchange", () => {
+  if (window.location.hash === "#settings") openSettings();
+});
+begin();

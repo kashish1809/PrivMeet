@@ -10,12 +10,12 @@
 //! did before.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, Wry};
+use tauri::{AppHandle, Manager, Url, Wry};
 
 use crate::backend;
 
@@ -60,6 +60,21 @@ pub fn show_window(app: &AppHandle) {
     }
 }
 
+/// The launcher's own address, which differs per platform, read before the window leaves it.
+static LAUNCHER: OnceLock<Url> = OnceLock::new();
+
+/// Go back to the launcher with its settings open. The app page has replaced the launcher by
+/// the time anyone looks for them, and it is gone in a moment on the next start.
+fn show_settings(app: &AppHandle) {
+    let (Some(window), Some(launcher)) = (app.get_webview_window("main"), LAUNCHER.get()) else { return };
+    let mut url = launcher.clone();
+    url.set_fragment(Some("settings"));
+    if let Err(e) = window.navigate(url) {
+        eprintln!("PrivMeet: could not open the settings: {e}");
+    }
+    show_window(app);
+}
+
 /// Stop the stack unless "keep running in background" is on, then exit. The close button (with
 /// no tray to hide in) and Quit both end here, so they can never follow different rules.
 pub fn quit(app: &AppHandle) {
@@ -78,6 +93,9 @@ pub fn quit(app: &AppHandle) {
 
 /// Put the icon in the tray. Never fatal: a desktop without a tray still gets the app.
 pub fn install(app: &AppHandle) {
+    if let Some(url) = app.get_webview_window("main").and_then(|w| w.url().ok()) {
+        let _ = LAUNCHER.set(url);
+    }
     // The Linux library is loaded at run time and panics when it is missing.
     let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| build(app)));
     match built {
@@ -91,9 +109,10 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open PrivMeet", true, None::<&str>)?;
     let status = MenuItem::with_id(app, "status", "Status: checking", false, None::<&str>)?;
     let toggle = MenuItem::with_id(app, "toggle", "Start PrivMeet", false, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", "Desktop settings…", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let line = || PredefinedMenuItem::separator(app);
-    let menu = Menu::with_items(app, &[&open, &line()?, &status, &toggle, &line()?, &quit_item])?;
+    let menu = Menu::with_items(app, &[&open, &line()?, &status, &toggle, &line()?, &settings, &quit_item])?;
 
     let entries = Arc::new(Entries { status, toggle, running: AtomicBool::new(false), busy: AtomicBool::new(false) });
     let for_menu = entries.clone();
@@ -105,6 +124,7 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(move |app, event| match event.id().as_ref() {
             "open" => show_window(app),
             "toggle" => toggle_stack(app, &for_menu),
+            "settings" => show_settings(app),
             "quit" => quit(app),
             _ => {}
         })
