@@ -3,6 +3,7 @@ import { FileAudio, Mic, Sparkles, Upload, Users } from "lucide-react";
 
 import { upload, useFeatures } from "../api";
 import { navigate, useRoute } from "../App";
+import PageBoundary from "../components/PageBoundary";
 import ShortcutsDialog from "../components/ShortcutsDialog";
 import UploadDropzone, { checkFile } from "../components/UploadDropzone";
 import { LanguagePicker, TemplatePicker } from "../components/UploadOptions";
@@ -23,7 +24,7 @@ const STAGES = [
  * its meeting, which shows the processing; several go to the Meetings list. A file that fails
  * stays in the queue with its error, and nothing navigates away from it.
  */
-export default function NewMeeting() {
+function UploadPage() {
   const { query } = useRoute();
   const features = useFeatures();
   const [items, setItems] = useState([]);
@@ -202,5 +203,13 @@ export default function NewMeeting() {
 
       <ShortcutsDialog page="new" />
     </section>
+  );
+}
+
+export default function NewMeeting() {
+  return (
+    <PageBoundary>
+      <UploadPage />
+    </PageBoundary>
   );
 }

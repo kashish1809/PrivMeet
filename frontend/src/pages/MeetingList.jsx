@@ -9,6 +9,7 @@ import ListFilters from "../components/ListFilters";
 import MeetingRow from "../components/MeetingRow";
 import { applyFilters, fetchMeetings, filtersHash, hasFilters, readFilters } from "../components/meetingFilters";
 import { groupByDay } from "../components/meetingGroups";
+import PageBoundary from "../components/PageBoundary";
 import { useShortcuts } from "../components/shortcuts";
 import ShortcutsDialog from "../components/ShortcutsDialog";
 import { isProcessing } from "../format";
@@ -24,7 +25,7 @@ const POLL_MS = 2000;
  * top bar's field (R1.5) navigates here with `q` instead of reaching into this page, and so a
  * reload or a bookmark keeps them.
  */
-export default function MeetingList() {
+function List() {
   const { query: route } = useRoute();
   const features = useFeatures();
 
@@ -282,5 +283,13 @@ export default function MeetingList() {
         cannot be undone.
       </ConfirmDialog>
     </section>
+  );
+}
+
+export default function MeetingList() {
+  return (
+    <PageBoundary>
+      <List />
+    </PageBoundary>
   );
 }

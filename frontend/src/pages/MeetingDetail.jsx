@@ -6,6 +6,7 @@ import { navigate, useRoute } from "../App";
 import ActionItemsPanel from "../components/ActionItemsPanel";
 import MeetingHeader from "../components/MeetingHeader";
 import NotesTab from "../components/NotesTab";
+import PageBoundary from "../components/PageBoundary";
 import ParticipantsCard from "../components/ParticipantsCard";
 import ProcessingSteps from "../components/ProcessingSteps";
 import RegenerateDialog, { canRegenerate } from "../components/RegenerateDialog";
@@ -31,7 +32,7 @@ const TABS = [
  * The page polls every 2 s while the pipeline works. `?t=<seconds>` opens the Transcript
  * tab and seeks there.
  */
-export default function MeetingDetail({ id }) {
+function Detail({ id }) {
   const { query } = useRoute();
   const features = useFeatures();
   const [meeting, setMeeting] = useState(null);
@@ -226,5 +227,14 @@ export default function MeetingDetail({ id }) {
         “{meeting.title}” and its audio file will be removed. This cannot be undone.
       </ConfirmDialog>
     </section>
+  );
+}
+
+export default function MeetingDetail({ id }) {
+  // The key gives every meeting a fresh page, so nothing of the last one can linger.
+  return (
+    <PageBoundary key={id}>
+      <Detail id={id} />
+    </PageBoundary>
   );
 }
