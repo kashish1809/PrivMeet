@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw, Trash2 } from "lucide-react";
 
 import { useFeatures } from "../api";
 import { minutes, participants as participantCount, shortDate, statusBadge } from "../format";
@@ -22,11 +22,10 @@ const outline =
  * The title is a button: click it (or press Enter on it) to rename the meeting in place.
  * Enter or leaving the field saves, Escape throws the edit away.
  *
- * The kebab next to Download holds "Delete meeting"; the page owns the confirmation and
- * the navigation, so this component only asks.
- *
+ * The kebab next to Download holds "Regenerate summary" (when the page passes onRegenerate)
+ * and "Delete meeting"; the page owns the dialogs, so this component only asks.
  */
-export default function MeetingHeader({ meeting, onRename, onDelete }) {
+export default function MeetingHeader({ meeting, onRename, onDelete, onRegenerate }) {
   const features = useFeatures();
   const [error, setError] = useState("");
 
@@ -103,7 +102,10 @@ export default function MeetingHeader({ meeting, onRename, onDelete }) {
           {onDelete && (
             <Menu
               label="Meeting actions"
-              items={[{ label: "Delete meeting", icon: Trash2, danger: true, onSelect: onDelete }]}
+              items={[
+                ...(onRegenerate ? [{ label: "Regenerate summary", icon: RefreshCw, onSelect: onRegenerate }] : []),
+                { label: "Delete meeting", icon: Trash2, danger: true, onSelect: onDelete },
+              ]}
             />
           )}
         </div>
