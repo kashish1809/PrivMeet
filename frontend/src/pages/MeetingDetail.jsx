@@ -151,6 +151,16 @@ export default function MeetingDetail({ id }) {
         onCancel={features.has("cancel") ? cancel : undefined}
       />
 
+      {/* A new summary that failed leaves the meeting finished, with the reason in `error`. */}
+      {meeting.status === "done" && meeting.error && (
+        <p
+          role="alert"
+          className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+        >
+          {meeting.error} The earlier notes are still here.
+        </p>
+      )}
+
       {/* Phones: the four labels do not fit, so they scroll sideways instead of wrapping. */}
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <Tabs
