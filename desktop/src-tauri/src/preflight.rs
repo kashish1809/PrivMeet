@@ -48,12 +48,7 @@ async fn port_state() -> &'static str {
     if ours {
         return "privmeet";
     }
-    let taken = TcpStream::connect((API_HOST, API_PORT)).await.is_ok()
-        || matches!(
-            TcpListener::bind((API_HOST, API_PORT)).await,
-            Err(e) if matches!(e.kind(), ErrorKind::AddrInUse | ErrorKind::PermissionDenied)
-        );
-    if !taken {
+    if !taken(API_PORT).await {
         return "free";
     }
     let project = format!("label=com.docker.compose.project={PROJECT}");
@@ -63,6 +58,16 @@ async fn port_state() -> &'static str {
     .await
     .unwrap_or_default();
     if web.is_empty() { "other" } else { "privmeet" }
+}
+
+/// Whether something on this computer holds the port. Connecting finds a program listening on
+/// every address, which Windows would still let us bind; binding finds one that does not answer.
+async fn taken(port: u16) -> bool {
+    TcpStream::connect((API_HOST, port)).await.is_ok()
+        || matches!(
+            TcpListener::bind((API_HOST, port)).await,
+            Err(e) if matches!(e.kind(), ErrorKind::AddrInUse | ErrorKind::PermissionDenied)
+        )
 }
 
 /// Ask compose which images the stack uses (that follows a pinned version) and look for each.
@@ -167,6 +172,17 @@ mod tests {
         let spaces = "Filesystem 1024-blocks Used Available Capacity Mounted on\nmap auto home 10 4 6 40% /System/Volumes\n";
         assert_eq!(parse_df(spaces), Some(6 * 1024));
         assert_eq!(parse_df("df: no such file\n"), None);
+    }
+
+    #[test]
+    fn sees_a_taken_port_and_a_free_one() {
+        tauri::async_runtime::block_on(async {
+            let held = TcpListener::bind((API_HOST, 0)).await.unwrap();
+            let port = held.local_addr().unwrap().port();
+            assert!(taken(port).await);
+            drop(held);
+            assert!(!taken(port).await);
+        });
     }
 
     #[test]
