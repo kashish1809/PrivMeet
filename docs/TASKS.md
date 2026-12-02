@@ -79,6 +79,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.10** processing view | Kashish | `v2/kashish/R2.10-processing-steps` | `ProcessingSteps.jsx` (replaces `ProcessingStatus.jsx`): the five steps, percentage, time in the step, "n meetings ahead"; Cancel behind `cancel`; the failed card with Retry; `notifyWhenReady.js` sends one browser notification. **Shortcut:** the time in a step restarts on a page reload, because the server does not report when a step started. |
 | **R2.11** list filters, sort, bulk actions | Kashish | `v2/kashish/R2.11-list-filters` | Status, Date (custom range), Tag (behind `tags`) and Sort in `ListFilters.jsx`, kept in the address; the rules are in `meetingFilters.js` and always run in the browser, with the server narrowing first behind `filters`. Select mode (`BulkBar.jsx`): delete or download the selected meetings that are on screen. |
 | **R2.12** regenerate summary | Kashish | `v2/kashish/R2.12-regenerate` | "Regenerate summary" in the meeting menu opens `RegenerateDialog.jsx`: only the summary step, with a template, behind `summarize` / `templates`; otherwise a full retry that says so. A failed one shows the reason and keeps the old notes. |
+| **R2.13** keyboard shortcuts | Kashish | `v2/kashish/R2.13-shortcuts` | `shortcuts.js` (`useShortcuts`, one rule for when a key may fire) and `ShortcutsDialog.jsx` on `?`. List: `/`, `n`, arrows, Enter. Meeting: `1`–`4`, `e`, and Space and the left / right arrows on the Transcript tab, where the player is. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1070,7 +1071,8 @@ Built; the text below is the specification it was built to.
   - The 2 s poll starts again and the Summary tab updates when done.
 - **Done when:** both paths end with a new summary on screen.
 
-#### R2.13 · Keyboard shortcuts + help
+#### R2.13 · Keyboard shortcuts + help — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.13-shortcuts`
 - **Needs:** T2.4
 - **Files:** `frontend/src/components/shortcuts.js` (new), `frontend/src/components/ShortcutsDialog.jsx` (new), your three pages
