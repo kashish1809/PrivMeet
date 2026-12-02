@@ -7,8 +7,9 @@ import { Button, EmptyState, SearchInput, toast, Toggle } from "../ui";
 import Player from "./Player";
 import QABox from "./QABox";
 import { copyText } from "./ShareMenu";
+import SpeakerFilter from "./SpeakerFilter";
 import TranscriptRow from "./TranscriptRow";
-import { lineText, speakerName, transcriptText } from "./transcriptText";
+import { lineText, speakerChoices, speakerKey, speakerName, transcriptText } from "./transcriptText";
 
 const NONE = [];
 
@@ -41,6 +42,7 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
   const [playing, setPlaying] = useState(false);
   const [follow, setFollow] = useState(true);
   const [query, setQuery] = useState("");
+  const [people, setPeople] = useState(() => new Set()); // speaker keys to show; empty = everyone
 
   const current = segmentAt(segments, time);
 
@@ -96,13 +98,30 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
   }, [current, follow]);
 
   const needle = query.trim();
-  const lines = useMemo(() => segments.map((segment, index) => ({ segment, index })), [segments]);
+  const choices = useMemo(() => speakerChoices(meeting), [meeting]);
+  // A merge or an edit can remove a speaker whose chip was on; a chip nobody can see must not filter.
+  const wanted = useMemo(() => new Set(choices.map((c) => c.key).filter((key) => people.has(key))), [choices, people]);
+  const lines = useMemo(
+    () =>
+      segments
+        .map((segment, index) => ({ segment, index }))
+        .filter(({ segment }) => !wanted.size || wanted.has(speakerKey(segment.speaker))),
+    [segments, wanted],
+  );
   const matches = useMemo(() => {
     if (!needle) return null;
-    const wanted = needle.toLowerCase();
-    return lines.filter(({ segment }) => segment.text.toLowerCase().includes(wanted));
+    const lower = needle.toLowerCase();
+    return lines.filter(({ segment }) => segment.text.toLowerCase().includes(lower));
   }, [lines, needle]);
   const shown = matches ?? lines;
+
+  function togglePerson(key) {
+    setPeople((old) => {
+      const next = new Set(old);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
 
   const copy = useCallback((text, what) => {
     copyText(text)
@@ -138,14 +157,19 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
         <span className="hidden text-xs text-zinc-400 sm:inline dark:text-zinc-500">
           Space plays and pauses
         </span>
-        {matches && (
+        {shown.length !== segments.length && (
           <p aria-live="polite" className="text-xs text-zinc-500 dark:text-zinc-400">
-            {matches.length === segments.length
-              ? `${matches.length} lines`
-              : `${matches.length} of ${segments.length} lines`}
+            {shown.length} of {segments.length} lines
           </p>
         )}
       </div>
+
+      <SpeakerFilter
+        choices={choices}
+        selected={wanted}
+        onToggle={togglePerson}
+        onClear={() => setPeople(new Set())}
+      />
 
       <Player
         audioRef={audio}
@@ -179,7 +203,7 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
       {matches && !matches.length && (
         <div className="flex items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
           <SearchX className="size-4 shrink-0" aria-hidden="true" />
-          No line contains “{needle}”.
+          No line {wanted.size ? "from these speakers " : ""}contains “{needle}”.
         </div>
       )}
 
