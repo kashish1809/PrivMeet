@@ -39,16 +39,23 @@ stream (`backend-log` events, last 400 lines kept in the page).
 
 ## Settings
 
-`<app data>/launcher-settings.json` holds the launcher's own settings:
+The gear on the launcher, or "Desktop settings…" in the tray. `<app data>/launcher-settings.json`
+holds them:
 
 ```json
-{ "keep_running": false }
+{ "keep_running": false, "gpu": "auto", "version": "" }
 ```
 
-`keep_running: false` means quitting runs `docker compose down` first (volumes are
-kept). `true` leaves the containers running so the next launch reaches step 2 with
-the stack already up. The file is read on window close, so the choice survives a
-crash of the webview.
+| Setting | What it does |
+|---|---|
+| Keep running in background | off: quitting runs `docker compose down` (volumes are kept). On: closing the window hides it to the tray and the containers stay up. |
+| Start on login | `tauri-plugin-autostart`; the system holds this one. |
+| GPU | Auto adds `compose.gpu.yml` when `nvidia-smi` works; Off never does. |
+| Version | a release to stay on, passed to compose as `PRIVMEET_VERSION`. Empty is the latest. |
+| Folders | the app data folder (compose files, settings) and the logs folder. |
+| Delete all PrivMeet data | `docker compose down -v`, after DELETE is typed. |
+
+GPU and version are used the next time the stack starts.
 
 ## Prerequisites
 
