@@ -78,6 +78,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.7** transcript tools | Kashish | `v2/kashish/R2.7-transcript-tools` | speaker chips (`SpeakerFilter.jsx`), match count with Enter / Shift+Enter to jump, copy a line or the whole transcript, and edit a line or move it to another speaker behind `transcript-edit` (`TranscriptRow.jsx`; rules in `transcriptText.js`). A refused edit shows the server's message and puts the old text back. |
 | **R2.9** New Meeting v2 | Kashish | `v2/kashish/R2.9-new-meeting-v2` | several files at once in `UploadQueue.jsx`, uploaded in order with a progress bar each; one file opens its meeting, several go to the list, a failed one stays with Retry. `UploadOptions.jsx`: template list behind `templates` (`?template=<id>` preselected), language and "Translate to English" behind `language`. |
 | **R2.10** processing view | Kashish | `v2/kashish/R2.10-processing-steps` | `ProcessingSteps.jsx` (replaces `ProcessingStatus.jsx`): the five steps, percentage, time in the step, "n meetings ahead"; Cancel behind `cancel`; the failed card with Retry; `notifyWhenReady.js` sends one browser notification. **Shortcut:** the time in a step restarts on a page reload, because the server does not report when a step started. |
+| **R2.11** list filters, sort, bulk actions | Kashish | `v2/kashish/R2.11-list-filters` | Status, Date (custom range), Tag (behind `tags`) and Sort in `ListFilters.jsx`, kept in the address; the rules are in `meetingFilters.js` and always run in the browser, with the server narrowing first behind `filters`. Select mode (`BulkBar.jsx`): delete or download the selected meetings that are on screen. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1043,7 +1044,8 @@ Built; the text below is the specification it was built to.
   - "Notify me when it is ready": asks for browser notification permission on click and sends one notification when the status becomes `done` or `failed`. Hide it where `Notification` is not supported.
 - **Done when:** the steps follow a real upload from queued to done, and the notification arrives with the tab in the background.
 
-#### R2.11 · List filters, sort and bulk actions
+#### R2.11 · List filters, sort and bulk actions — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.11-list-filters`
 - **Needs:** R2.2
 - **Files:** `frontend/src/pages/MeetingList.jsx`, new files in `frontend/src/components/`
