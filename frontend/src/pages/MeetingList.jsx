@@ -4,6 +4,7 @@ import { ListChecks, Mic, Plus, SearchX } from "lucide-react";
 import { deleteMeeting, exportUrl, getTags, useFeatures } from "../api";
 import { navigate, useRoute } from "../App";
 import BulkBar from "../components/BulkBar";
+import ConnectionBanner from "../components/ConnectionBanner";
 import { downloadFile } from "../components/DownloadMenu";
 import ListFilters from "../components/ListFilters";
 import MeetingRow from "../components/MeetingRow";
@@ -32,6 +33,7 @@ function List() {
 
   const [meetings, setMeetings] = useState(null);
   const [error, setError] = useState("");
+  const [offline, setOffline] = useState(false);
   const [filters, setFilters] = useState(() => readFilters(route));
   const [asked, setAsked] = useState(filters); // debounced: what the server was asked for
   const [tags, setTags] = useState(null);
@@ -66,8 +68,13 @@ function List() {
         if (ticket !== latest.current) return;
         setMeetings(data.meetings);
         setError("");
+        setOffline(false);
       })
-      .catch((e) => ticket === latest.current && setError(e.message));
+      .catch((e) => {
+        if (ticket !== latest.current) return;
+        setOffline(!!e.offline);
+        setError(e.offline ? "" : e.message);
+      });
   }, [asked, features]);
 
   const withTags = features.has("tags");
@@ -174,6 +181,8 @@ function List() {
 
   return (
     <section className="mx-auto flex max-w-4xl flex-col gap-4">
+      <ConnectionBanner offline={offline} onRetry={load} />
+
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Meetings</h1>
         <div className="flex items-center gap-2">

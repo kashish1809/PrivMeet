@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FileAudio, Mic, Sparkles, Upload, Users } from "lucide-react";
 
-import { upload, useFeatures } from "../api";
+import { api, upload, useFeatures } from "../api";
 import { navigate, useRoute } from "../App";
+import ConnectionBanner from "../components/ConnectionBanner";
 import PageBoundary from "../components/PageBoundary";
 import ShortcutsDialog from "../components/ShortcutsDialog";
 import UploadDropzone, { checkFile } from "../components/UploadDropzone";
@@ -32,6 +33,7 @@ function UploadPage() {
   const [template, setTemplate] = useState("");
   const [language, setLanguage] = useState(""); // "" = detect
   const [translate, setTranslate] = useState(false);
+  const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const queue = useRef(items); // the upload loop outlives the render it started in
   const mounted = useRef(true);
@@ -42,6 +44,14 @@ function UploadPage() {
       mounted.current = false;
     };
   }, []);
+
+  // Nothing else on this page asks the server anything until an upload, so ask once on arrival.
+  const check = useCallback(() => {
+    api("/api/system/")
+      .then(() => setOffline(false))
+      .catch((e) => setOffline(!!e.offline));
+  }, []);
+  useEffect(check, [check]);
 
   function update(next) {
     queue.current = next;
@@ -73,6 +83,7 @@ function UploadPage() {
       patch(item.id, { status: "done", meeting });
     } catch (err) {
       patch(item.id, { status: "failed", error: err.message });
+      if (err.offline) setOffline(true);
     }
   }
 
@@ -96,6 +107,8 @@ function UploadPage() {
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <ConnectionBanner offline={offline} onRetry={check} />
+
       <div>
         <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">New meeting</h1>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">

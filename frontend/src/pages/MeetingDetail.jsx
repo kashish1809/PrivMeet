@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useId, useState } from "react";
+import { SearchX } from "lucide-react";
 import { cancelMeeting, deleteMeeting, getMeeting, patchMeeting, patchSegment, retryMeeting, useFeatures } from "../api";
 import { isProcessing } from "../format";
-import { Button, Card, ConfirmDialog, Tabs, tabPanelProps } from "../ui";
+import { Button, Card, ConfirmDialog, EmptyState, Tabs, tabPanelProps } from "../ui";
 import { navigate, useRoute } from "../App";
 import ActionItemsPanel from "../components/ActionItemsPanel";
+import ConnectionBanner from "../components/ConnectionBanner";
 import MeetingHeader from "../components/MeetingHeader";
 import NotesTab from "../components/NotesTab";
 import PageBoundary from "../components/PageBoundary";
@@ -38,6 +40,8 @@ function Detail({ id }) {
   const features = useFeatures();
   const [meeting, setMeeting] = useState(null);
   const [error, setError] = useState("");
+  const [offline, setOffline] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [tab, setTab] = useState("summary");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
@@ -50,8 +54,13 @@ function Detail({ id }) {
       .then((m) => {
         setMeeting(m);
         setError("");
+        setOffline(false);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => {
+        setOffline(!!e.offline);
+        setMissing(e.status === 404);
+        setError(e.offline ? "" : e.message);
+      });
   }, [id]);
 
   useEffect(() => {
@@ -115,6 +124,20 @@ function Detail({ id }) {
     }
   }
 
+  if (missing) {
+    return (
+      <Card className="mx-auto max-w-3xl">
+        <EmptyState
+          icon={SearchX}
+          title="Meeting not found"
+          action={<Button onClick={() => navigate("/meetings")}>Go to Meetings</Button>}
+        >
+          It may have been deleted, or the link is wrong.
+        </EmptyState>
+      </Card>
+    );
+  }
+
   if (error && !meeting) {
     return (
       <div className="mx-auto max-w-3xl">
@@ -128,10 +151,19 @@ function Detail({ id }) {
     );
   }
 
-  if (!meeting) return <DetailSkeleton />;
+  if (!meeting) {
+    return (
+      <div className="flex flex-col gap-4">
+        <ConnectionBanner offline={offline} onRetry={load} />
+        <DetailSkeleton />
+      </div>
+    );
+  }
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+      <ConnectionBanner offline={offline} onRetry={load} />
+
       <MeetingHeader
         meeting={meeting}
         onRename={(title) => onSave({ title })}
