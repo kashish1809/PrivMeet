@@ -10,6 +10,10 @@ const APP_URL = "http://127.0.0.1:8000";
 const POLL_MS = 2000;
 const FIRST_RUN_MS = 15 * 60 * 1000; // pulling the image plus model downloads on a slow line
 
+// First-run checks (R2.18).
+const NEED_DISK = 6e9; // the images plus the first models
+const NEED_DOCKER_MEMORY = 4e9; // Docker Desktop's "4 GB" reports a little more than this
+
 const tauri = window.__TAURI__ || {};
 const invoke = tauri.core?.invoke;
 const listen = tauri.event?.listen;
@@ -24,6 +28,7 @@ const el = {
   panelList: document.getElementById("panel-list"),
   docs: document.getElementById("docs"),
   retry: document.getElementById("retry"),
+  goOn: document.getElementById("go-on"),
   toggleLogs: document.getElementById("toggle-logs"),
   logs: document.getElementById("logs"),
   keepRunning: document.getElementById("keep-running"),
@@ -68,7 +73,7 @@ function showState(item, state) {
 function setStep(name, state) {
   for (const item of el.steps) {
     if (item.dataset.step !== name) continue;
-    showState(item, state);
+    showState(item, state === "idle" ? "" : state);
     if (state === "active") {
       item.setAttribute("aria-current", "step");
       currentStep = name;
@@ -100,6 +105,7 @@ function showLogs(show) {
 function hidePanel() {
   el.panel.hidden = true;
   el.retry.hidden = true;
+  el.goOn.hidden = true;
 }
 
 function fail({ title, text, items = [], docs = "", logs = false }) {
@@ -183,6 +189,43 @@ function dockerHelp(kind) {
   };
 }
 
+/** "4.2 GB" */
+function gigabytes(bytes) {
+  return `${(bytes / 1e9).toFixed(1)} GB`;
+}
+
+/** Remember a warning the user has accepted, so it is not shown on every start. */
+const MEMORY_KEY = "privmeet.memoryWarned";
+
+function memoryWarned() {
+  try {
+    return localStorage.getItem(MEMORY_KEY) === "1";
+  } catch {
+    return false; // storage is blocked: the worst case is seeing the warning again
+  }
+}
+
+/** What is worth saying before starting. Each entry is one line of the panel. */
+function warnings(check) {
+  const lines = [];
+  if (check.first_run && check.free_bytes !== null && check.free_bytes < NEED_DISK) {
+    lines.push(
+      `Only ${gigabytes(check.free_bytes)} of disk space is free. The first start downloads several gigabytes, so free up space until at least ${gigabytes(NEED_DISK)} is left.`,
+    );
+  }
+  const lowMemory = check.docker_memory !== null && check.docker_memory < NEED_DOCKER_MEMORY;
+  if (lowMemory && (check.first_run || !memoryWarned())) {
+    lines.push(
+      `Docker may use only ${gigabytes(check.docker_memory)} of memory. Long meetings can fail. ${
+        isWindows() || isMac()
+          ? "Raise the limit in Docker Desktop: Settings, Resources, Memory."
+          : "Close other programs while a meeting is processed, or use a machine with more memory."
+      }`,
+    );
+  }
+  return lines;
+}
+
 /** Wait until /api/system/ answers, printing how long it has been trying. */
 async function waitForServer(deadline) {
   const started = Date.now();
@@ -208,7 +251,8 @@ async function startLogStream() {
   }
 }
 
-async function run() {
+/** `accepted`: the user read the warnings and chose to go on. */
+async function run({ accepted = false } = {}) {
   if (running) return;
   if (!invoke) {
     fail({
@@ -248,11 +292,40 @@ async function run() {
     setStep("docker", "done");
     setStep("start", "active");
 
+    const check = await invoke("preflight");
+    if (check.port === "other") {
+      setStep("start", "failed");
+      fail({
+        title: "Port 8000 is in use",
+        text: "Another program on this computer is using port 8000, which PrivMeet needs. PrivMeet was not started.",
+        items: [
+          "Close that program, then press Retry",
+          isWindows() ? "To find it: netstat -ano | findstr :8000" : "To find it: ss -ltnp 'sport = :8000'",
+        ],
+      });
+      return;
+    }
+    const concerns = accepted ? [] : warnings(check);
+    if (concerns.length) {
+      setStep("start", "idle");
+      fail({
+        title: "Before PrivMeet starts",
+        text: "PrivMeet can start, but you may run into this:",
+        items: concerns,
+      });
+      el.goOn.hidden = false;
+      return;
+    }
+
     // Someone may have left the stack up ("keep running"): reuse it instead of restarting.
     const already = await invoke("backend_status");
     if (!already.running) {
       setTitle("Starting PrivMeet");
-      setStatus("Starting PrivMeet (first run downloads about 2 GB)…");
+      if (check.first_run) {
+        setStatus("Downloading PrivMeet (about 2 GB)…");
+        await invoke("pull_backend");
+      }
+      setStatus("Starting PrivMeet…");
       await startLogStream();
       const output = await invoke("start_backend");
       if (output) appendLog(output);
@@ -335,7 +408,15 @@ async function loadAppInfo() {
 
 // --- wiring ---------------------------------------------------------------------
 
-el.retry.addEventListener("click", run);
+el.retry.addEventListener("click", () => run());
+el.goOn.addEventListener("click", () => {
+  try {
+    localStorage.setItem(MEMORY_KEY, "1");
+  } catch {
+    // see memoryWarned()
+  }
+  run({ accepted: true });
+});
 el.toggleLogs.addEventListener("click", () => showLogs(el.logs.hidden));
 el.keepRunning.addEventListener("change", saveSetting);
 el.docs.addEventListener("click", async () => {
@@ -356,6 +437,10 @@ el.aboutHome.addEventListener("click", async () => {
   } catch (err) {
     appendLog(`Could not open the project page: ${err}`);
   }
+});
+
+listen?.("pull-progress", ({ payload }) => {
+  setStatus(`Downloading ${payload.done} of ${payload.total} parts`);
 });
 
 loadAppInfo();
