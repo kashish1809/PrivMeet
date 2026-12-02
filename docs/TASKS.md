@@ -84,6 +84,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.14** loading and error states | Kashish | `v2/kashish/R2.14-states` | `PageBoundary.jsx` around the three pages, `Skeletons.jsx` while loading, `ConnectionBanner.jsx` (retries every 5 s), "Meeting not found". `api.js` errors carry `status`, or `offline: true` when the server cannot be reached. With the Vite dev server a stopped backend answers 500 instead, so the banner shows on the built app. |
 | **R2.15** print view | Kashish | `v2/kashish/R2.15-print` | `printMeeting.js` builds a paper version in a hidden frame and opens the print dialog; "PDF (print / save)" is in the Download menu (the entry R2.5 waited for). Also fixed there: MP3 / Opus asked for a path the server does not have, and the CSVs were empty from a list row. |
 | **R2.16** launcher look | Kashish | `v2/kashish/R2.16-launcher-v2` | Indigo variables, Slate on a light desktop, the logo inline from `docs/ui/logo.svg`, the tagline, and a step list with a mark and a word per state. Still plain HTML, CSS and JS. |
+| **R2.17** system tray | Kashish | `v2/kashish/R2.17-tray` | `desktop/src-tauri/src/tray.rs`: Open, status line, Start / Stop, Quit; closing hides to the tray with "keep running" on. Linux needs `libayatana-appindicator3` (bundled into the .deb; **Karthik: add `libayatana-appindicator` to the PKGBUILD**); without it there is no tray and nothing else changes. Windows compiled, not run. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1123,7 +1124,8 @@ Built; the text below is the specification it was built to.
   - Still plain HTML, CSS and JS: no React and no build step.
 - **Done when:** the launcher looks like one product with the web UI in dark and light.
 
-#### R2.17 · System tray
+#### R2.17 · System tray — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.17-tray`
 - **Needs:** A2.3
 - **Files:** `desktop/src-tauri/**`

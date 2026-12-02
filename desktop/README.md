@@ -116,6 +116,17 @@ start anything.
   which rewrites `src-tauri/icons/*` plus `desktop/app-icon.png`'s source. Redo it, then
   check the launcher/start-menu entry in a real install.
 
+## System tray (R2.17)
+
+`src/tray.rs` adds a tray icon: Open PrivMeet, a status line, Start or Stop PrivMeet, Quit.
+Closing the window hides it there when "keep running in background" is on; otherwise it quits.
+Quit stops the stack unless that setting is on.
+
+| | Result |
+|---|---|
+| Linux | Needs `libayatana-appindicator3` (the bundler adds it to the .deb; the Arch package needs `libayatana-appindicator`). Without it the app runs with no tray. A click opens the menu: the desktop gives the app no left-click event. |
+| Windows | Left click shows the window, right click opens the menu. Compiled for `x86_64-pc-windows-msvc`, not run: no Windows machine was available. |
+
 ## Verified
 
 - `cargo build` (dev) and `cargo build --release` both finish with no warnings on

@@ -9,6 +9,7 @@
 
 mod backend;
 mod media;
+mod tray;
 mod window_title;
 
 use tauri::Manager;
@@ -41,11 +42,7 @@ pub fn run() {
         // Must come first: the plugin has to decide there is already a PrivMeet before the
         // rest of the app is set up, otherwise a second launch starts a second stack.
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
+            tray::show_window(app);
         }))
         // Opens the per-OS Docker install guides from the launcher's failure panel.
         .plugin(tauri_plugin_opener::init())
@@ -69,22 +66,22 @@ pub fn run() {
         .setup(|app| {
             media::install(app.handle());
             window_title::install(app.handle());
+            tray::install(app.handle());
             Ok(())
         })
-        // Quitting stops the containers unless "keep running in background" is on.
+        // Closing the window quits, which stops the containers unless "keep running in
+        // background" is on. With that setting and a tray, it hides there instead.
         // `prevent_close` keeps the window up while `docker compose down` runs, so the
         // user sees the app still working instead of a window that vanishes mid-stop.
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                let app = window.app_handle().clone();
-                if backend::keep_running(&app) {
-                    return;
-                }
+                let app = window.app_handle();
                 api.prevent_close();
-                tauri::async_runtime::spawn(async move {
-                    let _ = backend::stop_stack(&app, None).await;
-                    app.exit(0);
-                });
+                if backend::keep_running(app) && tray::present(app) {
+                    let _ = window.hide();
+                } else {
+                    tray::quit(app);
+                }
             }
         })
         .run(tauri::generate_context!())
