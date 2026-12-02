@@ -16,12 +16,14 @@ use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufRead
 use tokio::net::TcpStream;
 use tokio::process::{Child, Command};
 
+use crate::preflight::PullCount;
+
 /// Compose project name, so `up`/`down`/`logs` always address the same stack.
-const PROJECT: &str = "privmeet";
+pub const PROJECT: &str = "privmeet";
 
 /// Where the app answers once the stack is healthy.
-const API_HOST: &str = "127.0.0.1";
-const API_PORT: u16 = 8000;
+pub const API_HOST: &str = "127.0.0.1";
+pub const API_PORT: u16 = 8000;
 const API_PATH: &str = "/api/system/";
 
 /// Timeout for the status probe, so a half-started stack cannot hang the launcher.
@@ -51,7 +53,7 @@ pub struct BackendStatus {
 pub struct Logs(Mutex<Option<Child>>);
 
 /// Run docker with `args` and return trimmed stdout, or the trimmed stderr as the error.
-async fn docker_capture(args: &[&str]) -> Result<String, String> {
+pub async fn docker_capture(args: &[&str]) -> Result<String, String> {
     let out = Command::new("docker")
         .args(args)
         .output()
@@ -169,6 +171,54 @@ fn compose_command(dir: &Path, gpu: bool) -> Command {
     }
     cmd.current_dir(dir);
     cmd
+}
+
+/// The compose command for the bundled stack, with the GPU override when there is a GPU.
+pub async fn compose(app: &AppHandle) -> Result<Command, String> {
+    let dir = compose_dir(app, None)?;
+    Ok(compose_command(&dir, has_nvidia().await))
+}
+
+/// How far a download is. Sent to the launcher as `pull-progress`.
+#[derive(Serialize, Clone)]
+struct PullProgress {
+    done: usize,
+    total: usize,
+}
+
+/// Download the images, telling the launcher how many parts are here. Compose prints plain
+/// lines when its output is not a terminal; the launcher never sees them unless it fails.
+#[tauri::command]
+pub async fn pull_backend(app: AppHandle) -> Result<(), String> {
+    let mut child = compose(&app)
+        .await?
+        .arg("pull")
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Could not run docker compose pull: {e}"))?;
+    let stderr = child.stderr.take().ok_or("docker compose pull gave no output")?;
+
+    let mut count = PullCount::default();
+    let mut last: Vec<String> = Vec::new(); // the end of the output, for an error message
+    let mut lines = BufReader::new(stderr).lines();
+    while let Ok(Some(line)) = lines.next_line().await {
+        if count.read(&line) {
+            let (done, total) = count.counts();
+            let _ = app.emit("pull-progress", PullProgress { done, total });
+        } else if !line.trim().is_empty() {
+            last.push(line.trim().to_string());
+            if last.len() > 5 {
+                last.remove(0);
+            }
+        }
+    }
+    let status = child.wait().await.map_err(|e| format!("docker compose pull did not finish: {e}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("The download failed. {}", last.join(" ")))
+    }
 }
 
 /// Start the stack in the background. Returns compose's output, or its error text.
