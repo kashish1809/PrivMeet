@@ -72,7 +72,7 @@ async fn taken(port: u16) -> bool {
 
 /// Ask compose which images the stack uses (that follows a pinned version) and look for each.
 async fn images_missing(app: &AppHandle) -> Result<bool, String> {
-    let out = backend::compose(app)
+    let out = backend::compose(app, None)
         .await?
         .args(["config", "--images"])
         .output()
