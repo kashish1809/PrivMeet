@@ -1,9 +1,14 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FileAudio, Mic, Sparkles, Upload, Users } from "lucide-react";
 
-import { upload } from "../api";
-import UploadDropzone, { checkFile, fileSize } from "../components/UploadDropzone";
-import { Button, Card, CardHeader, Input, ProgressBar } from "../ui";
+import { upload, useFeatures } from "../api";
+import { navigate, useRoute } from "../App";
+import UploadDropzone, { checkFile } from "../components/UploadDropzone";
+import { LanguagePicker, TemplatePicker } from "../components/UploadOptions";
+import UploadQueue from "../components/UploadQueue";
+import { Button, Card, CardHeader, Input } from "../ui";
+
+let nextId = 1; // queue row ids; two files may share a name
 
 /** The three stages the worker runs, so people know what the wait is for. */
 const STAGES = [
@@ -13,50 +18,79 @@ const STAGES = [
 ];
 
 /**
- * "New meeting": pick or drop one audio/video file, an optional title, then upload.
- * Finishing sends the user straight to the meeting page, which shows processing.
- * R2.9 adds the template picker, language and multi-file queue.
+ * "New meeting": drop or pick recordings, then upload them one after another. One file opens
+ * its meeting, which shows the processing; several go to the Meetings list. A file that fails
+ * stays in the queue with its error, and nothing navigates away from it.
  */
 export default function NewMeeting() {
-  const [file, setFile] = useState(null);
+  const { query } = useRoute();
+  const features = useFeatures();
+  const [items, setItems] = useState([]);
   const [title, setTitle] = useState("");
-  const [progress, setProgress] = useState(null); // null = not uploading, else 0..1
-  const [error, setError] = useState("");
+  const [template, setTemplate] = useState("");
+  const [language, setLanguage] = useState(""); // "" = detect
+  const [translate, setTranslate] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const queue = useRef(items); // the upload loop outlives the render it started in
+  const mounted = useRef(true);
 
-  const busy = progress !== null;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
-  function choose(next) {
-    setFile(next);
-    setError(checkFile(next) || "");
+  function update(next) {
+    queue.current = next;
+    setItems(next);
   }
 
-  function clear() {
-    setFile(null);
-    setError("");
+  const patch = (id, fields) => update(queue.current.map((item) => (item.id === id ? { ...item, ...fields } : item)));
+
+  function add(files) {
+    update([
+      ...queue.current,
+      ...files.map((file) => {
+        const error = checkFile(file) || "";
+        return { id: nextId++, file, status: error ? "failed" : "waiting", progress: 0, error, final: !!error };
+      }),
+    ]);
   }
 
-  async function onSubmit(e) {
-    e.preventDefault();
-    const problem = checkFile(file);
-    if (problem) {
-      setError(problem);
-      return;
-    }
-    setError("");
-    setProgress(0);
-
+  async function send(item) {
+    patch(item.id, { status: "uploading", progress: 0, error: "" });
     const form = new FormData();
-    form.append("file", file);
-    if (title.trim()) form.append("title", title.trim());
-
+    form.append("file", item.file);
+    if (title.trim() && queue.current.length === 1) form.append("title", title.trim());
+    if (template) form.append("template", template);
+    if (language) form.append("language", language);
+    if (translate) form.append("translate", "1");
     try {
-      const meeting = await upload("/api/meetings/", form, setProgress);
-      window.location.hash = `/m/${meeting.id}`;
+      const meeting = await upload("/api/meetings/", form, (progress) => patch(item.id, { progress }));
+      patch(item.id, { status: "done", meeting });
     } catch (err) {
-      setProgress(null);
-      setError(err.message);
+      patch(item.id, { status: "failed", error: err.message });
     }
   }
+
+  /** Upload these items in order, then leave the page if every file in the queue made it. */
+  async function run(todo) {
+    setBusy(true);
+    for (const item of todo) await send(item);
+    if (!mounted.current) return; // the user went elsewhere; the uploads still finished
+    setBusy(false);
+    if (!queue.current.every((item) => item.status === "done")) return;
+    navigate(queue.current.length === 1 ? `/m/${queue.current[0].meeting.id}` : "/meetings");
+  }
+
+  function onSubmit(e) {
+    e.preventDefault();
+    run(queue.current.filter((item) => item.status === "waiting"));
+  }
+
+  const waiting = items.filter((item) => item.status === "waiting").length;
+  const uploaded = items.filter((item) => item.status === "done").length;
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-4">
@@ -70,45 +104,55 @@ export default function NewMeeting() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <Card className="px-5 py-5">
           <form onSubmit={onSubmit} className="flex flex-col gap-4" aria-busy={busy}>
-            <UploadDropzone file={file} onSelect={choose} onClear={clear} disabled={busy} invalid={!!error && !file} />
+            <UploadDropzone onSelect={add} disabled={busy} compact={items.length > 0} />
 
-            <Input
-              label="Title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Team sync"
-              hint="Optional. The file name is used when this is blank."
-              maxLength={200}
-              disabled={busy}
-            />
-
-            {busy && (
-              <div className="flex flex-col gap-1.5">
-                <ProgressBar value={progress * 100} label="Upload progress" />
-                <p aria-live="polite" className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {progress < 1
-                    ? `Uploading ${file.name} · ${fileSize(file.size * progress)} of ${fileSize(file.size)} · ${Math.round(progress * 100)}%`
-                    : `Uploaded ${file.name}, starting the pipeline…`}
-                </p>
-              </div>
+            {items.length > 0 && (
+              <UploadQueue
+                items={items}
+                busy={busy}
+                onRetry={(id) => run(queue.current.filter((item) => item.id === id))}
+                onRemove={(id) => update(queue.current.filter((item) => item.id !== id))}
+              />
             )}
 
-            {error && (
-              <p
-                role="alert"
-                className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
-              >
-                {error}
-              </p>
+            {items.length < 2 && (
+              <Input
+                label="Title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Team sync"
+                hint="Optional. The file name is used when this is blank."
+                maxLength={200}
+                disabled={busy}
+              />
+            )}
+
+            {features.has("templates") && (
+              <TemplatePicker value={template} onChange={setTemplate} wanted={query.get("template") || ""} disabled={busy} />
+            )}
+
+            {features.has("language") && (
+              <LanguagePicker
+                language={language}
+                onLanguage={setLanguage}
+                translate={translate}
+                onTranslate={setTranslate}
+                disabled={busy}
+              />
             )}
 
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" icon={Upload} disabled={busy || !file}>
-                {busy ? "Uploading…" : "Upload"}
+              <Button type="submit" icon={Upload} disabled={busy || !waiting}>
+                {busy ? "Uploading…" : waiting > 1 ? `Upload ${waiting} files` : "Upload"}
               </Button>
-              {file && !busy && (
-                <Button variant="ghost" onClick={clear}>
+              {items.length > 0 && !busy && (
+                <Button variant="ghost" onClick={() => update([])}>
                   Clear
+                </Button>
+              )}
+              {uploaded > 0 && !busy && (
+                <Button variant="secondary" onClick={() => navigate("/meetings")}>
+                  Go to Meetings
                 </Button>
               )}
             </div>
@@ -127,7 +171,7 @@ export default function NewMeeting() {
                 icon={Mic}
                 className="w-full justify-center"
                 disabled={busy}
-                onClick={() => (window.location.hash = "/record")}
+                onClick={() => navigate("/record")}
               >
                 Open the recorder
               </Button>
