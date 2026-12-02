@@ -127,6 +127,19 @@ Quit stops the stack unless that setting is on.
 | Linux | Needs `libayatana-appindicator3` (the bundler adds it to the .deb; the Arch package needs `libayatana-appindicator`). Without it the app runs with no tray. A click opens the menu: the desktop gives the app no left-click event. |
 | Windows | Left click shows the window, right click opens the menu. Compiled for `x86_64-pc-windows-msvc`, not run: no Windows machine was available. |
 
+## First-run checks (R2.18)
+
+`src/preflight.rs` measures, the launcher decides and explains. How to see each message:
+
+| Check | Message when | Try it |
+|---|---|---|
+| Port 8000 | another program has it; PrivMeet is not started | `python3 -m http.server 8000`, then open the app |
+| Disk | an image is missing and under 6 GB is free where Docker keeps images | run with Docker's data on a small disk |
+| Docker memory | Docker may use under 4 GB | Docker Desktop, Settings, Resources, Memory |
+| Download | an image is missing: "Downloading n of m parts" | `docker image rm ghcr.io/kashish1809/privmeet:latest` |
+
+A PrivMeet that already answers on port 8000, or whose container is still starting, is reused.
+
 ## Verified
 
 - `cargo build` (dev) and `cargo build --release` both finish with no warnings on

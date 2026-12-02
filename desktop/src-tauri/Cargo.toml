@@ -37,7 +37,8 @@ webkit2gtk = "2"
 # the COM types are shared instead of duplicated.
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
-windows = { version = "0.62", default-features = false }
+# Win32_Storage_FileSystem: free disk space for the first-run check (R2.18).
+windows = { version = "0.62", default-features = false, features = ["Win32_Storage_FileSystem"] }
 
 [profile.release]
 codegen-units = 1

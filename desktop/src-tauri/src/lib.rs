@@ -9,6 +9,7 @@
 
 mod backend;
 mod media;
+mod preflight;
 mod tray;
 mod window_title;
 
@@ -52,6 +53,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             backend::check_docker,
             backend::has_nvidia,
+            backend::pull_backend,
             backend::start_backend,
             backend::stop_backend,
             backend::backend_status,
@@ -59,6 +61,7 @@ pub fn run() {
             backend::get_settings,
             backend::set_settings,
             backend::open_link,
+            preflight::preflight,
             app_info,
         ])
         // The Record / Live screen needs the mic (and the camera, when it is on)
