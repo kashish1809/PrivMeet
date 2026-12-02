@@ -71,6 +71,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R1.18** auto title + speaker suggestions | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | the same summary call returns `title` and `speakers`; `auto_title` (set by an untitled upload, cleared by a title PATCH) lets the title replace the file name; `speaker_suggestions` (migration 5) from the inferred names and the model's, kept only when the name was said, never written to `speaker_names`; flag `suggestions`. Checked on the test meeting with Groq and qwen2.5:1.5b. |
 | **R1.19** storage + audio retention | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | `GET /api/storage/` (recordings, models, database, free disk; matched `du -b` exactly), `DELETE /api/meetings/<id>/audio` (notes, transcript, search and exports stay; audio 404, retry 409), `has_audio` on every row, settings key `keep_audio`, a Storage card on the Models page; flag `storage`. |
 | **R1.20** backup + restore | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | `native/server/src/backup.rs`: `GET /api/backup.zip?audio=0\|1` (meetings, transcripts, questions, own templates, settings without API keys; zip via `export::zip`), `POST /api/restore` with a small stored-zip reader (refuses `../`, absolute, backslash and compressed members; CRC checked; fresh file names; every field validated; existing meetings skipped); "Your data" in Settings → General; flag `backup`. **Shortcut:** the backup zip is built in memory. |
+| **D4.1** docs index + glossary | Harsha | `docs/harsha/D4.1-docs-index` | `docs/README.md`: what each document is for and who reads it (the root docs, every `docs/*.md`, the three folder READMEs and the `docs/ui/` design files), a start-by-role table, and a twelve-term glossary |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1152,7 +1153,7 @@ Built; the text below is the specification it was built to.
 ## Docs track: Harsha (D4.1 – D4.6)
 Documentation, and comments in the code. No code changes: in a source file only comment lines change, so the app builds and behaves exactly as before. Each task is its own branch, with the same protocol and commit rules as every task (AGENTS.md). To see the app, use the desktop app or ask Vinayak for a running copy with the demo meetings. The track does not hold up Day 6.
 
-#### D4.1 · Docs index + glossary
+#### D4.1 · Docs index + glossary — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.1-docs-index`
 - **Needs:** none
 - **Files:** `docs/README.md` (new)
