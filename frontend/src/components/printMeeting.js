@@ -20,7 +20,7 @@ const CSS = `
   .keep-lines { white-space: pre-wrap; }
   ul { margin: 0; padding-left: 6mm; }
   li { margin-bottom: 1mm; break-inside: avoid; }
-  table { width: 100%; border-collapse: collapse; }
+  table { width: calc(100% - 0.6mm); border-collapse: collapse; } /* room for the outer border */
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
   th, td { padding: 1.5mm 2mm; border: 0.3mm solid #bbb; text-align: left; vertical-align: top; }
