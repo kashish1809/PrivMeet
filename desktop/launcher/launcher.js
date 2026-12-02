@@ -556,6 +556,7 @@ async function begin() {
   loadSettings();
   if (window.location.hash === "#settings") {
     openSettings();
+    setTitle("Settings");
     setStatus("Close the settings to open PrivMeet.", "done");
     await settingsClosed();
     if (abandoned) return; // the data was deleted from this panel: do not start again
