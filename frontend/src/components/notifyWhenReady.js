@@ -35,7 +35,7 @@ function watch(id) {
       meeting = await getMeeting(id);
     } catch (e) {
       // A server that is restarting comes back; a meeting that was deleted never does.
-      if (e.message !== "Not found.") return;
+      if (e.status !== 404) return;
     }
     if (meeting && isProcessing(meeting)) return;
     clearInterval(timer);
