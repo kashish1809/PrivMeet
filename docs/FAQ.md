@@ -79,3 +79,66 @@ In order of likelihood:
    time; other apps competing for RAM make it slower. Close them, or use `TIER=low`.
 
 The measured numbers per stage are in [BENCHMARKS.md](BENCHMARKS.md).
+
+## Your data
+
+### Where are my meetings stored?
+
+In one folder, `DATA_DIR`. It holds:
+
+| Path | What is in it |
+|---|---|
+| `privmeet.sqlite3` | The database: meetings, transcript lines, notes, tags, questions, templates, settings. |
+| `media/` | The uploaded recordings. |
+| `models/` | The Whisper models and the speaker models, downloaded on first use. |
+
+In Docker that folder is the `data` volume, mounted at `/data`; the Ollama models live in a
+second volume, `ollama`. Without Docker the default is `native/server/data`, and `DATA_DIR`
+moves it. Nothing is written outside that folder and the model volumes.
+
+### How do I back up my meetings, or move them to another computer?
+
+**Settings → General → Your data → Download backup.** The zip holds every meeting with its
+transcript, notes, tags and questions, your own templates and your settings. API keys are never
+included. Tick **Include recordings** for a much larger file that also carries the audio.
+
+On the other machine, install PrivMeet, open the same page and press **Restore from backup**.
+Meetings the server already has are skipped, never overwritten. The models are not in the
+backup; they download again on the first meeting.
+
+Copying the whole `data` folder (or the `data` volume) with the stack stopped works too, for
+example `docker compose down` then copy the volume, then `docker compose up -d`.
+
+### How do I bring meetings over from an install that ran the old Django backend?
+
+Run the import command against the old SQLite database, with the same `DATA_DIR` the new server
+uses:
+
+```bash
+privmeet-server import-django /path/to/old/backend/db.sqlite3
+```
+
+It copies the meetings, transcript lines, questions, your own templates and the audio files
+(the old `media/` folder next to that database). Meetings already present are skipped. In
+Docker, run it in the `web` container with the old database and media folder mounted.
+
+### How do I delete a meeting?
+
+Open it, use the kebab next to **Download** and choose **Delete meeting**; the same entry is on
+each row of the Meetings list and on Home. It removes the meeting, its transcript and its audio
+file from disk. There is no trash: the confirmation is the last step.
+
+### How do I uninstall cleanly?
+
+- **Docker:** `docker compose down -v` stops the stack and deletes both volumes, and with them
+  every meeting and model. Then remove the images if you want the space back
+  (`docker compose down --rmi all`).
+- **Without Docker:** stop the server and delete the `DATA_DIR` folder and the folder you built
+  it in.
+- **Desktop app:** uninstall it as you would any app, then remove the PrivMeet containers and
+  volumes with the two commands above; the app uses the same stack.
+- **Arch package:** `pacman -R privmeet-bin`, then the same Compose cleanup.
+
+Your browser also keeps small preferences (theme, font, recorder choices) in `localStorage`.
+Clearing the site data for `127.0.0.1:8000` removes them.
+
