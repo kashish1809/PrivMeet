@@ -71,6 +71,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R1.18** auto title + speaker suggestions | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | the same summary call returns `title` and `speakers`; `auto_title` (set by an untitled upload, cleared by a title PATCH) lets the title replace the file name; `speaker_suggestions` (migration 5) from the inferred names and the model's, kept only when the name was said, never written to `speaker_names`; flag `suggestions`. Checked on the test meeting with Groq and qwen2.5:1.5b. |
 | **R1.19** storage + audio retention | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | `GET /api/storage/` (recordings, models, database, free disk; matched `du -b` exactly), `DELETE /api/meetings/<id>/audio` (notes, transcript, search and exports stay; audio 404, retry 409), `has_audio` on every row, settings key `keep_audio`, a Storage card on the Models page; flag `storage`. |
 | **R1.20** backup + restore | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | `native/server/src/backup.rs`: `GET /api/backup.zip?audio=0\|1` (meetings, transcripts, questions, own templates, settings without API keys; zip via `export::zip`), `POST /api/restore` with a small stored-zip reader (refuses `../`, absolute, backslash and compressed members; CRC checked; fresh file names; every field validated; existing meetings skipped); "Your data" in Settings → General; flag `backup`. **Shortcut:** the backup zip is built in memory. |
+| **D4.5** remove stale comments | Harsha | `docs/harsha/D4.5-stale-comments` | comment lines only, in `native/server/src/*.rs`, `frontend/src/**`, `desktop/src-tauri/src/*.rs` and `desktop/launcher/*`: the "port of Python's X" and "faster-whisper did this" notes now describe the Rust code, the `manage.py dumpdata` note in `cli.rs` no longer names the old backend, and the "not merged yet" notes in `Home.jsx`, `format.js`, `record/{NotesCard,session}.js`, `Templates.jsx` and `media.rs` say what the code does today. **Exception:** `Django` stays in `cli.rs` where it names the live `import-django` command and the old database it reads; that code exists. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1193,7 +1194,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - Use: which file types work, which languages, how long a meeting can be, how to uninstall cleanly.
 - **Done when:** each answer agrees with README.md and docs/ARCHITECTURE.md, and the links work.
 
-#### D4.5 · Remove stale comments
+#### D4.5 · Remove stale comments — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.5-stale-comments`
 - **Needs:** none
 - **Files:** comment lines only, in `native/server/src/*.rs`, `frontend/src/**`, `desktop/src-tauri/src/*.rs`, `desktop/launcher/*`
