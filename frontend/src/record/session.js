@@ -307,7 +307,7 @@ export async function save() {
   const form = new FormData();
   form.append("file", new File([state.blob], fileName(), { type: state.blob.type }));
   form.append("title", state.title.trim() || defaultTitle(state.startedAt || new Date()));
-  // The server keeps notes and tags once U1.4 is merged; before that it ignores them.
+  // Notes and tags go up with the recording and are stored on the meeting.
   if (state.notes.trim()) form.append("notes", state.notes.trim());
   if (state.tags.length) form.append("tags", JSON.stringify(state.tags));
   set({ phase: "uploading", progress: 0, uploadError: "" });

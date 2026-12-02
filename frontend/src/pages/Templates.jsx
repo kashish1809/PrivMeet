@@ -60,7 +60,7 @@ function TemplateCard({ t, onEdit, onDelete, onDefault }) {
         </p>
       </details>
       <div className="flex flex-wrap items-center gap-2">
-        {/* the next upload from New Meeting starts with this template picked */}
+        {/* Use opens New Meeting with ?template=<id>; the picker that reads it comes with R2.9. */}
         <Button size="sm" icon={ArrowRight} onClick={() => navigate(`/new?template=${encodeURIComponent(t.id)}`)}>
           Use
         </Button>
