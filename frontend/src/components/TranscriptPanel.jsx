@@ -42,6 +42,7 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
   const [playing, setPlaying] = useState(false);
   const [follow, setFollow] = useState(true);
   const [query, setQuery] = useState("");
+  const [found, setFound] = useState(-1); // which match Enter last jumped to
   const [people, setPeople] = useState(() => new Set()); // speaker keys to show; empty = everyone
 
   const current = segmentAt(segments, time);
@@ -115,7 +116,16 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
   }, [lines, needle]);
   const shown = matches ?? lines;
 
+  /** Next (or previous) match, wrapping round at both ends. */
+  function jump(step) {
+    if (!matches?.length) return;
+    const next = found < 0 ? (step > 0 ? 0 : matches.length - 1) : (found + step + matches.length) % matches.length;
+    setFound(next);
+    showLine(matches[next].index);
+  }
+
   function togglePerson(key) {
+    setFound(-1);
     setPeople((old) => {
       const next = new Set(old);
       if (!next.delete(key)) next.add(key);
@@ -147,7 +157,15 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
           label="Search transcript"
           placeholder="Search transcript…"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setFound(-1);
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            jump(e.shiftKey ? -1 : 1);
+          }}
           className="min-w-48 flex-1"
         />
         <Button variant="secondary" size="sm" icon={Copy} onClick={() => copy(transcriptText(meeting), "the transcript")}>
@@ -157,10 +175,15 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
         <span className="hidden text-xs text-zinc-400 sm:inline dark:text-zinc-500">
           Space plays and pauses
         </span>
-        {shown.length !== segments.length && (
-          <p aria-live="polite" className="text-xs text-zinc-500 dark:text-zinc-400">
-            {shown.length} of {segments.length} lines
-          </p>
+        <p aria-live="polite" className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+          {matches
+            ? `${found >= 0 && matches.length ? `${found + 1} of ` : ""}${matches.length} ${matches.length === 1 ? "match" : "matches"}`
+            : wanted.size > 0 && `${lines.length} of ${segments.length} lines`}
+        </p>
+        {matches?.length > 1 && (
+          <span className="hidden text-xs text-zinc-400 sm:inline dark:text-zinc-500">
+            Enter for the next, Shift+Enter for the previous
+          </span>
         )}
       </div>
 
@@ -168,7 +191,10 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
         choices={choices}
         selected={wanted}
         onToggle={togglePerson}
-        onClear={() => setPeople(new Set())}
+        onClear={() => {
+          setPeople(new Set());
+          setFound(-1);
+        }}
       />
 
       <Player
@@ -194,6 +220,7 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
             name={speakerName(meeting, segment.speaker)}
             query={needle}
             active={index === current}
+            found={found >= 0 && matches?.[found]?.index === index}
             onSeek={seek}
             onCopy={copyLine}
           />
