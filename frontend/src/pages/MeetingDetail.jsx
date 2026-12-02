@@ -7,7 +7,7 @@ import ActionItemsPanel from "../components/ActionItemsPanel";
 import MeetingHeader from "../components/MeetingHeader";
 import NotesTab from "../components/NotesTab";
 import ParticipantsCard from "../components/ParticipantsCard";
-import ProcessingStatus from "../components/ProcessingStatus";
+import ProcessingSteps from "../components/ProcessingSteps";
 import SummaryPanel from "../components/SummaryPanel";
 import TranscriptPanel from "../components/TranscriptPanel";
 
@@ -126,7 +126,7 @@ export default function MeetingDetail({ id }) {
         </p>
       )}
 
-      <ProcessingStatus
+      <ProcessingSteps
         meeting={meeting}
         onRetry={() => retryMeeting(id).then(load).catch((e) => setError(e.message))}
       />
