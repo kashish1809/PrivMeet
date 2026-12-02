@@ -8,6 +8,7 @@ import {
   FileText,
   FileType,
   Music,
+  Printer,
   Subtitles,
   Table,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import {
 import { audioExportUrl, exportUrl, getMeeting, meetingAudioUrl } from "../api";
 import { IconButton, toast, cx, focusRing } from "../ui";
 import { actionItemRows, downloadCsv, fileName, saveBlob, transcriptRows } from "./exportCsv";
+import { printMeeting } from "./printMeeting";
 
 /**
  * The Download menu: every format the meeting can leave in, grouped by what it is.
@@ -102,6 +104,7 @@ export function downloadGroups(meeting, features) {
   const groups = [];
 
   const notes = [
+    { label: "PDF (print / save)", icon: Printer, onSelect: async () => printMeeting(await whole(meeting)) },
     { label: "Markdown (.md)", icon: FileText, onSelect: () => follow(exportUrl(id, "md")) },
   ];
   if (has("exports")) {
