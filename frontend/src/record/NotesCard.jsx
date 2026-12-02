@@ -8,7 +8,7 @@ const MAX_TAG = 30;
 
 /**
  * Title, notes and tags typed while recording. They go up with the recording as `title`,
- * `notes` and `tags`; the server keeps the last two once U1.4 is merged.
+ * `notes` and `tags`, and are stored on the meeting.
  */
 export default function NotesCard({ title, notes, tags, onChange, disabled }) {
   const [draft, setDraft] = useState("");

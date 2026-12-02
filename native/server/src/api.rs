@@ -39,8 +39,8 @@ fn json_body(body: &Bytes) -> Result<Value, Response> {
     serde_json::from_slice(body).map_err(|_| error(StatusCode::BAD_REQUEST, "Invalid JSON."))
 }
 
-/// A real calendar date "YYYY-MM-DD" (Python's date.fromisoformat): 2026-13-01 and 2026-02-30
-/// are refused, by checking that the date survives a round trip through day numbers.
+/// A real calendar date "YYYY-MM-DD": 2026-13-01 and 2026-02-30 are refused, by checking
+/// that the date survives a round trip through day numbers.
 fn day(v: &str, name: &str) -> Result<String, String> {
     let bad = || format!("{name} must be a date like 2026-10-28.");
     let parts: Vec<&str> = v.split('-').collect();

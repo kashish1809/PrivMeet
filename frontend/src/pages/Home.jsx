@@ -173,8 +173,8 @@ export default function Home() {
   const [error, setError] = useState("");
   const [pendingDelete, setPendingDelete] = useState(null);
 
-  // display_name comes from the settings store (R1.7). Until that endpoint exists the
-  // request fails and the hero says just "Welcome back".
+  // The hero's name comes from the settings store; an empty or missing name leaves the
+  // greeting as just "Welcome back".
   useEffect(() => {
     api("/api/settings/")
       .then((s) => setName((s?.display_name || "").trim()))

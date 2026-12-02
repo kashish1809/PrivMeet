@@ -74,6 +74,7 @@ further down is kept only as the specification each was built to, and its headin
 | **D4.1** docs index + glossary | Harsha | `docs/harsha/D4.1-docs-index` | `docs/README.md`: what each document is for and who reads it (the root docs, every `docs/*.md`, the three folder READMEs and the `docs/ui/` design files), a start-by-role table, and a twelve-term glossary |
 | **D4.2** user guide | Harsha | `docs/harsha/D4.2-user-guide` | `docs/USER_GUIDE.md`: every screen in the order a user meets it, the recorder controls and failure paths, the meeting tabs with Share and Download, the settings tabs, a table of what leaves the machine, and troubleshooting |
 | **D4.4** FAQ | Harsha | `docs/harsha/D4.4-faq` | `docs/FAQ.md`: privacy, hardware, data (storage, backup, the Django import, uninstalling) and use (file types, languages, length, names), each answer linking to the full document |
+| **D4.5** remove stale comments | Harsha | `docs/harsha/D4.5-stale-comments` | comment lines only, in `native/server/src/*.rs`, `frontend/src/**`, `desktop/src-tauri/src/*.rs` and `desktop/launcher/*`: the "port of Python's X" and "faster-whisper did this" notes now describe the Rust code, the `manage.py dumpdata` note in `cli.rs` no longer names the old backend, and the "not merged yet" notes in `Home.jsx`, `format.js`, `record/{NotesCard,session}.js`, `Templates.jsx` and `media.rs` say what the code does today. **Exception:** `Django` stays in `cli.rs` where it names the live `import-django` command and the old database it reads; that code exists. |
 | **R2.7** transcript tools | Kashish | `v2/kashish/R2.7-transcript-tools` | speaker chips (`SpeakerFilter.jsx`), match count with Enter / Shift+Enter to jump, copy a line or the whole transcript, and edit a line or move it to another speaker behind `transcript-edit` (`TranscriptRow.jsx`; rules in `transcriptText.js`). A refused edit shows the server's message and puts the old text back. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
@@ -1198,7 +1199,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - Use: which file types work, which languages, how long a meeting can be, how to uninstall cleanly.
 - **Done when:** each answer agrees with README.md and docs/ARCHITECTURE.md, and the links work.
 
-#### D4.5 · Remove stale comments
+#### D4.5 · Remove stale comments — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.5-stale-comments`
 - **Needs:** none
 - **Files:** comment lines only, in `native/server/src/*.rs`, `frontend/src/**`, `desktop/src-tauri/src/*.rs`, `desktop/launcher/*`

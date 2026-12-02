@@ -33,9 +33,9 @@
 //! calls `navigator.mediaDevices.getDisplayMedia`, WebKitGTK asks PipeWire (through
 //! xdg-desktop-portal) for a source, and the user picks a window in the desktop's
 //! own dialog. Nothing is granted here. On WebKitGTK 2.54.2 the method is present;
-//! whether the portal dialog appears inside the app window was not tested, because
-//! U1.3 is not merged. U1.3 shows a clear message and keeps mic-only recording when
-//! the call is missing or rejected, so both cases are safe.
+//! whether the portal dialog appears inside the app window was not tested. The Record /
+//! Live screen shows a clear message and keeps mic-only recording when the call is
+//! missing or rejected, so both cases are safe.
 //!
 //! Windows: WebView2 has no settings switch; the host answers each request through
 //! `ICoreWebView2.PermissionRequested`. The handler below allows only the

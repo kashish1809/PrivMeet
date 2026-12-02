@@ -34,8 +34,8 @@ export function shortDate(iso) {
 }
 
 /**
- * How many people were in the meeting. The list rows send `speakers` (U1.4); before that,
- * count the saved names, and failing those the distinct speakers in the transcript.
+ * How many people were in the meeting. The list rows send `speakers`; without it, count the
+ * saved names, and failing those the distinct speakers in the transcript.
  */
 export function participants(meeting) {
   if (typeof meeting?.speakers === "number") return meeting.speakers;

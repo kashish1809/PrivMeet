@@ -178,7 +178,7 @@ fn has_table(conn: &Connection, table: &str) -> bool {
 
 /// Copy a Django install into this one: meetings (matched by id; existing ones are skipped,
 /// never overwritten), their segments and questions, own templates, and the audio files.
-// shortcut: SQLite only; a Postgres install exports with `manage.py dumpdata` first, add that if anyone needs it.
+// shortcut: SQLite only; a Postgres install has to be exported to SQLite first, add that if anyone needs it.
 fn import_django(cfg: &Config, src: &Path) -> Result<String, String> {
     let old = Connection::open_with_flags(src, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| format!("{}: {e}", src.display()))?;
     let old_media = src.parent().unwrap_or(Path::new(".")).join("media");

@@ -201,7 +201,7 @@ mod tests {
     #[test]
     fn dates_in_api_format() {
         assert_eq!(iso_from_unix(0, 0), "1970-01-01T00:00:00+00:00");
-        // Python: datetime.fromtimestamp(1794900696.818574, timezone.utc).isoformat()
+        // 1794900696.818574 as ISO 8601, to the microsecond
         assert_eq!(iso_from_unix(1_794_900_696, 818_574), "2026-11-17T07:31:36.818574+00:00");
         assert_eq!(civil_from_days(-1), (1969, 12, 31));
         assert_eq!(unix_from_iso("2026-11-17T07:31:36.818574+00:00"), Some(1_794_900_696.818574));

@@ -74,7 +74,7 @@ pub fn model_path(models_dir: &Path, name: &str) -> PathBuf {
 
 /// Sizes whisper.cpp publishes as 8-bit weights. The int8 file decodes ~25 % faster on a
 /// laptop CPU than the 16-bit one, with WER within 0.3 points on the test meeting (R1.22),
-/// and is half the download; faster-whisper ran int8 too. large-v3 has no 8-bit file.
+/// and is half the download. large-v3 has no 8-bit file.
 const Q8: &[&str] = &["tiny", "base", "small", "medium", "large-v3-turbo"];
 
 /// The file local transcription prefers for a model name: its 8-bit version when one exists.
@@ -112,8 +112,8 @@ fn fetch_model(models_dir: &Path, name: &str) -> Result<PathBuf, String> {
     download(&model_path(models_dir, name), &url, &format!("the Whisper model {name}"))
 }
 
-/// Silero voice activity detection for whisper.cpp: Whisper then decodes only the speech, as
-/// faster-whisper's vad_filter did. Under 1 MB, fetched on first use like the Whisper models.
+/// Silero voice activity detection for whisper.cpp: Whisper then decodes only the speech.
+/// Under 1 MB, fetched on first use like the Whisper models.
 pub fn ensure_vad_model(models_dir: &Path) -> Result<PathBuf, String> {
     let path = models_dir.join("whisper-cpp").join("ggml-silero-v5.1.2.bin");
     download(&path, "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin", "the voice activity model")
@@ -211,9 +211,9 @@ impl Speech {
     }
 }
 
-/// Speech regions by Silero VAD, glued: Whisper then decodes only the speech, as faster-whisper's
-/// vad_filter did, and silence costs nothing (a 47 min silent demo took minutes). None when the
-/// VAD model is missing (offline) or it found speech nearly everywhere (nothing to gain).
+/// Speech regions by Silero VAD, glued: Whisper then decodes only the speech, so silence costs
+/// nothing (a 47 min silent demo took minutes). None when the VAD model is missing (offline) or
+/// it found speech nearly everywhere (nothing to gain).
 fn speech_only(all: &[f32], models_dir: &Path, threads: i64) -> Option<Speech> {
     let path = ensure_vad_model(models_dir).map_err(|e| eprintln!("{e}; transcribing silence too")).ok()?;
     let mut cp = whisper_rs::WhisperVadContextParams::new();

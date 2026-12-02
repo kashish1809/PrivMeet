@@ -119,9 +119,9 @@ fn len(s: &str) -> usize {
     s.chars().count()
 }
 
-/// LangChain's RecursiveCharacterTextSplitter: split on transcript lines first, then
-/// sentences, words, characters, so a chunk never starts mid-sentence or loses its timestamp.
-/// Separators stay at the start of the piece they split off; overlap is size / 20.
+/// Split on transcript lines first, then sentences, words, characters, so a chunk never
+/// starts mid-sentence or loses its timestamp. Separators stay at the start of the piece
+/// they split off; overlap is size / 20.
 pub fn split(text: &str, size: usize) -> Vec<String> {
     split_with(text, size, size / 20, &["\n", ". ", " ", ""])
 }
@@ -163,7 +163,7 @@ fn split_with(text: &str, size: usize, overlap: usize, seps: &[&str]) -> Vec<Str
 }
 
 /// Join small pieces into chunks of at most `size`, carrying the last `overlap` characters'
-/// worth of pieces into the next chunk (LangChain's _merge_splits).
+/// worth of pieces into the next chunk.
 fn merge(pieces: &[String], size: usize, overlap: usize) -> Vec<String> {
     let (mut docs, mut cur, mut total) = (Vec::new(), std::collections::VecDeque::<&String>::new(), 0usize);
     for p in pieces {
