@@ -76,6 +76,7 @@ further down is kept only as the specification each was built to, and its headin
 | **D4.4** FAQ | Harsha | `docs/harsha/D4.4-faq` | `docs/FAQ.md`: privacy, hardware, data (storage, backup, the Django import, uninstalling) and use (file types, languages, length, names), each answer linking to the full document |
 | **R2.7** transcript tools | Kashish | `v2/kashish/R2.7-transcript-tools` | speaker chips (`SpeakerFilter.jsx`), match count with Enter / Shift+Enter to jump, copy a line or the whole transcript, and edit a line or move it to another speaker behind `transcript-edit` (`TranscriptRow.jsx`; rules in `transcriptText.js`). A refused edit shows the server's message and puts the old text back. |
 | **R2.9** New Meeting v2 | Kashish | `v2/kashish/R2.9-new-meeting-v2` | several files at once in `UploadQueue.jsx`, uploaded in order with a progress bar each; one file opens its meeting, several go to the list, a failed one stays with Retry. `UploadOptions.jsx`: template list behind `templates` (`?template=<id>` preselected), language and "Translate to English" behind `language`. |
+| **R2.10** processing view | Kashish | `v2/kashish/R2.10-processing-steps` | `ProcessingSteps.jsx` (replaces `ProcessingStatus.jsx`): the five steps, percentage, time in the step, "n meetings ahead"; Cancel behind `cancel`; the failed card with Retry; `notifyWhenReady.js` sends one browser notification. **Shortcut:** the time in a step restarts on a page reload, because the server does not report when a step started. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1028,7 +1029,8 @@ Built; the text below is the specification it was built to.
   - A file that fails stays in the queue with its error and a Retry button.
 - **Done when:** three files dropped together become three meetings, and without the flags the page is the plain upload form.
 
-#### R2.10 · Processing view
+#### R2.10 · Processing view — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.10-processing-steps`
 - **Needs:** T2.4
 - **Files:** `frontend/src/components/ProcessingSteps.jsx` (new), `frontend/src/pages/MeetingDetail.jsx`
