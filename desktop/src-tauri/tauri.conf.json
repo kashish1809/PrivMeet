@@ -44,7 +44,7 @@
     "longDescription": "PrivMeet records or imports a meeting and returns a transcript with speaker labels, a summary, decisions and action items. Everything runs locally.",
     "publisher": "PrivMeet",
     "copyright": "\u00a9 2026 Kashish R Shetty, K Vinayak Kamath, HM Karthik",
-    "homepage": "https://github.com/vinayakkam/privmeet",
+    "homepage": "https://github.com/kashish1809/PrivMeet",
     "license": "MIT",
     "resources": {
       "../../compose.yml": "compose/compose.yml",

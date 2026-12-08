@@ -19,8 +19,19 @@ Harsha joined after Day 5 with a **docs track** of 6 tasks (`D4.1`–`D4.6`). It
 - **UI mockup (v2): `docs/ui/mockup.webp`.** It is the look for every screen.
 - `docs/ui/mockup-v1.webp` is the old mockup. Use it only for the **layout** of screens v2 does not draw (Record / Live, Settings, the Meetings list filters). Colors, cards, buttons and the sidebar always come from v2.
 
-## Status (2026-11-14)
+## Status (2026-12-08)
 Days 1–5 are done and merged into `main` for all three people. Days 1 and 2 task text is in git history (`git log -p docs/TASKS.md`); Days 3–5 stay below for reference.
+
+### Where everyone is
+| Person | Done and merged | Still open | Next |
+|---|---|---|---|
+| **Vinayak** | Days 1–5, R1.1–R1.21 | **R1.22** Rust pipeline speed (in progress, last progress 2026-11-18). **Cleanup:** remove the History and Tools stubs and the sidebar's "Planned" heading (`pages/{History,Tools}.jsx`, their routes in `App.jsx`, `layout/Sidebar.jsx`); every task they pointed to (R2.5, R2.10, R2.11, R2.12, U1.4) is merged. | Day 6: T1.6 + UT1.6 |
+| **Kashish** | Days 1–5, R2.1–R2.20 (R2.7 #68, R2.9 #69, R2.10–R2.20 #70–#80) | nothing | Day 6: T2.6 + AT2.6 |
+| **Karthik** | Days 1–5 (no R track) | **PKGBUILD:** add `libayatana-appindicator` to `packaging/arch/PKGBUILD` so the tray (R2.17) works on Arch. The .deb gets it from the bundler. | Day 6: T3.6 + WT3.6 |
+| **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67) | **D4.3** screenshots (not started). **D4.6** file headers: the branch exists but is not merged and conflicts with `main` (the R2 tasks added and deleted files): update it from `main`, add headers to the new files, then open the PR. | D4.3, D4.6 |
+
+**Day 6 is waiting only on R1.22.** Merge it, or mark it `(cut)` with a row below, and Day 6
+can start for all three people. The docs track does not hold up Day 6.
 
 | Done | Vinayak | Kashish | Karthik |
 |---|---|---|---|
@@ -53,7 +64,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R1.8** demo data command | Vinayak | `v2/vinayak/R1.8-R1.12-templates-models` | `python manage.py seed_demo [--reset]`: Project Sync, Design Review, Team Sync ("Processed"), a failed one and one transcribing, with silent audio and the mockup's dates. With `CELERY_EAGER=1` the startup reaper turns the transcribing one into failed on the next start. |
 | **R2.3** Participants card | Kashish | `v2/kashish/R2.3-participants` | `ParticipantsCard.jsx`: two columns of avatar + name, talking time as a percentage, rename in place (PATCH `speaker_names`); suggestions behind `suggestions`, merge behind `speaker-merge` |
 | **R2.4** Notes tab | Kashish | `v2/kashish/R2.4-notes-tab` | `NotesTab.jsx`: autosave 800 ms after typing, also on blur, tab switch and page hide, with "Saving… / Saved"; tags add on Enter and remove on the chip's ×; both disabled without their flag |
-| **R2.5** Download menu | Kashish | `v2/kashish/R2.5-download-menu` | `DownloadMenu.jsx` with Notes / Transcript / Action items / Audio groups, empty ones dropped; `exportCsv.js` builds the two CSVs in the browser (RFC 4180, BOM, formula guard); server formats behind `exports`, `exports-office`, `exports-ics`, `audio-exports`; the list kebab uses it too. **Not built:** the PDF entry, which waits for R2.15's print view. |
+| **R2.5** Download menu | Kashish | `v2/kashish/R2.5-download-menu` | `DownloadMenu.jsx` with Notes / Transcript / Action items / Audio groups, empty ones dropped; `exportCsv.js` builds the two CSVs in the browser (RFC 4180, BOM, formula guard); server formats behind `exports`, `exports-office`, `exports-ics`, `audio-exports`; the list kebab uses it too. The PDF entry came with R2.15. |
 | **R1.9** note templates backend | Vinayak | `v2/vinayak/R1.8-R1.12-templates-models` | six built-ins in `note_templates.py`, `NoteTemplate` (migration 0005), `/api/templates/` CRUD, upload `template`, `default_template` setting, the template's focus in the summary prompt; flag `templates`. |
 | **R1.10** Templates page | Vinayak | `v2/vinayak/R1.8-R1.12-templates-models` | grid of template cards (icon, Default pill, Built-in tag, the instructions behind a disclosure), New / Edit dialog, Delete with ConfirmDialog, Set as default, Use to `#/new?template=<id>`. |
 | **R1.11** models backend | Vinayak | `v2/vinayak/R1.8-R1.12-templates-models` | `GET /api/models/` (hardware, Whisper sizes with RAM and downloaded, Ollama models, diarization, pull), `POST /api/models/pull` (one at a time, progress in `DATA_DIR/model_pull.json`), `DELETE /api/models/<name>` (not the one in use); flag `models`. Recommendations follow the hardware tier. |
@@ -96,7 +107,7 @@ heading below. A task that is dropped instead gets `(cut)` on its heading and a 
 so. Doing this is what stops the next person rebuilding something that already exists.
 
 **Day 6:** not started. It starts only after every R task is merged, listed above, or marked
-`(cut)` here.
+`(cut)` here. On 2026-12-08 the only one left is R1.22.
 
 **Added beyond the task list** (Vinayak, approved during review; all merged):
 - **Themes:** eleven of them, picked in Settings → Appearance. The four from the mockup
@@ -117,13 +128,13 @@ so. Doing this is what stops the next person rebuilding something that already e
 | Karthik | `docker.yml` published only `<version>-gpu`, so `compose.gpu.yml` with the default version had no image. | A second metadata step adds `latest-gpu` for real releases. |
 | Vinayak | Home's "View Templates" opened "Page not found". | `#/templates` and `#/models` stub pages (part of R1.4). |
 
-**Done since:** the rest of **R1.4**. The sidebar is the five v2 items (Home, Meetings,
-Templates, Models, Settings) with no group headings, `History.jsx` and `Tools.jsx` are deleted,
-and `#/history` and `#/tools/*` send an old bookmark to Home. Built by Vinayak on
-`feat/link-llm-accounts` rather than on the R1.4 branch, because the two leftover tabs were
-still telling users "Coming in U1.5" after U1.5 had shipped.
+**Not done yet (checked 2026-12-08):** the rest of **R1.4**. `main` still has `History.jsx`
+and `Tools.jsx`, their `#/history` and `#/tools/*` routes, and the sidebar's "Planned" heading
+with History and four Tools entries. The tasks they wait for are all merged now, so they can
+go: the sidebar becomes the five v2 items with no group headings, and `#/history` and
+`#/tools/*` send an old bookmark to Home. Owner: Vinayak (see "Where everyone is").
 
-### Checked on `main` (2026-11-14)
+### Checked on `main` (2026-11-14, before the Rust backend; kept as a record)
 - `npm run build` passes. Django `check` passes with no missing migrations. `bash -n scripts/privmeet.sh` passes, and the PowerShell parser accepts `privmeet.ps1`.
 - **Smoke run** (runserver, `CELERY_EAGER=1`, low tier, headless Chrome), all passing:
   - upload, with notes and tags → processed

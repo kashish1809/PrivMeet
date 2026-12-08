@@ -8,10 +8,6 @@ import DownloadMenu from "./DownloadMenu";
 import ShareMenu from "./ShareMenu";
 import { useShortcuts } from "./shortcuts";
 
-const outline =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 " +
-  "dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800";
-
 /**
  * Detail page header: the breadcrumb and Share / Download at the top, then the logo tile,
  * title, date · length · participants and the status pill.
