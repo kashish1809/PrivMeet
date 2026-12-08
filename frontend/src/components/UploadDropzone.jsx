@@ -51,18 +51,18 @@ export default function UploadDropzone({ onSelect, disabled, compact }) {
   function onDrop(e) {
     e.preventDefault();
     setDragging(false);
-    setDepth(0);
+    depth.current = 0;
     if (disabled) return;
     pick(e.dataTransfer?.files);
   }
 
   // dragenter/dragleave fire for every child element, so count them instead of toggling.
-  const [depth, setDepth] = useState(0);
+  const depth = useRef(0);
   const dragProps = {
     onDragEnter: (e) => {
       e.preventDefault();
       if (disabled) return;
-      setDepth((d) => d + 1);
+      depth.current += 1;
       setDragging(true);
     },
     onDragOver: (e) => {
@@ -70,11 +70,8 @@ export default function UploadDropzone({ onSelect, disabled, compact }) {
     },
     onDragLeave: (e) => {
       e.preventDefault();
-      setDepth((d) => {
-        const next = Math.max(0, d - 1);
-        if (next === 0) setDragging(false);
-        return next;
-      });
+      depth.current = Math.max(0, depth.current - 1);
+      if (depth.current === 0) setDragging(false);
     },
     onDrop,
   };
