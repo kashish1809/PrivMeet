@@ -34,7 +34,7 @@ fn app_info() -> AppInfo {
         version: env!("CARGO_PKG_VERSION").to_string(),
         license: "MIT".to_string(),
         authors: "Kashish R Shetty, K Vinayak Kamath, HM Karthik".to_string(),
-        homepage: "https://github.com/vinayakkam/privmeet".to_string(),
+        homepage: "https://github.com/kashish1809/PrivMeet".to_string(),
     }
 }
 
