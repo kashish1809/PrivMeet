@@ -1,3 +1,5 @@
+// Select mode's bar on the Meetings page: the count picked, Select all, Download and Delete.
+
 import { Download, Trash2, X } from "lucide-react";
 
 import { Button, Card, Checkbox } from "../ui";

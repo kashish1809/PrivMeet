@@ -1,3 +1,5 @@
+// The tag pill with its remove button, used by the Notes tab and the meetings list.
+
 import { X } from "lucide-react";
 import { cx, focusRing } from "./cx";
 

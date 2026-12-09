@@ -1,3 +1,5 @@
+// The pixel buttons (primary, secondary, ghost, danger) and the icon button.
+
 import { cx } from "./cx";
 
 // Pixel buttons (theme.css "Pixel buttons"): a retro block in the look of the logo tile with a

@@ -1,3 +1,5 @@
+// One line of the transcript in TranscriptPanel: play from it, copy it, edit it or move it.
+
 import { memo, useState } from "react";
 import { Copy, Pencil } from "lucide-react";
 
