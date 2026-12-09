@@ -25,13 +25,14 @@ Days 1–5 are done and merged into `main` for all three people. Days 1 and 2 ta
 ### Where everyone is
 | Person | Done and merged | Still open | Next |
 |---|---|---|---|
-| **Vinayak** | Days 1–5, R1.1–R1.21 | **R1.22** Rust pipeline speed (in progress, last progress 2026-11-18). **Cleanup:** remove the History and Tools stubs and the sidebar's "Planned" heading (`pages/{History,Tools}.jsx`, their routes in `App.jsx`, `layout/Sidebar.jsx`); every task they pointed to (R2.5, R2.10, R2.11, R2.12, U1.4) is merged. | Day 6: T1.6 + UT1.6 |
+| **Vinayak** | Days 1–5, R1.1–R1.21; R1.22 cut; the History / Tools stubs removed | nothing | Day 6: T1.6 + UT1.6 |
 | **Kashish** | Days 1–5, R2.1–R2.20 (R2.7 #68, R2.9 #69, R2.10–R2.20 #70–#80) | nothing | Day 6: T2.6 + AT2.6 |
+| **Karthik** | Days 1–5 (no R track) | nothing (`libayatana-appindicator` added to the PKGBUILD on `fix/karthik/pkgbuild-appindicator`) | Day 6: T3.6 + WT3.6 |
+| **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67), D4.6 | **D4.3** screenshots (on its branch, waiting for its PR) | D4.3 |
 | **Karthik** | Days 1–5 (no R track) | **PKGBUILD:** add `libayatana-appindicator` to `packaging/arch/PKGBUILD` so the tray (R2.17) works on Arch. The .deb gets it from the bundler. | Day 6: T3.6 + WT3.6 |
 | **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67) | D4.3 done on its branch. **D4.6** file headers: the branch exists but is not merged and conflicts with `main` (the R2 tasks added and deleted files): update it from `main`, add headers to the new files, then open the PR. | D4.3, D4.6 |
 
-**Day 6 is waiting only on R1.22.** Merge it, or mark it `(cut)` with a row below, and Day 6
-can start for all three people. The docs track does not hold up Day 6.
+**Day 6 can start** for all three people: R1.22 is cut. The docs track does not hold up Day 6.
 
 | Done | Vinayak | Kashish | Karthik |
 |---|---|---|---|
@@ -51,7 +52,7 @@ further down is kept only as the specification each was built to, and its headin
 | Task | Owner on paper | Where it was actually built | What exists now |
 |---|---|---|---|
 | Days 1–5, every A and B task | all three | the day branches above | merged into `main` |
-| **R1.4** sidebar v2 + routes | Vinayak | `feat/link-llm-accounts` | the five v2 items, no group heading on them, Meetings active for `record` and `m/<id>`. **Deviation:** History and the four Tools entries are kept under a "Planned" heading instead of being deleted, each a stub naming the task that replaces it (R2.11, R2.10, R2.12, U1.4, R2.5). Remove them when those tasks land. |
+| **R1.4** sidebar v2 + routes | Vinayak | `feat/link-llm-accounts` | the five v2 items, no group heading on them, Meetings active for `record` and `m/<id>`. History and the four Tools stubs were kept under a "Planned" heading until the tasks replacing them landed; `chore/vinayak/R1.22-cut-stub-cleanup` deleted them and sends `#/history` and `#/tools/*` to Home. |
 | **R1.7** settings store, flags, API reference | Vinayak | merged with U1.4 (#33), which needs it | `settings_store.py`, `FEATURES`, `docs/API.md` |
 | **R2.8** audio player | Kashish | `feat/link-llm-accounts` | `frontend/src/components/Player.jsx`, used by `TranscriptPanel.jsx` |
 | **R1.1** theme presets | Vinayak | `v2/vinayak/R1.1-R1.6-look-shell` | the four mockup presets plus six more and Custom; `--pm-grad-from`/`--pm-grad-to` (mockup stops on indigo, teal, amber); every light preset's muted text and links pass WCAG AA |
@@ -99,6 +100,11 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.18** first-run checks | Kashish | `v2/kashish/R2.18-first-run` | `preflight.rs` measures disk, port 8000, Docker memory and missing images; the launcher explains each, with "Continue anyway" for the warnings, and shows "Downloading n of m parts" from `pull_backend`. Not run against a real Docker here. |
 | **R2.19** desktop settings | Kashish | `v2/kashish/R2.19-desktop-settings` | the gear on the launcher, and "Desktop settings…" in the tray (added so the panel can be reached while PrivMeet runs): keep running, start on login (`tauri-plugin-autostart`), GPU, pinned version, folders, and delete all data behind a typed DELETE. |
 | **R2.20** diagnostics and help | Kashish | `v2/kashish/R2.20-diagnostics` | Help on the launcher: Copy diagnostics, Save logs to file, Check for updates, Report a problem. `diagnostics.rs` keeps only server log lines of a known shape, so nothing from a meeting is copied. A new server log line has to be added to its `KNOWN` list. Not run against a real Docker here. |
+| **D4.6** file header comments | Harsha | `docs/harsha/D4.6-file-headers` | every file under `frontend/src/**` (85, fonts aside) and `desktop/launcher/*` opens with one or two comment lines saying what it is and where it is used; files that already had a header keep theirs; `layout/recording.js` also loses a stale line that named U1.3 and only the sidebar. The branch was brought up to date with `main` and the twelve R2 files added since got headers too. |
+| **R1.22** Rust pipeline speed **(cut)** | Vinayak | `v2/vinayak/R1.22-rust-speed` (merged), cut on `chore/vinayak/R1.22-cut-stub-cleanup` | cut on 2026-12-09 so Day 6 can start. Kept: diarization on `cpu_threads`, 8-bit Whisper, Silero VAD, diarization over speech only; ~65 s per test meeting against Python's ~51 s. Untried: sherpa-onnx v2.0.1. Numbers in `docs/BENCHMARKS.md`. |
+| **T1.6** backend unit tests | Vinayak | `d6/vinayak/T1.6-unit-tests` | 51 tests (was 44): note parsing with wrong types, speaker overlap, SRT/VTT timing, share-page escaping, templates CRUD, Q&A excerpts full vs retrieval, and `whisper_base_smoke` (real Whisper base on `native/server/tests/sample.wav`, skipped without it). No bug found. |
+| **T2.6** API tests + browser pass | Kashish | `d6/kashish/T2.6-api-tests` | `native/server/src/api_tests.rs`: 9 tests through the real router (`web::routes`, no pipeline thread): Host and CSRF, upload accepted / bad extension / no audio / too big, list and search, PATCH, DELETE, Range 206/416, ask, export.md. `docs/testing/frontend.md`: every flag-gated R2 control checked in Chrome; Firefox, Cancel and the processing steps not run. |
+| **UT1.6** UI test pass | Vinayak | `d6/vinayak/UT1.6-ui-tests` | `docs/testing/ui.md`: 156 loads (13 routes, 4 themes, 1280 / 900 / 390 px) with 0 page errors, 0 unnamed controls, no sideways scroll, a focus ring on every Tab stop. Fixed: the filled active sidebar pill, the cut-off sidebar card, a heading on Record. Open: Participants card truncates names (Kashish); axe and a shared-tab recording not run. |
 | **D4.3** screenshots | Harsha | `docs/harsha/D4.3-screenshots` | `docs/screenshots/`: 20 PNGs at 1280 x 800 (74–112 KB), every user-guide screen in Indigo plus Home and the meeting page in Teal, Amber and Slate, taken from the demo meetings; each placed in `docs/USER_GUIDE.md` with alt text. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
@@ -107,8 +113,7 @@ Everything in R1.x and R2.x that is not in the table above is open.
 heading below. A task that is dropped instead gets `(cut)` on its heading and a row here saying
 so. Doing this is what stops the next person rebuilding something that already exists.
 
-**Day 6:** not started. It starts only after every R task is merged, listed above, or marked
-`(cut)` here. On 2026-12-08 the only one left is R1.22.
+**Day 6:** unblocked on 2026-12-09: every R task is merged or, for R1.22, marked `(cut)` above.
 
 **Added beyond the task list** (Vinayak, approved during review; all merged):
 - **Themes:** eleven of them, picked in Settings → Appearance. The four from the mockup
@@ -875,7 +880,7 @@ Built; the text below is the specification it was built to.
 - **Done when:** a backup restored into an empty database gives the same meetings, transcripts and notes, and a zip with a `../` path is rejected.
 
 
-#### R1.22 · Rust pipeline speed: match or beat Python (in progress)
+#### R1.22 · Rust pipeline speed: match or beat Python (cut)
 - **Progress (2026-11-18, `v2/vinayak/R1.14-R1.22-backend-features`):** diarization on
   `cpu_threads` (46 -> 30 s), 8-bit Whisper files and Silero VAD (transcription 36 -> 25–30 s,
   WER +0.3, silence skipped); a whole meeting ~65 s against Python's ~51 s. Diarization is the
@@ -1246,7 +1251,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - Change nothing but comments, and keep every `shortcut:` comment.
 - **Done when:** a search for `backend/`, `Django`, `Celery` and `CELERY_EAGER` in those folders finds nothing, the diff touches comment lines only, and each file's owner (ownership table) has seen the change for their files.
 
-#### D4.6 · File header comments
+#### D4.6 · File header comments — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.6-file-headers`
 - **Needs:** D4.5
 - **Files:** comment lines only, at the top of files in `frontend/src/**`, `desktop/launcher/*`
@@ -1264,10 +1269,10 @@ Documentation, and comments in the code. No code changes: in a source file only 
 
 **Task A**
 
-#### T1.6 · Backend unit tests
+#### T1.6 · Backend unit tests — **DONE** (see "Finished tasks")
 - **Branch:** `d6/vinayak/T1.6-unit-tests`
 - **Files:** the `#[cfg(test)] mod tests` blocks in `native/server/src/*.rs` (not `api_tests.rs`)
-- **Do:** `cargo test` in `native/server` (31 tests exist; add what is missing). Cover:
+- **Do:** `cargo test` in `native/server` (44 tests existed; add what is missing). Cover:
   - `hw::build_profile`: tiers, env overrides, settings overrides, forced high without CUDA.
   - `diarize` speaker assignment: overlap, no overlap gives None.
   - `llm` note parsing: bad JSON, missing keys, wrong types, the `title` and `speakers` keys.
@@ -1280,7 +1285,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
 
 **Task B**
 
-#### UT1.6 · UI test pass
+#### UT1.6 · UI test pass — **DONE** (see "Finished tasks")
 - **Branch:** `d6/vinayak/UT1.6-ui-tests`
 - **Files:** `docs/testing/ui.md`, plus fixes in your own UI files
 - **Do:** with `seed_demo` data, compare every screen to `docs/ui/mockup.webp`:
@@ -1296,7 +1301,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
 
 **Task A**
 
-#### T2.6 · API tests + browser test pass
+#### T2.6 · API tests + browser test pass — **DONE** (see "Finished tasks")
 - **Branch:** `d6/kashish/T2.6-api-tests`
 - **Files:** `native/server/src/api_tests.rs` (new, `#[cfg(test)]`, registered in `main.rs`), `docs/testing/frontend.md`
 - **Do:**

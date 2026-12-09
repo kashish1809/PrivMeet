@@ -1,3 +1,6 @@
+// The Record / Live screen: the mic and share tiles, the control bar, notes typed while
+// recording, and the upload that follows Stop.
+
 import { useEffect, useState } from "react";
 import { AlertTriangle, AudioLines, CloudUpload, Download, Info, MonitorUp, RotateCcw, Square } from "lucide-react";
 
@@ -130,6 +133,8 @@ export default function RecordLive() {
   return (
     // Any click wakes the audio graph: browsers start it suspended until the page is used.
     <section className="mx-auto flex w-full max-w-7xl flex-col gap-5" onPointerDown={() => rec.getMixer().resume()}>
+      {/* the visible title is an editable field, so the page heading is for screen readers */}
+      <h1 className="sr-only">Record / Live</h1>
       {/* Header: title, date, status pill with the timer, Stop Recording */}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-start gap-3">

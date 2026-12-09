@@ -1,7 +1,10 @@
+// Whether the Record / Live screen is capturing right now, read by the sidebar and the
+// top bar to show the red recording pill.
+
 import { useSyncExternalStore } from "react";
 
-// Whether the Record / Live screen is capturing right now. U1.3 calls setRecording;
-// the sidebar reads it to show the red dot on every page.
+// Whether the Record / Live screen is capturing right now: session.js calls setRecording,
+// and the sidebar and the top bar read it to show the red recording pill.
 let recording = false;
 const listeners = new Set();
 

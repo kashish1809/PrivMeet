@@ -1,3 +1,6 @@
+// The meeting page header: breadcrumb, title renamed in place, the date and participants
+// line, the status pill, Share and Download, and the kebab with Delete meeting.
+
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw, Trash2 } from "lucide-react";
 

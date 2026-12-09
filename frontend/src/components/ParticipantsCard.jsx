@@ -1,3 +1,6 @@
+// The Participants card: everyone who spoke, their share of the talking time, rename in
+// place, the model's name suggestions and Merge into.
+
 import { useId, useMemo, useState } from "react";
 import { Check, Merge, Users, X } from "lucide-react";
 

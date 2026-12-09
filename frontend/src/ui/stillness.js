@@ -1,3 +1,6 @@
+// Pauses the scenery's animations after a minute with no input and while the tab is
+// hidden, and resumes them on the next input.
+
 import { useEffect } from "react";
 
 /** After this long with no input, the scenery stops moving until the next input. */

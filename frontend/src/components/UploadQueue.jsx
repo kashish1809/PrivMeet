@@ -1,3 +1,5 @@
+// New Meeting's file queue: one row per picked file with its progress, error and Retry.
+
 import { AlertTriangle, CheckCircle2, FileAudio, RotateCcw, X } from "lucide-react";
 
 import { Button, IconButton, ProgressBar } from "../ui";

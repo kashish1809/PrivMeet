@@ -1,3 +1,5 @@
+// The Notes tab: a notes editor that saves 800 ms after typing, and the meeting's tags.
+
 import { useEffect, useId, useRef, useState } from "react";
 import { NotebookPen, Tag } from "lucide-react";
 

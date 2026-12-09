@@ -1,3 +1,5 @@
+// The error boundary around each meeting page, so a render error shows a message, not a blank app.
+
 import { Component } from "react";
 import { RotateCcw, TriangleAlert } from "lucide-react";
 
