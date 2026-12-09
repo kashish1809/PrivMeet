@@ -99,6 +99,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.18** first-run checks | Kashish | `v2/kashish/R2.18-first-run` | `preflight.rs` measures disk, port 8000, Docker memory and missing images; the launcher explains each, with "Continue anyway" for the warnings, and shows "Downloading n of m parts" from `pull_backend`. Not run against a real Docker here. |
 | **R2.19** desktop settings | Kashish | `v2/kashish/R2.19-desktop-settings` | the gear on the launcher, and "Desktop settings…" in the tray (added so the panel can be reached while PrivMeet runs): keep running, start on login (`tauri-plugin-autostart`), GPU, pinned version, folders, and delete all data behind a typed DELETE. |
 | **R2.20** diagnostics and help | Kashish | `v2/kashish/R2.20-diagnostics` | Help on the launcher: Copy diagnostics, Save logs to file, Check for updates, Report a problem. `diagnostics.rs` keeps only server log lines of a known shape, so nothing from a meeting is copied. A new server log line has to be added to its `KNOWN` list. Not run against a real Docker here. |
+| **WT3.6** release dry run (prepared) | Karthik | `d6/karthik/WT3.6-release-dry-run` | rc tags pass the version check and publish as pre-releases, the tray library on the Linux runner, `ffmpeg` in CI for the API tests, a stale GPU comment; `docs/testing/release.md` with the steps. **Still open:** a person pushes `v0.1.0-rc1`, records the three runs and installs the Linux build. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
