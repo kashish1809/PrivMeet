@@ -25,13 +25,12 @@ Days 1–5 are done and merged into `main` for all three people. Days 1 and 2 ta
 ### Where everyone is
 | Person | Done and merged | Still open | Next |
 |---|---|---|---|
-| **Vinayak** | Days 1–5, R1.1–R1.21 | **R1.22** Rust pipeline speed (in progress, last progress 2026-11-18). **Cleanup:** remove the History and Tools stubs and the sidebar's "Planned" heading (`pages/{History,Tools}.jsx`, their routes in `App.jsx`, `layout/Sidebar.jsx`); every task they pointed to (R2.5, R2.10, R2.11, R2.12, U1.4) is merged. | Day 6: T1.6 + UT1.6 |
+| **Vinayak** | Days 1–5, R1.1–R1.21; R1.22 cut; the History / Tools stubs removed | nothing | Day 6: T1.6 + UT1.6 |
 | **Kashish** | Days 1–5, R2.1–R2.20 (R2.7 #68, R2.9 #69, R2.10–R2.20 #70–#80) | nothing | Day 6: T2.6 + AT2.6 |
 | **Karthik** | Days 1–5 (no R track) | **PKGBUILD:** add `libayatana-appindicator` to `packaging/arch/PKGBUILD` so the tray (R2.17) works on Arch. The .deb gets it from the bundler. | Day 6: T3.6 + WT3.6 |
 | **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67) | **D4.3** screenshots (not started). **D4.6** file headers: the branch exists but is not merged and conflicts with `main` (the R2 tasks added and deleted files): update it from `main`, add headers to the new files, then open the PR. | D4.3, D4.6 |
 
-**Day 6 is waiting only on R1.22.** Merge it, or mark it `(cut)` with a row below, and Day 6
-can start for all three people. The docs track does not hold up Day 6.
+**Day 6 can start** for all three people: R1.22 is cut. The docs track does not hold up Day 6.
 
 | Done | Vinayak | Kashish | Karthik |
 |---|---|---|---|
@@ -51,7 +50,7 @@ further down is kept only as the specification each was built to, and its headin
 | Task | Owner on paper | Where it was actually built | What exists now |
 |---|---|---|---|
 | Days 1–5, every A and B task | all three | the day branches above | merged into `main` |
-| **R1.4** sidebar v2 + routes | Vinayak | `feat/link-llm-accounts` | the five v2 items, no group heading on them, Meetings active for `record` and `m/<id>`. **Deviation:** History and the four Tools entries are kept under a "Planned" heading instead of being deleted, each a stub naming the task that replaces it (R2.11, R2.10, R2.12, U1.4, R2.5). Remove them when those tasks land. |
+| **R1.4** sidebar v2 + routes | Vinayak | `feat/link-llm-accounts` | the five v2 items, no group heading on them, Meetings active for `record` and `m/<id>`. History and the four Tools stubs were kept under a "Planned" heading until the tasks replacing them landed; `chore/vinayak/R1.22-cut-stub-cleanup` deleted them and sends `#/history` and `#/tools/*` to Home. |
 | **R1.7** settings store, flags, API reference | Vinayak | merged with U1.4 (#33), which needs it | `settings_store.py`, `FEATURES`, `docs/API.md` |
 | **R2.8** audio player | Kashish | `feat/link-llm-accounts` | `frontend/src/components/Player.jsx`, used by `TranscriptPanel.jsx` |
 | **R1.1** theme presets | Vinayak | `v2/vinayak/R1.1-R1.6-look-shell` | the four mockup presets plus six more and Custom; `--pm-grad-from`/`--pm-grad-to` (mockup stops on indigo, teal, amber); every light preset's muted text and links pass WCAG AA |
@@ -100,14 +99,15 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.19** desktop settings | Kashish | `v2/kashish/R2.19-desktop-settings` | the gear on the launcher, and "Desktop settings…" in the tray (added so the panel can be reached while PrivMeet runs): keep running, start on login (`tauri-plugin-autostart`), GPU, pinned version, folders, and delete all data behind a typed DELETE. |
 | **R2.20** diagnostics and help | Kashish | `v2/kashish/R2.20-diagnostics` | Help on the launcher: Copy diagnostics, Save logs to file, Check for updates, Report a problem. `diagnostics.rs` keeps only server log lines of a known shape, so nothing from a meeting is copied. A new server log line has to be added to its `KNOWN` list. Not run against a real Docker here. |
 
+| **R1.22** Rust pipeline speed **(cut)** | Vinayak | `v2/vinayak/R1.22-rust-speed` (merged), cut on `chore/vinayak/R1.22-cut-stub-cleanup` | cut on 2026-12-09 so Day 6 can start. Kept: diarization on `cpu_threads`, 8-bit Whisper, Silero VAD, diarization over speech only; ~65 s per test meeting against Python's ~51 s. Untried: sherpa-onnx v2.0.1. Numbers in `docs/BENCHMARKS.md`. |
+
 Everything in R1.x and R2.x that is not in the table above is open.
 
 **When you finish a task, add a row here in the same commit**, and put `— **DONE**` on its
 heading below. A task that is dropped instead gets `(cut)` on its heading and a row here saying
 so. Doing this is what stops the next person rebuilding something that already exists.
 
-**Day 6:** not started. It starts only after every R task is merged, listed above, or marked
-`(cut)` here. On 2026-12-08 the only one left is R1.22.
+**Day 6:** unblocked on 2026-12-09: every R task is merged or, for R1.22, marked `(cut)` above.
 
 **Added beyond the task list** (Vinayak, approved during review; all merged):
 - **Themes:** eleven of them, picked in Settings → Appearance. The four from the mockup
@@ -874,7 +874,7 @@ Built; the text below is the specification it was built to.
 - **Done when:** a backup restored into an empty database gives the same meetings, transcripts and notes, and a zip with a `../` path is rejected.
 
 
-#### R1.22 · Rust pipeline speed: match or beat Python (in progress)
+#### R1.22 · Rust pipeline speed: match or beat Python (cut)
 - **Progress (2026-11-18, `v2/vinayak/R1.14-R1.22-backend-features`):** diarization on
   `cpu_threads` (46 -> 30 s), 8-bit Whisper files and Silero VAD (transcription 36 -> 25–30 s,
   WER +0.3, silence skipped); a whole meeting ~65 s against Python's ~51 s. Diarization is the

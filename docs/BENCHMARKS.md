@@ -38,9 +38,11 @@ labels, but moving it by about half a second (silence inserted at a pause, then 
 gives 3 speakers instead of 4 at threshold 0.8. The plain test meeting is 100 % speech, so it
 is diarized whole and keeps its 4.
 
-**Not reached yet:** R1.22's target is no more time than Python. Diarization (24–28 s) is the
-gap. Next to try: sherpa-onnx v2.0.1 (a newer ONNX Runtime) against the bundled v1.12.9 with
-the CLI on the same file; moving to it means a newer `sherpa-rs-sys`.
+**Final (R1.22 cut, 2026-12-09):** the target, no more time than Python, was not reached: a
+whole meeting stays at ~65 s against Python's ~51 s, with diarization (24–28 s) the gap. The
+team cut the task here so Day 6 testing can start; the gains above are kept. The untried step,
+for a later task: sherpa-onnx v2.0.1 (a newer ONNX Runtime) against the bundled v1.12.9 with
+the CLI on the same file, which means a newer `sherpa-rs-sys`.
 
 ## Rust server vs the Django stack (2026-11-18)
 
@@ -85,7 +87,7 @@ process, as the Celery worker runs one task per child.
   child process exits; `malloc_trim` after each job returns the freed heap.
 - **Speed:** the Rust pipeline takes about twice as long. Of its ~105 s, transcription is ~40 s,
   diarization ~47 s and the summary ~15 s. Python had voice activity detection and multithreaded
-  diarization; Rust has neither yet. Task **R1.22** in `docs/TASKS.md` is to close this gap.
+  diarization; Rust had neither then. R1.22 (above) added both and brought it to ~65 s.
 
 ### Quality on the same meeting
 
