@@ -110,101 +110,105 @@ export default function ParticipantsCard({ meeting, onSave, features }) {
     <Card>
       <CardHeader title="Participants" icon={Users} />
       {people.length ? (
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-3 px-5 pt-3 pb-5">
-          {people.map((person) => {
-            const guess = suggestionFor(person);
-            return (
-              <li key={person.key} className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <Avatar name={person.name} colorKey={person.key} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    {editing === person.key ? (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          saveName(person);
-                        }}
-                      >
-                        <label htmlFor={`${id}-${person.key}`} className="sr-only">
-                          Name for {person.name}
-                        </label>
-                        <input
-                          id={`${id}-${person.key}`}
-                          autoFocus
-                          value={draft}
-                          maxLength={60}
-                          disabled={saving}
-                          onChange={(e) => setDraft(e.target.value)}
-                          onBlur={() => saveName(person)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Escape") {
-                              e.preventDefault();
-                              setEditing(null);
-                            }
+        // Two columns only when a name still fits beside its avatar (and the merge button):
+        // the right column is 20rem, and the pixel font is wide. Names wrap, never cut.
+        <div className="@container px-5 pt-3 pb-5">
+          <ul className={cx("grid grid-cols-1 gap-x-3 gap-y-3", canMerge ? "@[24rem]:grid-cols-2" : "@[16rem]:grid-cols-2")}>
+            {people.map((person) => {
+              const guess = suggestionFor(person);
+              return (
+                <li key={person.key} className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <Avatar name={person.name} colorKey={person.key} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      {editing === person.key ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            saveName(person);
                           }}
+                        >
+                          <label htmlFor={`${id}-${person.key}`} className="sr-only">
+                            Name for {person.name}
+                          </label>
+                          <input
+                            id={`${id}-${person.key}`}
+                            autoFocus
+                            value={draft}
+                            maxLength={60}
+                            disabled={saving}
+                            onChange={(e) => setDraft(e.target.value)}
+                            onBlur={() => saveName(person)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Escape") {
+                                e.preventDefault();
+                                setEditing(null);
+                              }
+                            }}
+                            className={cx(
+                              "w-full min-w-0 rounded border border-zinc-300 bg-white px-1 py-0.5 text-sm text-zinc-900",
+                              "dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100",
+                              focusRing,
+                            )}
+                          />
+                        </form>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => startRename(person)}
+                          disabled={!canRename}
+                          title={canRename ? `Rename ${person.name}` : undefined}
                           className={cx(
-                            "w-full min-w-0 rounded border border-zinc-300 bg-white px-1 py-0.5 text-sm text-zinc-900",
-                            "dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100",
+                            "block max-w-full rounded text-left text-sm break-words text-zinc-700 dark:text-zinc-300",
+                            canRename && "hover:text-primary-700 dark:hover:text-primary-300",
                             focusRing,
                           )}
-                        />
-                      </form>
-                    ) : (
+                        >
+                          {person.name}
+                        </button>
+                      )}
+                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        {person.share}% · {talkTime(person.seconds)}
+                      </p>
+                    </div>
+                    {canMerge && (
+                      <Menu
+                        label={`Merge ${person.name} into another speaker`}
+                        icon={Merge}
+                        items={people
+                          .filter((other) => other.key !== person.key)
+                          .map((other) => ({
+                            label: `Merge into ${other.name}`,
+                            onSelect: () => setMerging({ from: person.key, to: other.key }),
+                          }))}
+                      />
+                    )}
+                  </div>
+
+                  {guess && (
+                    <p className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                      Rename to {guess}?
                       <button
                         type="button"
-                        onClick={() => startRename(person)}
-                        disabled={!canRename}
-                        title={canRename ? `Rename ${person.name}` : undefined}
-                        className={cx(
-                          "block max-w-full truncate rounded text-left text-sm text-zinc-700 dark:text-zinc-300",
-                          canRename && "hover:text-primary-700 dark:hover:text-primary-300",
-                          focusRing,
-                        )}
+                        onClick={() => saveName(person, guess)}
+                        className={cx("inline-flex items-center gap-0.5 rounded text-primary-700 dark:text-primary-300", focusRing)}
                       >
-                        {person.name}
+                        <Check className="size-3" aria-hidden="true" /> Yes
                       </button>
-                    )}
-                    <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-                      {person.share}% · {talkTime(person.seconds)}
+                      <button
+                        type="button"
+                        onClick={() => setDismissed((d) => new Set(d).add(person.key))}
+                        className={cx("inline-flex items-center gap-0.5 rounded text-zinc-500 dark:text-zinc-400", focusRing)}
+                      >
+                        <X className="size-3" aria-hidden="true" /> No
+                      </button>
                     </p>
-                  </div>
-                  {canMerge && (
-                    <Menu
-                      label={`Merge ${person.name} into another speaker`}
-                      icon={Merge}
-                      items={people
-                        .filter((other) => other.key !== person.key)
-                        .map((other) => ({
-                          label: `Merge into ${other.name}`,
-                          onSelect: () => setMerging({ from: person.key, to: other.key }),
-                        }))}
-                    />
                   )}
-                </div>
-
-                {guess && (
-                  <p className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Rename to {guess}?
-                    <button
-                      type="button"
-                      onClick={() => saveName(person, guess)}
-                      className={cx("inline-flex items-center gap-0.5 rounded text-primary-700 dark:text-primary-300", focusRing)}
-                    >
-                      <Check className="size-3" aria-hidden="true" /> Yes
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDismissed((d) => new Set(d).add(person.key))}
-                      className={cx("inline-flex items-center gap-0.5 rounded text-zinc-500 dark:text-zinc-400", focusRing)}
-                    >
-                      <X className="size-3" aria-hidden="true" /> No
-                    </button>
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ) : (
         <p className="px-5 pt-3 pb-5 text-sm text-zinc-500 dark:text-zinc-400">
           {meeting?.status && meeting.status !== "done" && meeting.status !== "failed"
