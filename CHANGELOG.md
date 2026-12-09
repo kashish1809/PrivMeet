@@ -5,6 +5,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) becomes that release's notes on GitHub.
 
 ## [Unreleased]
+
+## [0.1.0-rc3] - 2026-12-09
+Third release candidate for PrivMeet 0.1.0, a test build.
+
 ### Added
 - **Update check in the desktop app.** At launch it asks GitHub whether a newer PrivMeet is out and says so in the launcher and the tray, with a link to what's new. It never downloads or installs anything, and **Check for updates automatically** in the desktop settings turns it off. Test builds also hear about newer test builds.
 
