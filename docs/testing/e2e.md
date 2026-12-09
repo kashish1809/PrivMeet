@@ -66,7 +66,7 @@ at a closed port gives the same failure path.
 
 | Owner | Issue |
 |---|---|
-| Vinayak (LLM quality, `llm.rs` / diarization) | **Wrong owner.** Rohan says "I will fix the login crash by Friday", but every run lists "Asha: fix the login crash (Friday)", and Q&A answers "Asha fixes the login crash". Asha asks, Rohan agrees; `qwen2.5:1.5b` gives the task to the asker. Check with `qwen2.5:3b` (mid tier) and the prompt's owner rule. |
+| Vinayak (LLM quality, `llm.rs` / diarization) | **Wrong owner** (**fixed** on `fix/vinayak/llm-owner`). Rohan says "I will fix the login crash by Friday", but every run listed "Asha: fix the login crash (Friday)": Asha asks, Rohan agrees, and the prompt's own example used the name Asha. Now the examples use no real name, the prompt says the owner is the one who agrees, `ground()` gives a task to the speaker whose "I will" clause matches it, and greetings ("Good morning Rohan", "Morning Asha") name the speakers. Re-summarizing the four meetings three times each: Rohan in all 21 runs. Still seen: an extra item about the ads budget given to Asha with no pledge, and on the MP3 a model suggestion "Priya" for the split third speaker. |
 | Vinayak (`diarize.rs`) | **Three speakers on the MP3** in both runs, two on the other formats. The 64 kb/s MP3 shifts one turn's embedding past the clustering threshold. Seen before on silent-padded audio (BENCHMARKS.md, R1.22); worth a look at the threshold. |
 | Vinayak (`llm.rs`) | **Duplicate items on one run**: the MP4 run in the first pass listed "write the release notes" and "Draft the release notes" with an empty owner beside the right one. Not repeated in the clean run. |
 

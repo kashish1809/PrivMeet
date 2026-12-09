@@ -29,8 +29,9 @@ For every topic discussed write these lines, in English:\n\
 TOPIC: <topic> - <one sentence: the problem or point, with numbers as said>\n\
 DECISION: <what was agreed, one sentence>   (only if something was agreed)\n\
 TASK: <owner> | <task> | <due>   (one line per task someone agreed to do)\n\
-Owner is the name of the person doing the task, only if that name is in the text; \
-otherwise leave it empty. Due is the deadline only if one was said, else empty.\n\
+Owner is the person who will do the work: the speaker who says \"I will\", or the one who \
+is asked and agrees, never the one who asks. Write the name or label before that line \
+(\"Rohan\" or \"Speaker 2\"); leave it empty when nobody took the task. Due is the deadline only if one was said, else empty.\n\
 A TASK line is only for work a speaker says will be done after this meeting. Never \
 turn a fact, a plan already finished or a thing being described into a task. Many \
 parts have no decision and no task: then write only TOPIC lines.\n\
@@ -38,7 +39,7 @@ If a speaker corrects an earlier number or claim, write the corrected one.\n\
 Example:\n\
 TOPIC: museum trip - transport is still open\n\
 DECISION: take the 9 am bus\n\
-TASK: Asha | book the bus | June 3\n\
+TASK: Tomasz | book the bus | June 3\n\
 TASK:  | collect consent forms | \n\
 Never copy the example. Do not add anything that is not in the transcript.";
 
@@ -57,7 +58,9 @@ line calls something the first or the best and a later line says it is the third
 write the third.\n\
 - decisions: things the group agreed or concluded, one short sentence each. [] if none.\n\
 - action_items: concrete tasks someone will do after the meeting. task starts with a verb. \
-owner is the person's name as spoken, or \"\" if nobody took it. due is the deadline as \
+owner is the person who will do the work: the speaker who says \"I will\", or the one who is \
+asked and agrees, never the one who asks; write the name or label before their line (\"Rohan\" \
+or \"Speaker 2\"), or \"\" if nobody took it. due is the deadline as \
 spoken (\"Friday\", \"next week\", \"Oct 30\"), or \"\" if none was said.\n\
 - action_items is [] whenever nobody agreed to do anything, and [] is a correct \
 answer. Many recordings are a talk, a lecture or a news report and hold no tasks at \
@@ -72,9 +75,9 @@ label out when unsure; {} is a correct answer.\n\
 Example, for a different meeting about a school trip:\n\
 {\"summary\": \"The teachers planned the museum trip. Transport was the open issue. They chose \
 the 9 am bus.\", \"decisions\": [\"Take the 9 am bus\"], \
-\"action_items\": [{\"owner\": \"Asha\", \"task\": \"Book the bus\", \"due\": \"June 3\"}, \
+\"action_items\": [{\"owner\": \"Tomasz\", \"task\": \"Book the bus\", \"due\": \"June 3\"}, \
 {\"owner\": \"\", \"task\": \"Collect consent forms\", \"due\": \"\"}], \
-\"title\": \"Museum trip planning\", \"speakers\": {\"Speaker 2\": \"Asha\"}}\n\
+\"title\": \"Museum trip planning\", \"speakers\": {\"Speaker 2\": \"Tomasz\"}}\n\
 Never copy names, tasks or dates from this example.";
 
 pub const QA_SYSTEM: &str = "You answer questions about one meeting using only the transcript excerpts given. \
@@ -84,7 +87,7 @@ repeat transcript lines.\n\
 - End each sentence with the timestamp of the line it comes from, in square brackets, \
 copied exactly, for example [12:34]. Never make up a timestamp.\n\
 - If the excerpts do not contain the answer, reply: The meeting does not say.\n\
-Example: Question: Who books the bus? Answer: Asha books the bus by June 3 [04:12].";
+Example: Question: Who books the bus? Answer: Tomasz books the bus by June 3 [04:12].";
 
 pub const VERIFY_SYSTEM: &str = "You check one summary against the transcript it was written from. Reply with the \
 corrected summary and nothing else: no heading, no comment, no quotes.\n\
@@ -518,7 +521,14 @@ pub fn ground(mut notes: Notes, transcript: &str, language: &str) -> Notes {
     let text = words_list(transcript).join(" ");
     notes.decisions.retain(|d| on_topic(d, &source));
     notes.action_items.retain(|i| on_topic(&i.task, &source));
+    let pledges = pledges(transcript);
     for item in &mut notes.action_items {
+        if let Some(who) = pledged_by(&item.task, &pledges) {
+            if who != item.owner {
+                eprintln!("owner of \"{}\": {who} said they would do it, not {:?}", item.task, item.owner);
+                item.owner = who;
+            }
+        }
         if !item.owner.is_empty() && !said(&item.owner, &source, &text) {
             item.owner.clear();
         }
@@ -527,6 +537,42 @@ pub fn ground(mut notes: Notes, transcript: &str, language: &str) -> Notes {
         }
     }
     notes
+}
+
+/// Every clause in which a labelled speaker takes on work ("Rohan: Yes, I will fix the login
+/// crash by Friday."), as (speaker label, content words of the clause). A small model often
+/// gives a task to whoever asked for it; the one who said "I will" is the owner.
+fn pledges(transcript: &str) -> Vec<(String, HashSet<String>)> {
+    static FIRST: OnceLock<Regex> = OnceLock::new();
+    static LINE: OnceLock<Regex> = OnceLock::new();
+    let first = re(&FIRST, r"(?i)\b(?:i will|i'll|i can|i am going to|i'm going to|let me|i'm on it)\b");
+    let line = re(&LINE, r"^(?:\[[0-9:]+\]\s*)?([^:\[\]]{1,40}):\s+(.+)$");
+    let mut out = Vec::new();
+    for l in transcript.lines() {
+        let Some(c) = line.captures(l.trim()) else { continue };
+        let who = c[1].trim().to_string();
+        // a clause ends at a sentence end, a semicolon or ", and"
+        for clause in c[2].split(['.', '?', '!', ';']).flat_map(|x| x.split(", and ")) {
+            if first.is_match(clause) {
+                out.push((who.clone(), meaning(clause).into_iter().filter(|w| w.chars().count() > 2).collect()));
+            }
+        }
+    }
+    out
+}
+
+/// The speaker whose pledge fits the task best: at least two of its content words and more
+/// than half of them. None when no pledge fits, and the model's owner stands.
+fn pledged_by(task: &str, pledges: &[(String, HashSet<String>)]) -> Option<String> {
+    let content: HashSet<String> = meaning(task).into_iter().filter(|w| w.chars().count() > 2).collect();
+    let mut best: Option<(usize, &String)> = None;
+    for (who, words) in pledges {
+        let hit = content.intersection(words).count();
+        if hit >= 2 && hit * 2 > content.len() && best.is_none_or(|(b, _)| hit > b) {
+            best = Some((hit, who));
+        }
+    }
+    best.map(|(_, w)| w.clone())
 }
 
 // ---------------------------------------------------------------- summary check
@@ -717,12 +763,30 @@ mod tests {
     }
 
     #[test]
+    fn owner_is_who_said_i_will() {
+        // the e2e meeting (docs/testing/e2e.md), where the model gave Rohan's task to Asha
+        let t = "Asha: Then fixing the login crash comes first. Can you take that and finish it by Friday?\n\
+                 Speaker 2: Yes, I will fix the login crash by Friday. I also need the final icons from design.\n\
+                 Asha: I will ask Priya for the icons today.\n\
+                 Asha: Rohan, please draft the release notes by Wednesday, and I will review them.";
+        let item = |owner: &str, task: &str| Item { owner: owner.into(), task: task.into(), due: "".into() };
+        let n = Notes { action_items: vec![item("Asha", "Fix the login crash"), item("Rohan", "Ask Priya for the icons"), item("Rohan", "Draft the release notes")], ..Default::default() };
+        let owners: Vec<String> = ground(n, t, "English").action_items.into_iter().map(|i| i.owner).collect();
+        // the asker never owns the task; "Rohan, please draft" pledges nothing, so Rohan stays
+        assert_eq!(owners, vec!["Speaker 2", "Asha", "Rohan"]);
+    }
+
+    #[test]
     fn grounds_and_cites() {
         let t = "Asha: I will book the bus by Friday.";
         let n = Notes { summary: "s".into(), decisions: vec!["Take the 9 am bus to the museum".into()], action_items: vec![Item { owner: "Team X".into(), task: "Book the bus".into(), due: "Friday".into() }], ..Default::default() };
         let g = ground(n.clone(), t, "English");
         assert!(g.decisions.is_empty());
-        assert_eq!((g.action_items[0].owner.as_str(), g.action_items[0].due.as_str()), ("", "Friday"));
+        // "Asha: I will book the bus" makes Asha the owner, whatever the model wrote
+        assert_eq!((g.action_items[0].owner.as_str(), g.action_items[0].due.as_str()), ("Asha", "Friday"));
+        // with no pledge that fits, an owner nobody said is still dropped
+        let asked = Notes { action_items: vec![Item { owner: "Team X".into(), task: "Book the bus".into(), due: "".into() }], ..Default::default() };
+        assert_eq!(ground(asked, "Asha: Can you book the bus?", "English").action_items[0].owner, "");
         assert_eq!(ground(n.clone(), "We talked about the weather.", "en").action_items.len(), 0);
         assert_eq!(ground(n, "Sab theek hai.", "Hindi").decisions.len(), 1);
         let ex = "[00:10] Asha: I will book the bus by Friday.\n[00:20] Ravi: Good.";
