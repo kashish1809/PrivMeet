@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="indigo" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrivMeet: self-hosted AI meeting notes</title>
+  <meta name="description" content="PrivMeet turns your meeting recordings into a transcript, speaker labels, a summary, key points and action items, with search and Q&A. Everything runs on your own computer.">
+  <meta name="theme-color" content="#080C1A">
+  <meta property="og:title" content="PrivMeet: self-hosted AI meeting notes">
+  <meta property="og:description" content="Your meetings. Your data. Your control. Transcripts, summaries and action items that never leave your machine.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/screenshots/home-indigo.png">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/monocraft.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/site.css">
+  <script>
+    // Theme and font before first paint, so the page never flashes the wrong colours.
+    (function () {
+      var d = document.documentElement;
+      d.classList.remove("no-js");
+      try {
+        var t = localStorage.getItem("pm-site-theme");
+        if (["indigo", "teal", "amber", "slate"].indexOf(t) >= 0) d.dataset.theme = t;
+        if (localStorage.getItem("pm-site-font") === "normal") d.dataset.font = "normal";
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Icons: simple line icons in the style of lucide (the app's icon set). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/><path d="M19 3v4M21 5h-4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-layout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-2a2 2 0 0 0-1.5 3.3A2 2 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16.5" cy="10.5" r="1"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></symbol>
+    <symbol id="i-linux" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6M12 19h8"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.1-1.47-1.1-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="PrivMeet, back to top">
+      <span data-logo="tile"><img src="assets/logo.svg" alt="" width="34" height="34"></span>
+      PrivMeet
+    </a>
+    <nav class="nav" id="nav" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#screens">Screens</a>
+      <a href="#how">How it works</a>
+      <a href="#hardware">Hardware</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/kashish1809/PrivMeet">GitHub</a>
+    </nav>
+    <a class="btn btn-primary btn-sm get" href="#download"><svg aria-hidden="true"><use href="#i-download"/></svg>Download</a>
+    <button class="btn btn-sm menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open menu">
+      <svg aria-hidden="true"><use href="#i-menu"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- Hero: the pixel landscape is drawn on the canvas by js/scene.js -->
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <div class="hero-copy">
+        <span class="hero-logo-wrap pm-bob" data-logo="hero"><img class="hero-logo" src="assets/logo.svg" alt="" width="96" height="96"></span>
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Self-hosted AI meeting notes</p>
+        <h1 id="hero-title">Your meetings. <span class="grad">Your data.</span> Your control.</h1>
+        <p class="lede">Upload or record a meeting and get back a transcript with speaker labels, a summary, key points, action items, search across every meeting, and answers with <code>[mm:ss]</code> citations. <span class="typed" id="typed">Everything runs on your own machine.</span></p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#download"><svg aria-hidden="true"><use href="#i-download"/></svg>Download for free</a>
+          <a class="btn" href="#docker"><svg aria-hidden="true"><use href="#i-box"/></svg>Docker quick start</a>
+        </div>
+        <p class="release-note">v0.1.0-rc4 · final release candidate · Windows and Linux · MIT licensed · <a href="https://github.com/kashish1809/PrivMeet/releases">all releases</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="block" id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <span class="kicker reveal">Features</span>
+      <h2 id="features-title" class="reveal">From a recording to notes you can act on</h2>
+      <p class="intro reveal">Drop in a file or record straight from the browser. PrivMeet transcribes it, works out who spoke, writes the notes and keeps every meeting searchable.</p>
+      <div class="grid f3">
+        <article class="card feature reveal">
+          <div class="tile"><svg aria-hidden="true"><use href="#i-mic"/></svg></div>
+          <h3>Record or upload</h3>
+          <p>Record the microphone together with a shared Meet, Zoom or Teams tab, or upload several files at once: mp3, wav, m4a, mp4, webm, ogg, opus, flac, mkv and mov.</p>
+        </article>
+        <article class="card feature reveal" style="--d:.06s">
+          <div class="tile"><svg aria-hidden="true"><use href="#i-text"/></svg></div>
+          <h3>Transcript with timestamps</h3>
+          <p>Whisper turns speech into text on your machine. Click a line to jump the player there, filter by speaker, and fix a line or a name in place.</p>
+        </article>
+        <article class="card feature reveal" style="--d:.12s">
+          <div class="tile"><svg aria-hidden="true"><use href="#i-users"/></svg></div>
+          <h3>Speaker labels</h3>
+          <p>Speaker diarization tells the voices apart. Rename a speaker once, accept suggested names, or merge two speakers who are really one person.</p>
+        </article>
+        <article class="card feature reveal">
+          <div class="tile"><svg aria-hidden="true"><use href="#i-spark"/></svg></div>
+          <h3>Summary and key points</h3>
+          <p>A local model writes the summary, the decisions and the action items with owners and due dates. Pick a note template (stand-up, client call, interview…) or write your own.</p>
+        </article>
+        <article class="card feature reveal" style="--d:.06s">
+          <div class="tile"><svg aria-hidden="true"><use href="#i-check"/></svg></div>
+          <h3>Action items</h3>
+          <p>Tick them off, edit them, add your own, and export them as CSV for a spreadsheet or as calendar to-dos with their due dates.</p>
+        </article>
+        <article class="card feature reveal" style="--d:.12s">
+          <div class="tile"><svg aria-hidden="true"><use href="#i-search"/></svg></div>
+          <h3>Search every meeting</h3>
+          <p>Full-text search over titles, notes, summaries and every transcript line, with the matching lines and their timestamps.</p>
+        </article>
+        <article class="card feature reveal">
+          <div class="tile"><svg aria-hidden="true"><use href="#i-chat"/></svg></div>
+          <h3>Ask the meeting</h3>
+          <p>Ask a question and get an answer that cites <code>[mm:ss]</code>. Click the time to hear that moment. If the meeting does not say, it tells you so.</p>
+        </article>
+        <article class="card feature reveal" style="--d:.06s">
+          <div class="tile"><svg aria-hidden="true"><use href="#i-download"/></svg></div>
+          <h3>Export anything</h3>
+          <p>Markdown, text, JSON, SRT, VTT, Word, OpenDocument, a self-contained HTML share page, CSV, calendar, MP3 and Opus audio, and print to PDF.</p>
+        </article>
+        <article class="card feature reveal" style="--d:.12s">
+          <div class="tile"><svg aria-hidden="true"><use href="#i-palette"/></svg></div>
+          <h3>Eleven themes</h3>
+          <p>Indigo, Teal, Amber, Slate and seven more, each with its own pixel landscape, plus a custom theme from one accent colour. Pixel font or a normal one.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacy -->
+  <section class="block alt" id="privacy" aria-labelledby="privacy-title">
+    <div class="wrap">
+      <span class="kicker reveal">Privacy</span>
+      <h2 id="privacy-title" class="reveal">Nothing leaves your computer unless you say so</h2>
+      <p class="intro reveal">The recording, the transcript, the summary and the search index are made and kept on your machine. The speech model and the summary model run locally, and there is no telemetry, no account and no analytics.</p>
+      <div class="privacy">
+        <div class="card reveal">
+          <h3 style="font-size:17px;margin-bottom:16px">By default, all of it stays local</h3>
+          <ul class="stay">
+            <li>Your audio and video recordings</li>
+            <li>The transcript and speaker labels</li>
+            <li>Summaries, key points, action items and answers, written by a local Ollama model</li>
+            <li>The search index, your notes, tags and templates</li>
+            <li>Your settings and API keys (never written into a backup)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:13px;margin-top:16px;margin-bottom:0">The only traffic is what you ask for: pulling the Docker images and models. The desktop app also asks GitHub at launch whether a newer release is out; it only tells you, and you can turn it off.</p>
+          <div class="status-card" id="status-card" aria-live="polite">
+            <span class="dot" id="status-dot" aria-hidden="true"></span>
+            <div><strong id="status-title">Self-hosted</strong><span id="status-line">Your data. Your server.</span></div>
+          </div>
+          <button class="btn btn-sm toggle-cloud" type="button" id="cloud-toggle" aria-pressed="false">Try: turn on a cloud provider</button>
+        </div>
+        <div class="reveal" style="--d:.08s">
+          <div class="table-wrap" style="margin-bottom:16px">
+            <table style="min-width:0">
+              <caption class="sr-only">What leaves the machine for each opt-in setting</caption>
+              <thead><tr><th scope="col">Opt-in setting</th><th scope="col">What leaves the machine</th></tr></thead>
+              <tbody>
+                <tr><td>A cloud provider in <b style="font-weight:400">Settings → AI Model</b></td><td>The <b style="font-weight:400">transcript text</b>, never the audio, to write the summary, key points, action items and answers. The provider bills your own API key.</td></tr>
+                <tr><td>Transcribe with this provider instead of on this machine</td><td>The <b style="font-weight:400">audio</b>, to that provider's speech API.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <ul class="leave">
+              <li>Both settings are off until you turn them on, and the app warns you before switching.</li>
+              <li>Supported providers: OpenAI, OpenRouter, Anthropic, Groq, Gemini or any OpenAI-compatible server.</li>
+              <li>The sidebar card turns amber and names the provider whenever one is on, so the app never quietly stops being self-hosted.</li>
+              <li>There is no login: the server answers on <code>127.0.0.1</code> only. Keep it that way.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screenshots -->
+  <section class="block" id="screens" aria-labelledby="screens-title">
+    <div class="wrap">
+      <span class="kicker reveal">Screenshots</span>
+      <h2 id="screens-title" class="reveal">See it in every theme</h2>
+      <p class="intro reveal">Pick a theme: the screenshots and this page change with it, the way the app re-colours everything from one setting.</p>
+      <div class="themes reveal" role="group" aria-label="Theme">
+        <button class="swatch" type="button" data-theme-pick="indigo" aria-pressed="true"><i style="background:linear-gradient(135deg,#5b3cdd,#151d36)"></i>Indigo</button>
+        <button class="swatch" type="button" data-theme-pick="teal" aria-pressed="false"><i style="background:linear-gradient(135deg,#14b8a6,#0e1d25)"></i>Teal</button>
+        <button class="swatch" type="button" data-theme-pick="amber" aria-pressed="false"><i style="background:linear-gradient(135deg,#f59e0b,#1e1a1d)"></i>Amber</button>
+        <button class="swatch" type="button" data-theme-pick="slate" aria-pressed="false"><i style="background:linear-gradient(135deg,#c6c6fc,#eaecfc)"></i>Slate (light)</button>
+      </div>
+      <div class="shots-main reveal">
+        <button class="shot" type="button" data-shot="home"><img src="assets/screenshots/home-indigo.png" alt="Home in the Indigo theme: a welcome card with a New Meeting button, quick actions and recent meetings" width="1280" height="800" loading="lazy"><span>Home</span></button>
+        <button class="shot" type="button" data-shot="meeting-summary"><img src="assets/screenshots/meeting-summary-indigo.png" alt="A meeting page in the Indigo theme: the AI summary and key points, with action items and participants on the right" width="1280" height="800" loading="lazy"><span>A meeting: summary, action items, participants</span></button>
+      </div>
+      <div class="strip">
+        <button class="shot reveal" type="button"><img src="assets/screenshots/meeting-transcript-indigo.png" alt="The Transcript tab with the audio player, speaker filter chips and timestamped lines" width="1280" height="800" loading="lazy"><span>Transcript and player</span></button>
+        <button class="shot reveal" type="button" style="--d:.05s"><img src="assets/screenshots/record-indigo.png" alt="The Record page with the microphone level, share and record controls and a notes column" width="1280" height="800" loading="lazy"><span>Record a meeting</span></button>
+        <button class="shot reveal" type="button" style="--d:.1s"><img src="assets/screenshots/meetings-indigo.png" alt="The Meetings list with search, status and date filters and rows grouped by day" width="1280" height="800" loading="lazy"><span>Meetings and search</span></button>
+        <button class="shot reveal" type="button" style="--d:.15s"><img src="assets/screenshots/meeting-action-items-indigo.png" alt="The Action Items tab: a table of tasks with owner and due date" width="1280" height="800" loading="lazy"><span>Action items</span></button>
+        <button class="shot reveal" type="button"><img src="assets/screenshots/templates-indigo.png" alt="The Templates page: a grid of note templates with the default marked" width="1280" height="800" loading="lazy"><span>Note templates</span></button>
+        <button class="shot reveal" type="button" style="--d:.05s"><img src="assets/screenshots/models-indigo.png" alt="The Models page: hardware tier, Whisper sizes, summary models and speaker detection" width="1280" height="800" loading="lazy"><span>Models</span></button>
+        <button class="shot reveal" type="button" style="--d:.1s"><img src="assets/screenshots/new-meeting-indigo.png" alt="The New Meeting page with the upload area, template picker and language options" width="1280" height="800" loading="lazy"><span>New meeting</span></button>
+        <button class="shot reveal" type="button" style="--d:.15s"><img src="assets/screenshots/settings-appearance-indigo.png" alt="Settings, Appearance tab: a card for each theme with a preview" width="1280" height="800" loading="lazy"><span>Themes in Settings</span></button>
+      </div>
+    </div>
+    <dialog class="lightbox" id="lightbox" aria-label="Screenshot">
+      <img src="" alt="">
+      <p></p>
+      <form method="dialog"><button class="btn btn-sm close" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></form>
+    </dialog>
+  </section>
+
+  <!-- How it works -->
+  <section class="block alt" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <span class="kicker reveal">How it works</span>
+      <h2 id="how-title" class="reveal">One small server, one step at a time</h2>
+      <p class="intro reveal">The backend is a single Rust program that serves the API and the app and runs the pipeline. Stages run strictly one after another, so only one heavy model is in memory at a time.</p>
+      <ol class="pipe reveal" id="pipe" style="list-style:none;padding:0;margin:0">
+        <li class="card stage"><h3>Upload</h3><p>Extension, size and an <code>ffprobe</code> check, then the meeting is queued.</p><div class="bar"><i></i></div></li>
+        <li class="card stage"><h3>Converting</h3><p><code>ffmpeg</code> makes a 16 kHz mono WAV, deleted at the end.</p><div class="bar"><i></i></div></li>
+        <li class="card stage"><h3>Transcribing</h3><p>whisper.cpp with your tier's model, voice activity detection skips silence.</p><div class="bar"><i></i></div></li>
+        <li class="card stage"><h3>Finding speakers</h3><p>sherpa-onnx diarization: tens of megabytes, not gigabytes.</p><div class="bar"><i></i></div></li>
+        <li class="card stage"><h3>Summarizing</h3><p>The LLM writes the notes in chunks sized to its context, then combines them.</p><div class="bar"><i></i></div></li>
+      </ol>
+      <p class="pipe-status" aria-hidden="true"><span class="pill" id="pipe-pill">Queued</span><span id="pipe-text">Project Sync · 42 min · 4 participants</span></p>
+      <div class="notes">
+        <div class="card reveal"><h3>Memory comes back</h3><p>After every job the server returns freed memory to the system. Idle, the whole server uses about 20 MB.</p></div>
+        <div class="card reveal" style="--d:.06s"><h3>Long meetings, small models</h3><p>A map-reduce summary keeps a one-hour meeting inside a 4k-context model, and owners or dates never said aloud are blanked, not invented.</p></div>
+        <div class="card reveal" style="--d:.12s"><h3>Plain and light</h3><p>SQLite with full-text search in one data folder, progress by polling, no message broker, no database server, no websockets.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Hardware -->
+  <section class="block" id="hardware" aria-labelledby="hw-title">
+    <div class="wrap">
+      <span class="kicker reveal">Hardware</span>
+      <h2 id="hw-title" class="reveal">Made for an ordinary laptop</h2>
+      <p class="intro reveal">PrivMeet picks a tier from your RAM and GPU when it starts. It runs on about 6 GB of RAM with no GPU, and uses an NVIDIA GPU when there is one.</p>
+      <div class="req">
+        <div class="card reveal"><b>6 GB</b><span>RAM minimum, 8 GB+ for the mid tier</span></div>
+        <div class="card reveal" style="--d:.05s"><b>4 threads</b><span>CPU minimum, 8+ is better</span></div>
+        <div class="card reveal" style="--d:.1s"><b>~6 GB</b><span>free disk for images and models</span></div>
+        <div class="card reveal" style="--d:.15s"><b>No GPU</b><span>needed; NVIDIA with 4 GB+ VRAM is used</span></div>
+      </div>
+      <div class="table-wrap reveal">
+        <table>
+          <caption class="sr-only">Hardware tiers</caption>
+          <thead><tr><th scope="col">Tier</th><th scope="col">When</th><th scope="col">Whisper</th><th scope="col">Summary model (Ollama)</th><th scope="col">Speakers</th></tr></thead>
+          <tbody>
+            <tr><td><span class="pill blue">low</span></td><td>&lt; 7.5 GB RAM, no GPU</td><td><code>base</code>, CPU</td><td><code>qwen2.5:1.5b</code>, 4k context</td><td>off (can be turned on)</td></tr>
+            <tr><td><span class="pill blue">mid</span></td><td>≥ 7.5 GB RAM, no GPU</td><td><code>small</code>, CPU</td><td><code>qwen2.5:3b</code>, 8k context</td><td>on</td></tr>
+            <tr><td><span class="pill">high</span></td><td>NVIDIA GPU</td><td><code>large-v3-turbo</code>, CUDA</td><td><code>qwen2.5:7b</code> (<code>3b</code> under 6 GB VRAM)</td><td>on</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="fine reveal">The first meeting downloads its models, about 2 GB on the low tier; later meetings start at once. Any model can be changed on the Models page, with no restart.</p>
+      <div class="bench">
+        <div class="card reveal"><b data-count="20">20 MB</b><span>the whole Rust server, idle (API, web app and pipeline)</span></div>
+        <div class="card reveal" style="--d:.06s"><b data-count="488">488 MB</b><span>peak while processing a meeting with speaker labels, measured on a 5.7 GB laptop</span></div>
+        <div class="card reveal" style="--d:.12s"><b data-count="5.8" data-dec="1">5.8 %</b><span>word error rate of local Whisper <code>base</code> on the 4-speaker test meeting</span></div>
+      </div>
+      <p class="fine">Numbers from <a href="https://github.com/kashish1809/PrivMeet/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a>.</p>
+    </div>
+  </section>
+
+  <!-- Download -->
+  <section class="block alt" id="download" aria-labelledby="dl-title">
+    <div class="wrap">
+      <span class="kicker reveal">Download</span>
+      <h2 id="dl-title" class="reveal">Get PrivMeet</h2>
+      <p class="intro reveal">The desktop app checks Docker, starts PrivMeet, opens it in its own window and stops it when you quit. It runs the server version it was released with. Release <b style="font-weight:400">v0.1.0-rc4</b> is the final release candidate for 0.1.0.</p>
+      <div class="dl">
+        <div class="card reveal">
+          <h3><span class="tile"><svg aria-hidden="true"><use href="#i-windows"/></svg></span>Windows 10 / 11</h3>
+          <p>Installer or MSI package. Needs Docker Desktop.</p>
+          <div class="files">
+            <a class="btn btn-primary" data-asset="PrivMeet_0.1.0_x64-setup.exe" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_x64-setup.exe"><span>Installer (.exe)</span><small>x64</small></a>
+            <a class="btn" data-asset="PrivMeet_0.1.0_x64_en-US.msi" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_x64_en-US.msi"><span>MSI package</span><small>x64</small></a>
+          </div>
+        </div>
+        <div class="card reveal" style="--d:.06s">
+          <h3><span class="tile"><svg aria-hidden="true"><use href="#i-linux"/></svg></span>Linux</h3>
+          <p>Debian and Ubuntu package, or an AppImage for other distributions.</p>
+          <div class="files">
+            <a class="btn btn-primary" data-asset="PrivMeet_0.1.0_amd64.deb" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_amd64.deb"><span>Debian / Ubuntu (.deb)</span><small>amd64</small></a>
+            <a class="btn" data-asset="PrivMeet_0.1.0_amd64.AppImage" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_amd64.AppImage"><span>AppImage</span><small>amd64</small></a>
+          </div>
+        </div>
+        <div class="card reveal" style="--d:.12s">
+          <h3><span class="tile"><svg aria-hidden="true"><use href="#i-box"/></svg></span>Arch Linux</h3>
+          <p>For Arch, CachyOS, Manjaro and EndeavourOS: <code>sudo pacman -U privmeet-bin-*.pkg.tar.zst</code></p>
+          <div class="files">
+            <a class="btn btn-primary" data-asset="privmeet-bin-0.1.0-2-x86_64.pkg.tar.zst" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/privmeet-bin-0.1.0-2-x86_64.pkg.tar.zst"><span>Arch package</span><small>x86_64</small></a>
+            <a class="btn" href="https://github.com/kashish1809/PrivMeet/releases"><span>All releases</span><small>GitHub</small></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="docker" id="docker">
+        <div class="reveal">
+          <h3>Or run it with Docker</h3>
+          <p>Any Linux, Windows or macOS machine with Docker and Compose v2. Then open <code>http://127.0.0.1:8000</code>.</p>
+          <div class="callout"><b style="font-weight:400">Before 0.1.0 is out</b> only release candidates are published and the <code>latest</code> image does not exist yet. Pin one in <code>.env</code> with <code>PRIVMEET_VERSION=0.1.0-rc4</code>, as below. The desktop app does this for you.</div>
+          <ul>
+            <li>NVIDIA GPU: add <code>-f compose.yml -f compose.gpu.yml</code> after installing the NVIDIA Container Toolkit.</li>
+            <li>The launcher scripts <code>scripts/privmeet.sh</code> and <code>privmeet.ps1</code> do it in one step: <code>up</code>, <code>down</code>, <code>logs</code>, <code>update</code>, <code>status</code>.</li>
+            <li>There is no login. Do not expose port 8000 to your network or the internet.</li>
+          </ul>
+        </div>
+        <div class="term reveal" style="--d:.08s">
+          <div class="term-bar"><i></i><i></i><i></i><span style="margin-left:8px">terminal</span><button class="btn btn-sm" type="button" id="copy-docker">Copy</button></div>
+<pre id="docker-cmd"><span class="p">$ </span>git clone https://github.com/kashish1809/PrivMeet.git
+<span class="p">$ </span>cd PrivMeet
+<span class="p">$ </span>echo "PRIVMEET_VERSION=0.1.0-rc4" &gt; .env
+<span class="p">$ </span>docker compose up -d
+<span class="c"># open http://127.0.0.1:8000</span></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="block" id="faq" aria-labelledby="faq-title">
+    <div class="wrap">
+      <span class="kicker reveal">FAQ</span>
+      <h2 id="faq-title" class="reveal">Questions people ask</h2>
+      <p class="intro reveal">Short answers. The <a href="https://github.com/kashish1809/PrivMeet/blob/main/docs/FAQ.md">full FAQ</a> and the <a href="https://github.com/kashish1809/PrivMeet/blob/main/docs/USER_GUIDE.md">user guide</a> go into detail.</p>
+      <div class="faq">
+        <div>
+          <details class="reveal"><summary>Does my audio leave my computer?</summary><div class="a"><p>No, not by default. Recordings, transcripts, summaries and the search index are made and kept on your machine. Only the opt-in "Transcribe with this provider" setting sends audio anywhere.</p></div></details>
+          <details class="reveal"><summary>Is there telemetry or analytics?</summary><div class="a"><p>No. PrivMeet sends no usage data, crash reports or identifiers. The one request the desktop app makes on its own is an update check against GitHub's releases, which you can turn off.</p></div></details>
+          <details class="reveal"><summary>Why is there no login?</summary><div class="a"><p>It is a single-user app on your own machine, so the server binds to <code>127.0.0.1</code> only. Anyone who could reach port 8000 could read every meeting, so do not expose it without your own authentication in front.</p></div></details>
+          <details class="reveal"><summary>Do I need a GPU?</summary><div class="a"><p>No. Everything runs on the CPU; that is what the low tier is for. An NVIDIA GPU with the Container Toolkit moves you to the high tier: a larger Whisper model on CUDA and a 7B summary model.</p></div></details>
+          <details class="reveal"><summary>Why is my first meeting slow?</summary><div class="a"><p>The first meeting downloads its models, about 2 GB on the low tier. Later meetings start at once. Large models on a small machine, speaker labels and long recordings also add time.</p></div></details>
+          <details class="reveal"><summary>Does it work offline?</summary><div class="a"><p>Yes, once the Docker images and models are on the machine. The first start and the first meeting need a connection to download them.</p></div></details>
+        </div>
+        <div>
+          <details class="reveal"><summary>Which file types work?</summary><div class="a"><p><code>.mp3 .wav .m4a .mp4 .webm .ogg .opus .flac .mkv .mov</code>, up to 2 GB by default. The server checks the file with <code>ffprobe</code>, so a file with no audio track is refused straight away.</p></div></details>
+          <details class="reveal"><summary>Which languages does it understand?</summary><div class="a"><p>Whisper detects the language itself and handles most it was trained on, including English, Hindi, Tamil, Telugu, Bengali, Spanish, French and German. Larger models do better on accents and non-English speech.</p></div></details>
+          <details class="reveal"><summary>Where are my meetings stored?</summary><div class="a"><p>In one data folder: an SQLite database, the uploaded recordings and the downloaded models. In Docker that is the <code>data</code> volume; the Ollama models live in a second volume.</p></div></details>
+          <details class="reveal"><summary>How do I back up or move my meetings?</summary><div class="a"><p>Settings → General → Your data → Download backup. Restore it on the other machine from the same page; meetings it already has are skipped, never overwritten. API keys are never included.</p></div></details>
+          <details class="reveal"><summary>Can several people share one PrivMeet?</summary><div class="a"><p>No. There are no accounts: it is one person's app on one machine. Two people can each run their own copy and move meetings between them with a backup zip.</p></div></details>
+          <details class="reveal"><summary>How do I uninstall cleanly?</summary><div class="a"><p><code>docker compose down -v</code> stops the stack and deletes its volumes, with every meeting and model. Uninstall the desktop app like any other app, or <code>pacman -R privmeet-bin</code> on Arch.</p></div></details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Credits -->
+  <section class="block alt" id="credits" aria-labelledby="credits-title">
+    <div class="wrap">
+      <span class="kicker reveal">Credits</span>
+      <h2 id="credits-title" class="reveal">Built by four people</h2>
+      <p class="intro reveal">PrivMeet is a miniproject, open source under the <a href="https://github.com/kashish1809/PrivMeet/blob/main/LICENSE">MIT License</a>. The bundled Monocraft pixel font is under the SIL Open Font License.</p>
+      <div class="people">
+        <div class="card person reveal"><span class="avatar" style="background:#db2777" aria-hidden="true">KS</span><div><b>Kashish R Shetty</b><span>React pages, Tauri desktop app and launcher</span></div></div>
+        <div class="card person reveal" style="--d:.05s"><span class="avatar" style="background:#4942e3" aria-hidden="true">VK</span><div><b>K Vinayak Kamath</b><span>Backend pipeline and AI, design system and screens</span></div></div>
+        <div class="card person reveal" style="--d:.1s"><span class="avatar" style="background:#0e7490" aria-hidden="true">HK</span><div><b>HM Karthik</b><span>Docker, security, notes UI, CI and packaging</span></div></div>
+        <div class="card person reveal" style="--d:.15s"><span class="avatar" style="background:#7c3aed" aria-hidden="true">HG</span><div><b>Harsha G P</b><span>User guide, FAQ, screenshots and code comments</span></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="#top"><span data-logo="tile"><img src="assets/logo.svg" alt="" width="34" height="34"></span>PrivMeet</a>
+      <p style="margin-top:12px">Your meetings. Your data. Your control.<br>Self-hosted AI meeting notes. MIT License.</p>
+      <div class="prefs">
+        <button class="btn btn-sm" type="button" id="font-toggle" aria-pressed="false">Font: pixel</button>
+      </div>
+    </div>
+    <div>
+      <h3>Project</h3>
+      <ul>
+        <li><a href="https://github.com/kashish1809/PrivMeet">GitHub repository</a></li>
+        <li><a href="https://github.com/kashish1809/PrivMeet/releases">Releases</a></li>
+        <li><a href="https://github.com/kashish1809/PrivMeet/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/kashish1809/PrivMeet/issues">Report a problem</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Docs</h3>
+      <ul>
+        <li><a href="https://github.com/kashish1809/PrivMeet/blob/main/docs/USER_GUIDE.md">User guide</a></li>
+        <li><a href="https://github.com/kashish1809/PrivMeet/blob/main/docs/FAQ.md">FAQ</a></li>
+        <li><a href="https://github.com/kashish1809/PrivMeet/blob/main/docs/ARCHITECTURE.md">Architecture</a></li>
+        <li><a href="https://github.com/kashish1809/PrivMeet/blob/main/docs/API.md">API</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Trust</h3>
+      <ul>
+        <li><a href="https://github.com/kashish1809/PrivMeet/blob/main/SECURITY.md">Security</a></li>
+        <li><a href="https://github.com/kashish1809/PrivMeet/blob/main/docs/BENCHMARKS.md">Benchmarks</a></li>
+        <li><a href="https://github.com/kashish1809/PrivMeet/blob/main/LICENSE">MIT License</a></li>
+        <li><a href="https://github.com/kashish1809/PrivMeet/blob/main/AUTHORS.md">Authors</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script src="js/logo.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>
