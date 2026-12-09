@@ -174,14 +174,26 @@ fn compose_command(dir: &Path, gpu: bool) -> Command {
     cmd
 }
 
+/// The server image to run: the pinned version, else the one this app was released with
+/// ("v0.1.0-rc4" -> "0.1.0-rc4"), so app and server always match and a test build never asks
+/// for a `latest` that only a real release publishes. None for a local build: compose's default.
+fn image_version(pinned: &str, build_tag: &str) -> Option<String> {
+    if !pinned.is_empty() {
+        return Some(pinned.to_string());
+    }
+    let v = build_tag.strip_prefix('v')?;
+    let ok = v.chars().next().is_some_and(|c| c.is_ascii_digit()) && v.chars().all(|c| c.is_ascii_alphanumeric() || ".-".contains(c));
+    ok.then(|| v.to_string())
+}
+
 /// The compose command for the bundled stack, following the launcher's settings: the GPU
-/// override when there is a GPU and it is not turned off, and the pinned version if there is one.
+/// override when there is a GPU and it is not turned off, and the server version (above).
 pub async fn compose(app: &AppHandle, dir: Option<String>) -> Result<Command, String> {
     let settings = load_settings(app);
     let dir = compose_dir(app, dir)?;
     let mut cmd = compose_command(&dir, settings.gpu != "off" && has_nvidia().await);
-    if !settings.version.is_empty() {
-        cmd.env("PRIVMEET_VERSION", &settings.version); // wins over the same name in .env
+    if let Some(version) = image_version(&settings.version, option_env!("PRIVMEET_TAG").unwrap_or("")) {
+        cmd.env("PRIVMEET_VERSION", version); // wins over the same name in .env
     }
     Ok(cmd)
 }
@@ -523,6 +535,16 @@ mod tests {
         assert_eq!(old, Settings { keep_running: true, gpu: "auto".into(), version: String::new(), check_updates: true });
         let off: Settings = serde_json::from_str(r#"{"check_updates": false}"#).unwrap();
         assert!(!off.check_updates);
+    }
+
+    #[test]
+    fn runs_the_server_version_it_was_released_with() {
+        assert_eq!(image_version("", "v0.1.0-rc4").as_deref(), Some("0.1.0-rc4"));
+        assert_eq!(image_version("", "v0.1.0").as_deref(), Some("0.1.0"));
+        assert_eq!(image_version("0.1.0-rc2", "v0.1.0-rc4").as_deref(), Some("0.1.0-rc2"));
+        assert_eq!(image_version("", ""), None); // a local build: compose's default
+        assert_eq!(image_version("", "vnext"), None);
+        assert_eq!(image_version("", "v1/../x"), None);
     }
 
     #[test]
