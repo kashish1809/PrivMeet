@@ -18,7 +18,7 @@ Date: 2026-12-09. Branch `d6/kashish/AT2.6-desktop-test`, on `main` at `c1a7a08`
 
 | Check | Result |
 |---|---|
-| Cold start, Docker missing | **pass.** "Checking Docker" turns Failed within a second, the other two steps stay Waiting, the title reads "PrivMeet — Needs attention" and the "What to do" panel gives `winget install -e --id Docker.DockerDesktop`, "Start Docker Desktop from the Start menu", "Open the install guide", Retry, Show logs and Help. |
+| Cold start, Docker missing | **pass.** "Checking Docker" turns Failed, the other two steps stay Waiting, the title reads "PrivMeet — Needs attention" and the "What to do" panel gives `winget install -e --id Docker.DockerDesktop`, "Start Docker Desktop from the Start menu", "Open the install guide", Retry, Show logs and Help. |
 | Launcher look (R2.16) | **pass.** Indigo card, the pixel logo, tagline, the step list with a state each, `v0.1.0 · Local only · no account · MIT`, About. |
 | Second instance (single-instance plugin) | **pass.** A second `privmeet.exe` exits at once (code 0); one process stays. |
 | Second launch shows a hidden window | **pass.** With the window hidden to the tray, a second launch brings it back (window handle and title return). |
@@ -31,7 +31,7 @@ Date: 2026-12-09. Branch `d6/kashish/AT2.6-desktop-test`, on `main` at `c1a7a08`
 | First-run checks (R2.18) | **partly.** With no Docker, `preflight` stops at "Could not run docker compose: program not found"; the disk, port 8000 and Docker-memory checks need Docker to run and were not reached. The launcher already stopped at the Docker step, so the user sees the right message. |
 | Window JS cannot close the window | expected: `plugin:window|close` is not in the capability ACL, so page script cannot close the app. |
 | RAM of the app | `privmeet.exe` 33 MB; with its 6 WebView2 child processes **381 MB working set, 218 MB private**, idle on the launcher. |
-| Desktop crate tests | see the commit that adds them to this file. |
+| Desktop crate tests | **pass.** `cargo test --release` in `desktop/src-tauri`: 14 passed, 0 failed (diagnostics filtering, preflight parsing, settings checks). |
 
 ## Not run here
 
