@@ -29,8 +29,9 @@ For every topic discussed write these lines, in English:\n\
 TOPIC: <topic> - <one sentence: the problem or point, with numbers as said>\n\
 DECISION: <what was agreed, one sentence>   (only if something was agreed)\n\
 TASK: <owner> | <task> | <due>   (one line per task someone agreed to do)\n\
-Owner is the name of the person doing the task, only if that name is in the text; \
-otherwise leave it empty. Due is the deadline only if one was said, else empty.\n\
+Owner is the person who will do the work: the speaker who says \"I will\", or the one who \
+is asked and agrees, never the one who asks. Write the name or label before that line \
+(\"Rohan\" or \"Speaker 2\"); leave it empty when nobody took the task. Due is the deadline only if one was said, else empty.\n\
 A TASK line is only for work a speaker says will be done after this meeting. Never \
 turn a fact, a plan already finished or a thing being described into a task. Many \
 parts have no decision and no task: then write only TOPIC lines.\n\
@@ -38,7 +39,7 @@ If a speaker corrects an earlier number or claim, write the corrected one.\n\
 Example:\n\
 TOPIC: museum trip - transport is still open\n\
 DECISION: take the 9 am bus\n\
-TASK: Asha | book the bus | June 3\n\
+TASK: Tomasz | book the bus | June 3\n\
 TASK:  | collect consent forms | \n\
 Never copy the example. Do not add anything that is not in the transcript.";
 
@@ -57,7 +58,9 @@ line calls something the first or the best and a later line says it is the third
 write the third.\n\
 - decisions: things the group agreed or concluded, one short sentence each. [] if none.\n\
 - action_items: concrete tasks someone will do after the meeting. task starts with a verb. \
-owner is the person's name as spoken, or \"\" if nobody took it. due is the deadline as \
+owner is the person who will do the work: the speaker who says \"I will\", or the one who is \
+asked and agrees, never the one who asks; write the name or label before their line (\"Rohan\" \
+or \"Speaker 2\"), or \"\" if nobody took it. due is the deadline as \
 spoken (\"Friday\", \"next week\", \"Oct 30\"), or \"\" if none was said.\n\
 - action_items is [] whenever nobody agreed to do anything, and [] is a correct \
 answer. Many recordings are a talk, a lecture or a news report and hold no tasks at \
@@ -72,9 +75,9 @@ label out when unsure; {} is a correct answer.\n\
 Example, for a different meeting about a school trip:\n\
 {\"summary\": \"The teachers planned the museum trip. Transport was the open issue. They chose \
 the 9 am bus.\", \"decisions\": [\"Take the 9 am bus\"], \
-\"action_items\": [{\"owner\": \"Asha\", \"task\": \"Book the bus\", \"due\": \"June 3\"}, \
+\"action_items\": [{\"owner\": \"Tomasz\", \"task\": \"Book the bus\", \"due\": \"June 3\"}, \
 {\"owner\": \"\", \"task\": \"Collect consent forms\", \"due\": \"\"}], \
-\"title\": \"Museum trip planning\", \"speakers\": {\"Speaker 2\": \"Asha\"}}\n\
+\"title\": \"Museum trip planning\", \"speakers\": {\"Speaker 2\": \"Tomasz\"}}\n\
 Never copy names, tasks or dates from this example.";
 
 pub const QA_SYSTEM: &str = "You answer questions about one meeting using only the transcript excerpts given. \
@@ -84,7 +87,7 @@ repeat transcript lines.\n\
 - End each sentence with the timestamp of the line it comes from, in square brackets, \
 copied exactly, for example [12:34]. Never make up a timestamp.\n\
 - If the excerpts do not contain the answer, reply: The meeting does not say.\n\
-Example: Question: Who books the bus? Answer: Asha books the bus by June 3 [04:12].";
+Example: Question: Who books the bus? Answer: Tomasz books the bus by June 3 [04:12].";
 
 pub const VERIFY_SYSTEM: &str = "You check one summary against the transcript it was written from. Reply with the \
 corrected summary and nothing else: no heading, no comment, no quotes.\n\
