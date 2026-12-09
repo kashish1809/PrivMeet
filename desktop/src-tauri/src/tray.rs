@@ -5,6 +5,9 @@
 //! | Windows | right click | shows the window |
 //! | Linux | any click (the desktop's own behavior) | opens the menu; "Open PrivMeet" is first |
 //!
+//! "Check for updates" opens the releases page; once the launcher has found a newer release
+//! it reads "Update available: <tag>" and opens that release.
+//!
 //! Linux needs `libayatana-appindicator3` (or `libappindicator3`). The bundler adds it to the
 //! .deb; where it is missing the app runs without a tray, and closing the window quits as it
 //! did before.
@@ -21,6 +24,37 @@ use crate::backend;
 
 const ID: &str = "main";
 const POLL: Duration = Duration::from_secs(5);
+const RELEASES: &str = "https://github.com/kashish1809/PrivMeet/releases";
+
+/// The release the launcher found newer than this build, if any: "v0.1.0-rc3".
+static UPDATE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+static UPDATE_ITEM: OnceLock<MenuItem<Wry>> = OnceLock::new();
+
+/// A release tag as GitHub shows it: "v" and a version, nothing that could leave the URL path.
+fn is_tag(tag: &str) -> bool {
+    tag.len() <= 40 && tag.starts_with('v') && tag[1..].chars().all(|c| c.is_ascii_alphanumeric() || ".-".contains(c))
+}
+
+/// The page for a release tag, or the list of releases.
+fn release_url(tag: Option<&str>) -> String {
+    match tag {
+        Some(t) if is_tag(t) => format!("{RELEASES}/tag/{t}"),
+        _ => RELEASES.to_string(),
+    }
+}
+
+/// Called by the launcher when its check finds a newer release: the tray entry names it.
+#[tauri::command]
+pub fn set_update(tag: String) -> Result<(), String> {
+    if !is_tag(&tag) {
+        return Err(format!("\"{tag}\" is not a release tag."));
+    }
+    if let Some(item) = UPDATE_ITEM.get() {
+        let _ = item.set_text(format!("Update available: {tag}"));
+    }
+    *UPDATE.lock().map_err(|e| e.to_string())? = Some(tag);
+    Ok(())
+}
 
 /// The menu entries whose text follows the stack.
 struct Entries {
@@ -110,9 +144,14 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
     let status = MenuItem::with_id(app, "status", "Status: checking", false, None::<&str>)?;
     let toggle = MenuItem::with_id(app, "toggle", "Start PrivMeet", false, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Desktop settings…", true, None::<&str>)?;
+    let update = MenuItem::with_id(app, "update", "Check for updates", true, None::<&str>)?;
+    if let Some(tag) = UPDATE.lock().ok().and_then(|u| u.clone()) {
+        let _ = update.set_text(format!("Update available: {tag}"));
+    }
+    let _ = UPDATE_ITEM.set(update.clone());
     let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let line = || PredefinedMenuItem::separator(app);
-    let menu = Menu::with_items(app, &[&open, &line()?, &status, &toggle, &line()?, &settings, &quit_item])?;
+    let menu = Menu::with_items(app, &[&open, &line()?, &status, &toggle, &line()?, &update, &settings, &quit_item])?;
 
     let entries = Arc::new(Entries { status, toggle, running: AtomicBool::new(false), busy: AtomicBool::new(false) });
     let for_menu = entries.clone();
@@ -125,6 +164,15 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
             "open" => show_window(app),
             "toggle" => toggle_stack(app, &for_menu),
             "settings" => show_settings(app),
+            "update" => {
+                let url = release_url(UPDATE.lock().ok().and_then(|u| u.clone()).as_deref());
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) = backend::open_link(app, url).await {
+                        eprintln!("PrivMeet: {e}");
+                    }
+                });
+            }
             "quit" => quit(app),
             _ => {}
         })
@@ -174,4 +222,20 @@ fn toggle_stack(app: &AppHandle, entries: &Arc<Entries>) {
         entries.show(backend::backend_status().await.running);
         entries.busy.store(false, Ordering::SeqCst);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn release_links_stay_on_the_releases_page() {
+        assert_eq!(release_url(Some("v0.1.0-rc3")), format!("{RELEASES}/tag/v0.1.0-rc3"));
+        for bad in ["0.1.0", "v1/../../evil", "v1?x=1", "v1#a", ""] {
+            assert_eq!(release_url(Some(bad)), RELEASES, "{bad}");
+            assert!(!is_tag(bad));
+        }
+        // set_update() itself is not called here: it touches the tray menu, and a test binary
+        // has no Windows manifest for the menu's common controls, so it would not even load
+    }
 }

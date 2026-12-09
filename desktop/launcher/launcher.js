@@ -36,6 +36,10 @@ const el = {
   settingsMessage: document.getElementById("settings-message"),
   settingsClose: document.getElementById("settings-close"),
   keepRunning: document.getElementById("keep-running"),
+  checkUpdatesAuto: document.getElementById("check-updates-auto"),
+  update: document.getElementById("update"),
+  updateText: document.getElementById("update-text"),
+  updateOpen: document.getElementById("update-open"),
   autostart: document.getElementById("autostart"),
   gpu: document.getElementById("gpu"),
   pinned: document.getElementById("pinned"),
@@ -416,6 +420,7 @@ async function loadSettings() {
   try {
     const settings = await invoke("get_settings");
     el.keepRunning.checked = !!settings.keep_running;
+    el.checkUpdatesAuto.checked = settings.check_updates !== false;
     el.gpu.value = settings.gpu || "auto";
     el.pinned.value = settings.version || "";
   } catch (err) {
@@ -433,7 +438,12 @@ async function saveSettings() {
   if (!invoke) return;
   try {
     const saved = await invoke("set_settings", {
-      settings: { keep_running: el.keepRunning.checked, gpu: el.gpu.value, version: el.pinned.value },
+      settings: {
+        keep_running: el.keepRunning.checked,
+        gpu: el.gpu.value,
+        version: el.pinned.value,
+        check_updates: el.checkUpdatesAuto.checked,
+      },
     });
     el.pinned.value = saved?.version ?? el.pinned.value;
     say("Saved.");
@@ -527,6 +537,65 @@ async function help(button, busy, action) {
   }
 }
 
+// --- update check ---------------------------------------------------------------
+// One request to the GitHub releases API, at launch (when the setting is on) or from Help.
+// It only says that a newer release exists; nothing is downloaded or installed.
+
+const RELEASES_API = "https://api.github.com/repos/kashish1809/PrivMeet/releases?per_page=30";
+const RELEASE_PAGE = "https://github.com/kashish1809/PrivMeet/releases/tag/";
+let appInfo = null;
+let updateUrl = "";
+
+const installedTag = () => appInfo?.tag || (appInfo ? `v${appInfo.version}` : "this version");
+
+/** "v0.1.0-rc3" -> {nums: [0, 1, 0], pre: "rc3"}, or null for anything else. */
+function parseTag(tag) {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(tag || "").trim());
+  return m ? { nums: [+m[1], +m[2], +m[3]], pre: m[4] || "" } : null;
+}
+
+/** Semantic-version order: 0.1.0-rc2 < 0.1.0-rc10 < 0.1.0 < 0.1.1. Negative when a < b. */
+function compareTags(a, b) {
+  for (let i = 0; i < 3; i++) if (a.nums[i] !== b.nums[i]) return a.nums[i] - b.nums[i];
+  if (a.pre === b.pre) return 0;
+  if (!a.pre) return 1; // a release is newer than its own candidates
+  if (!b.pre) return -1;
+  return a.pre.localeCompare(b.pre, "en", { numeric: true });
+}
+
+/** The newest published release above this build, or null. Test builds also follow test builds. */
+async function checkForUpdate() {
+  if (!appInfo) appInfo = await invoke("app_info");
+  const mine = parseTag(installedTag());
+  if (!mine) return null;
+  const res = await fetch(RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
+  if (!res.ok) throw new Error(`GitHub answered ${res.status}. Try again later.`);
+  let best = null;
+  for (const r of await res.json()) {
+    const tag = parseTag(r.tag_name);
+    if (!tag || r.draft || (r.prerelease && !mine.pre)) continue;
+    if (compareTags(tag, mine) > 0 && (!best || compareTags(tag, best.parsed) > 0)) best = { parsed: tag, tag: r.tag_name };
+  }
+  if (!best) return null;
+  return { tag: best.tag, url: RELEASE_PAGE + encodeURIComponent(best.tag) };
+}
+
+/** At launch: say so under the status line and in the tray. Never stops the start. */
+async function autoCheck() {
+  try {
+    const settings = await invoke("get_settings");
+    if (settings.check_updates === false) return;
+    const found = await checkForUpdate();
+    if (!found) return;
+    updateUrl = found.url;
+    el.updateText.textContent = `PrivMeet ${found.tag} is out (you have ${installedTag()}).`;
+    el.update.hidden = false;
+    await invoke("set_update", { tag: found.tag });
+  } catch (err) {
+    appendLog(`Update check skipped: ${err?.message || err}`);
+  }
+}
+
 // --- about ----------------------------------------------------------------------
 
 let homepage = "";
@@ -535,10 +604,11 @@ async function loadAppInfo() {
   if (!invoke) return; // opened outside the app window: the footer keeps its plain label
   try {
     const info = await invoke("app_info");
+    appInfo = info;
     homepage = info.homepage || "";
-    el.version.textContent = `v${info.version}`;
-    el.installed.textContent = `Version ${info.version} is installed. Opens the releases page in your browser.`;
-    el.aboutVersion.textContent = `Version ${info.version}`;
+    el.version.textContent = installedTag(); // the release tag for a CI build: rc builds differ
+    el.installed.textContent = `${installedTag()} is installed. Asks GitHub for the newest release.`;
+    el.aboutVersion.textContent = `Version ${installedTag().replace(/^v/, "")}`;
     el.aboutAuthors.textContent = `By ${info.authors}`;
     el.aboutLicense.textContent = `${info.license} licensed · self-hosted, no account`;
   } catch (err) {
@@ -560,7 +630,7 @@ el.goOn.addEventListener("click", () => {
 el.toggleLogs.addEventListener("click", () => showLogs(el.logs.hidden));
 el.settings.addEventListener("click", openSettings);
 el.settingsClose.addEventListener("click", () => el.settingsDialog.close());
-for (const control of [el.keepRunning, el.gpu, el.pinned]) control.addEventListener("change", saveSettings);
+for (const control of [el.keepRunning, el.gpu, el.pinned, el.checkUpdatesAuto]) control.addEventListener("change", saveSettings);
 el.autostart.addEventListener("change", saveAutostart);
 el.openData.addEventListener("click", () => openFolder("data"));
 el.openLogs.addEventListener("click", () => openFolder("logs"));
@@ -600,7 +670,17 @@ el.copyDiagnostics.addEventListener("click", () =>
 el.saveLogs.addEventListener("click", () =>
   help(el.saveLogs, "Collecting…", async () => `Saved to ${await invoke("save_logs", { problem })}`),
 );
-el.checkUpdates.addEventListener("click", () => help(el.checkUpdates, "", () => invoke("open_releases")));
+el.checkUpdates.addEventListener("click", () =>
+  help(el.checkUpdates, "Asking GitHub…", async () => {
+    const found = await checkForUpdate();
+    if (!found) return `You have the newest release (${installedTag()}).`;
+    await invoke("open_link", { url: found.url });
+    return `${found.tag} is out. Its page is open in your browser.`;
+  }),
+);
+el.updateOpen.addEventListener("click", () => {
+  if (updateUrl && invoke) invoke("open_link", { url: updateUrl }).catch((err) => appendLog(String(err)));
+});
 el.report.addEventListener("click", () => help(el.report, "Collecting…", () => invoke("report_problem")));
 
 el.about.addEventListener("click", () => el.aboutDialog.showModal());
@@ -622,6 +702,7 @@ listen?.("pull-progress", ({ payload }) => {
 async function begin() {
   loadAppInfo();
   loadSettings();
+  if (invoke) autoCheck();
   if (window.location.hash === "#settings") {
     openSettings();
     setTitle("Settings");

@@ -151,8 +151,9 @@ pub async fn save_logs(app: AppHandle, problem: Option<String>) -> Result<String
     Ok(path.display().to_string())
 }
 
-/// The releases page. The app does not look for updates itself: it makes no request outside
-/// this computer except Docker's downloads.
+/// The releases page. The update check itself runs in the launcher page (one request to the
+/// GitHub releases API, which "Check for updates automatically" in the settings turns off);
+/// nothing is downloaded or installed by the app.
 #[tauri::command]
 pub async fn open_releases(app: AppHandle) -> Result<(), String> {
     backend::open_link(app, format!("{REPO}/releases")).await
