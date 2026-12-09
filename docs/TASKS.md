@@ -99,6 +99,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.18** first-run checks | Kashish | `v2/kashish/R2.18-first-run` | `preflight.rs` measures disk, port 8000, Docker memory and missing images; the launcher explains each, with "Continue anyway" for the warnings, and shows "Downloading n of m parts" from `pull_backend`. Not run against a real Docker here. |
 | **R2.19** desktop settings | Kashish | `v2/kashish/R2.19-desktop-settings` | the gear on the launcher, and "Desktop settings…" in the tray (added so the panel can be reached while PrivMeet runs): keep running, start on login (`tauri-plugin-autostart`), GPU, pinned version, folders, and delete all data behind a typed DELETE. |
 | **R2.20** diagnostics and help | Kashish | `v2/kashish/R2.20-diagnostics` | Help on the launcher: Copy diagnostics, Save logs to file, Check for updates, Report a problem. `diagnostics.rs` keeps only server log lines of a known shape, so nothing from a meeting is copied. A new server log line has to be added to its `KNOWN` list. Not run against a real Docker here. |
+| **UT1.6** UI test pass | Vinayak | `d6/vinayak/UT1.6-ui-tests` | `docs/testing/ui.md`: 156 loads (13 routes, 4 themes, 1280 / 900 / 390 px) with 0 page errors, 0 unnamed controls, no sideways scroll, a focus ring on every Tab stop. Fixed: the filled active sidebar pill, the cut-off sidebar card, a heading on Record. Open: Participants card truncates names (Kashish); axe and a shared-tab recording not run. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1279,7 +1280,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
 
 **Task B**
 
-#### UT1.6 · UI test pass
+#### UT1.6 · UI test pass — **DONE** (see "Finished tasks")
 - **Branch:** `d6/vinayak/UT1.6-ui-tests`
 - **Files:** `docs/testing/ui.md`, plus fixes in your own UI files
 - **Do:** with `seed_demo` data, compare every screen to `docs/ui/mockup.webp`:
