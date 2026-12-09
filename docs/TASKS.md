@@ -25,12 +25,12 @@ Days 1–5 are done and merged into `main` for all three people. Days 1 and 2 ta
 ### Where everyone is
 | Person | Done and merged | Still open | Next |
 |---|---|---|---|
-| **Vinayak** | Days 1–5, R1.1–R1.21 (R1.22 cut), T1.6 #85, UT1.6 #87 | the three LLM / diarization issues in `docs/testing/e2e.md` | Stretch S1 |
+| **Vinayak** | Days 1–5, R1.1–R1.21 (R1.22 cut), T1.6 #85, UT1.6 #87 | diarization finds one speaker too many on some MP3s (`docs/testing/e2e.md`); the LLM owner, invented-task and duplicate issues are fixed (#93, #96) | Stretch S1 |
 | **Kashish** | Days 1–5, R2.1–R2.20, T2.6 #86, AT2.6 #89 | Firefox column of `docs/testing/frontend.md`; Linux run of `docs/testing/desktop.md` | Stretch S1 |
 | **Karthik** | Days 1–5, PKGBUILD fix #83, T3.6 (partly) #90, WT3.6 #91 | the Docker Compose run of T3.6 on the 5.7 GB laptop; a Linux install of `v0.1.0-rc1` | Stretch S1 |
 | **Harsha** | D4.1–D4.6 (#64–#67, D4.6 #84, D4.3 #88) | nothing | |
 
-**Day 6 is merged** for all three people, and `v0.1.0-rc1` is the first pre-release. What is left is in "Still open".
+**Day 6 is merged** for all three people. Pre-releases: `v0.1.0-rc1`, and `v0.1.0-rc2` with the Arch package and release notes. Since rc2 `main` also has the desktop update check (#98) and the API hardening (#97). What is left is in "Still open".
 
 | Done | Vinayak | Kashish | Karthik |
 |---|---|---|---|
