@@ -27,7 +27,7 @@ Days 1–5 are done and merged into `main` for all three people. Days 1 and 2 ta
 |---|---|---|---|
 | **Vinayak** | Days 1–5, R1.1–R1.21 | **R1.22** Rust pipeline speed (in progress, last progress 2026-11-18). **Cleanup:** remove the History and Tools stubs and the sidebar's "Planned" heading (`pages/{History,Tools}.jsx`, their routes in `App.jsx`, `layout/Sidebar.jsx`); every task they pointed to (R2.5, R2.10, R2.11, R2.12, U1.4) is merged. | Day 6: T1.6 + UT1.6 |
 | **Kashish** | Days 1–5, R2.1–R2.20 (R2.7 #68, R2.9 #69, R2.10–R2.20 #70–#80) | nothing | Day 6: T2.6 + AT2.6 |
-| **Karthik** | Days 1–5 (no R track) | **PKGBUILD:** add `libayatana-appindicator` to `packaging/arch/PKGBUILD` so the tray (R2.17) works on Arch. The .deb gets it from the bundler. | Day 6: T3.6 + WT3.6 |
+| **Karthik** | Days 1–5 (no R track) | nothing (`libayatana-appindicator` added to the PKGBUILD on `fix/karthik/pkgbuild-appindicator`) | Day 6: T3.6 + WT3.6 |
 | **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67) | **D4.3** screenshots (not started). **D4.6** file headers: the branch exists but is not merged and conflicts with `main` (the R2 tasks added and deleted files): update it from `main`, add headers to the new files, then open the PR. | D4.3, D4.6 |
 
 **Day 6 is waiting only on R1.22.** Merge it, or mark it `(cut)` with a row below, and Day 6
