@@ -326,12 +326,40 @@ pub fn clean_notes(value: &Value) -> Result<String, String> {
     Ok(s.to_string())
 }
 
-/// Action items as the PATCH stores them: owner, task and due as strings (max 500), done a bool.
+/// Most action items one meeting keeps: the panel lists them all, and every export repeats them.
+pub const MAX_ACTION_ITEMS: usize = 200;
+
+/// Whether an action item says what to do. "Add Action Item" saves an empty row at once, so
+/// the stored list keeps blank rows for the panel; exports and the cross-meeting list skip them.
+pub fn has_task(item: &Value) -> bool {
+    item.get("task").and_then(Value::as_str).is_some_and(|t| !t.trim().is_empty())
+}
+
+/// Speaker names as the PATCH stores them: keys are speaker numbers, values text of at most 60
+/// characters. A blank name is dropped, so the transcript says "Speaker N" again.
+pub fn clean_speaker_names(value: &Value) -> Result<Value, &'static str> {
+    let names = value.as_object().ok_or("speaker_names must be an object.")?;
+    let mut out = serde_json::Map::new();
+    for (k, v) in names {
+        if k.is_empty() || k.len() > 3 || !k.chars().all(|c| c.is_ascii_digit()) {
+            return Err("speaker_names keys must be speaker numbers.");
+        }
+        let name = v.as_str().ok_or("speaker_names values must be text.")?.trim();
+        if !name.is_empty() {
+            out.insert(k.clone(), Value::String(name.chars().take(60).collect()));
+        }
+    }
+    Ok(Value::Object(out))
+}
+
+/// Action items as the PATCH stores them: owner, task and due as strings (max 500), done a bool,
+/// at most MAX_ACTION_ITEMS of them.
 pub fn clean_action_items(items: &[Value]) -> Value {
     Value::Array(
         items
             .iter()
             .filter_map(Value::as_object)
+            .take(MAX_ACTION_ITEMS)
             .map(|i| {
                 let s = |k: &str| -> String {
                     let v = i.get(k).cloned().unwrap_or(Value::Null);
