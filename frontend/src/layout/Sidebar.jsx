@@ -1,9 +1,8 @@
 // The sidebar: the five v2 items, the filled active pill, the icon rail below 900 px, the
 // phone drawer and the self-hosted card.
 
-import { Calendar, ChevronRight, Cpu, History, House, LayoutTemplate, Settings } from "lucide-react";
+import { Calendar, ChevronRight, Cpu, House, LayoutTemplate, Settings } from "lucide-react";
 
-import { TOOLS } from "../pages/Tools";
 import { LogoMark, StatusDot, cx, focusRing } from "../ui";
 import { useRecording } from "./recording";
 
@@ -23,18 +22,6 @@ const MAIN = [
   { href: "#/templates", label: "Templates", icon: LayoutTemplate, active: (p) => p === "templates" },
   { href: "#/models", label: "Models", icon: Cpu, active: (p) => p === "models" },
   { href: "#/settings", label: "Settings", icon: Settings, active: (p) => p === "settings" },
-];
-
-// Screens v2 moves elsewhere. They are kept visible, under their own heading, so the plan is
-// not invisible: each page says which task delivers the feature and where it will live.
-const PLANNED = [
-  { href: "#/history", label: "History", icon: History, active: (p) => p === "history" },
-  ...Object.entries(TOOLS).map(([key, t]) => ({
-    href: `#/tools/${key}`,
-    label: t.title,
-    icon: t.icon,
-    active: (p) => p === `tools/${key}`,
-  })),
 ];
 
 // In the desktop column (`rail`), text hides below 900 px and only icons stay; the phone drawer always shows text.
@@ -129,27 +116,12 @@ export default function Sidebar({ page, system, error, rail = false }) {
       <div className="px-1">
         <Logo rail={rail} />
       </div>
-      <nav aria-label="Main" className="flex flex-1 flex-col gap-6 overflow-y-auto">
+      <nav aria-label="Main" className="flex flex-1 flex-col overflow-y-auto">
         <ul className="flex flex-col gap-0.5">
           {MAIN.map((item) => (
             <NavItem key={item.href} item={item} page={page} rail={rail} recording={recording} />
           ))}
         </ul>
-        <div>
-          <h2
-            className={cx(
-              "mb-1 px-3 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase dark:text-zinc-500",
-              railText(rail),
-            )}
-          >
-            Planned
-          </h2>
-          <ul className="flex flex-col gap-0.5">
-            {PLANNED.map((item) => (
-              <NavItem key={item.href} item={item} page={page} rail={rail} recording={recording} />
-            ))}
-          </ul>
-        </div>
       </nav>
       <LocalAI system={system} error={error} rail={rail} />
     </div>
