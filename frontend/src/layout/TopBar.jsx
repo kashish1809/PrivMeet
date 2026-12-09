@@ -1,3 +1,6 @@
+// The top bar: search (Enter to the Meetings page, Ctrl/Cmd+K), the AI pill, the settings
+// gear, the initials avatar and the recording pill.
+
 import { useEffect, useRef, useState } from "react";
 import { Menu, Search, Settings, User, X } from "lucide-react";
 

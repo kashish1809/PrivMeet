@@ -1,3 +1,5 @@
+// The square checkbox used by the action items and by select mode in the meetings list.
+
 import { useId } from "react";
 import { Check } from "lucide-react";
 

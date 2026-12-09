@@ -1,3 +1,6 @@
+// The centered icon, title and hint a page shows when there is nothing to list, or when a
+// route is not a page.
+
 import { cx } from "./cx";
 
 /** Centered placeholder for empty lists: icon, title, hint and an optional action button. */

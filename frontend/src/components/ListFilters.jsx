@@ -1,3 +1,5 @@
+// The Meetings page's filter row: status, date range, tag and sort, kept in the hash query.
+
 import { Button, Input, Select } from "../ui";
 import { DATE_OPTIONS, hasFilters, SORT_OPTIONS, STATUS_OPTIONS } from "./meetingFilters";
 

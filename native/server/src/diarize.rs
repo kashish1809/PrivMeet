@@ -225,4 +225,19 @@ mod tests {
         let got: Vec<Option<i64>> = segs.iter().map(|s| s.speaker).collect();
         assert_eq!(got, vec![Some(0), Some(0), Some(0), Some(1), None]);
     }
+
+    #[test]
+    fn longest_overlap_wins_and_no_overlap_is_none() {
+        // a line spanning two turns goes to whoever talks longer inside it
+        let turns = vec![(0.0, 4.0, 1), (4.0, 30.0, 2), (30.0, 60.0, 1)];
+        let mut segs = vec![seg(2.0, 10.0), seg(28.0, 40.0), seg(100.0, 105.0)];
+        assign_speakers(&mut segs, &turns);
+        let got: Vec<Option<i64>> = segs.iter().map(|s| s.speaker).collect();
+        // speaker 2 then 1, renumbered in order of first speech; the line after every turn has none
+        assert_eq!(got, vec![Some(0), Some(1), None]);
+        // touching ends are not overlap
+        let mut edge = vec![seg(60.0, 70.0)];
+        assign_speakers(&mut edge, &turns);
+        assert_eq!(edge[0].speaker, None);
+    }
 }

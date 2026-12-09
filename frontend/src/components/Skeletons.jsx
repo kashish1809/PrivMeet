@@ -1,3 +1,5 @@
+// Loading placeholders in the shape of the Meetings list and the meeting page.
+
 import { Card, Skeleton } from "../ui";
 
 /** Grey rows in the shape of the Meetings list, while the first request runs. */

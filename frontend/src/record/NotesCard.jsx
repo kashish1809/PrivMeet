@@ -1,3 +1,6 @@
+// Notes and tags typed while recording; they go up with the recording as title, notes and
+// tags when the recording is uploaded.
+
 import { useState } from "react";
 import { NotebookPen } from "lucide-react";
 

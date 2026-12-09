@@ -1,3 +1,6 @@
+// The live microphone level meter and the recording waveform, drawn from the mixer's
+// AnalyserNode straight to the DOM or a canvas, without a React render per frame.
+
 import { useEffect, useRef } from "react";
 
 import { cx } from "../ui";

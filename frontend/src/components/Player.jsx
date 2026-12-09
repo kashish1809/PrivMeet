@@ -1,3 +1,6 @@
+// The audio player above the transcript: play and pause, seek, 10 s jumps, speed and
+// volume, over a hidden audio element.
+
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 
