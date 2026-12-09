@@ -58,11 +58,15 @@ function Page({ page }) {
   if (page === "models") return <Models />;
   // History and the Tools pages are gone in v2; an old bookmark lands on Home.
   if (page === "history" || page === "tools" || page.startsWith("tools/")) return <GoHome />;
+  // every page has one h1 for screen readers; EmptyState's own title is an h3
   return (
-    <EmptyState icon={SearchX} title="Page not found">
-      <code className="font-mono">#/{page}</code> is not a PrivMeet page.{" "}
-      <a href="#/" className="text-primary-600 hover:underline dark:text-primary-400">Go home</a>
-    </EmptyState>
+    <>
+      <h1 className="sr-only">Page not found</h1>
+      <EmptyState icon={SearchX} title="Page not found">
+        <code className="font-mono">#/{page}</code> is not a PrivMeet page.{" "}
+        <a href="#/" className="text-primary-600 hover:underline dark:text-primary-400">Go home</a>
+      </EmptyState>
+    </>
   );
 }
 
