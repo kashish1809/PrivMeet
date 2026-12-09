@@ -29,6 +29,8 @@ Days 1–5 are done and merged into `main` for all three people. Days 1 and 2 ta
 | **Kashish** | Days 1–5, R2.1–R2.20 (R2.7 #68, R2.9 #69, R2.10–R2.20 #70–#80) | nothing | Day 6: T2.6 + AT2.6 |
 | **Karthik** | Days 1–5 (no R track) | nothing (`libayatana-appindicator` added to the PKGBUILD on `fix/karthik/pkgbuild-appindicator`) | Day 6: T3.6 + WT3.6 |
 | **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67), D4.6 | **D4.3** screenshots (on its branch, waiting for its PR) | D4.3 |
+| **Karthik** | Days 1–5 (no R track) | **PKGBUILD:** add `libayatana-appindicator` to `packaging/arch/PKGBUILD` so the tray (R2.17) works on Arch. The .deb gets it from the bundler. | Day 6: T3.6 + WT3.6 |
+| **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67) | D4.3 done on its branch. **D4.6** file headers: the branch exists but is not merged and conflicts with `main` (the R2 tasks added and deleted files): update it from `main`, add headers to the new files, then open the PR. | D4.3, D4.6 |
 
 **Day 6 can start** for all three people: R1.22 is cut. The docs track does not hold up Day 6.
 
@@ -103,6 +105,7 @@ further down is kept only as the specification each was built to, and its headin
 | **T1.6** backend unit tests | Vinayak | `d6/vinayak/T1.6-unit-tests` | 51 tests (was 44): note parsing with wrong types, speaker overlap, SRT/VTT timing, share-page escaping, templates CRUD, Q&A excerpts full vs retrieval, and `whisper_base_smoke` (real Whisper base on `native/server/tests/sample.wav`, skipped without it). No bug found. |
 | **T2.6** API tests + browser pass | Kashish | `d6/kashish/T2.6-api-tests` | `native/server/src/api_tests.rs`: 9 tests through the real router (`web::routes`, no pipeline thread): Host and CSRF, upload accepted / bad extension / no audio / too big, list and search, PATCH, DELETE, Range 206/416, ask, export.md. `docs/testing/frontend.md`: every flag-gated R2 control checked in Chrome; Firefox, Cancel and the processing steps not run. |
 | **UT1.6** UI test pass | Vinayak | `d6/vinayak/UT1.6-ui-tests` | `docs/testing/ui.md`: 156 loads (13 routes, 4 themes, 1280 / 900 / 390 px) with 0 page errors, 0 unnamed controls, no sideways scroll, a focus ring on every Tab stop. Fixed: the filled active sidebar pill, the cut-off sidebar card, a heading on Record. Open: Participants card truncates names (Kashish); axe and a shared-tab recording not run. |
+| **D4.3** screenshots | Harsha | `docs/harsha/D4.3-screenshots` | `docs/screenshots/`: 20 PNGs at 1280 x 800 (74–112 KB), every user-guide screen in Indigo plus Home and the meeting page in Teal, Amber and Slate, taken from the demo meetings; each placed in `docs/USER_GUIDE.md` with alt text. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1216,7 +1219,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - Plain English, short sentences.
 - **Done when:** someone who has never seen the app can upload a recording, rename a speaker, export the notes and change the theme by following the guide alone.
 
-#### D4.3 · Screenshots
+#### D4.3 · Screenshots — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.3-screenshots`
 - **Needs:** D4.2
 - **Files:** `docs/screenshots/**` (new), `docs/USER_GUIDE.md`
