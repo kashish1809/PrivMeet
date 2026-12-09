@@ -7,6 +7,9 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 ## [Unreleased]
 ### Fixed
 - An action item added with **Add Action Item** and never filled in no longer shows as an empty line in the exports (Markdown, text, Word, OpenDocument, share page, CSV, calendar) or in Home's action items, and the Download menu no longer offers an empty action-items CSV.
+- Meeting titles are tidied on upload, rename, restore and from the summary: no spaces at the ends, no line breaks or tabs inside. A file named only `.wav` gets "Untitled meeting" instead of a blank title.
+- The Markdown export includes the meeting's notes, calls the decisions "Key points" like every other export, and says "No summary yet" / "No transcript" instead of leaving a heading empty; the text export does the same for an empty transcript.
+- A second file in one upload is skipped instead of being read into memory as a form field.
 - A speaker name saved blank goes back to "Speaker N" instead of an empty label; the server refuses a name that is not text, and more than 200 action items.
 
 ## [0.1.0-rc3] - 2026-12-09
