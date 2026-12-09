@@ -408,6 +408,7 @@ fn synonym(w: &str) -> &str {
         "repair" | "resolve" | "patch" => "fix",
         "release" | "ship" | "publish" => "launch",
         "update" | "revise" => "rewrite",
+        "draft" | "prepare" | "compose" => "write",
         other => other,
     }
 }
@@ -506,9 +507,10 @@ fn has_commitment(transcript: &str, language: &str) -> bool {
 pub fn ground(mut notes: Notes, transcript: &str, language: &str) -> Notes {
     // a suggested name must occur in what was said, in any language
     let said_words = words(transcript);
-    notes.speakers.retain(|(_, name)| {
+    let lines = labelled(transcript);
+    notes.speakers.retain(|(n, name)| {
         let w = words(name);
-        !w.is_empty() && w.is_subset(&said_words)
+        !w.is_empty() && w.is_subset(&said_words) && names_speaker(*n, name, &lines)
     });
     if !notes.action_items.is_empty() && !has_commitment(transcript, language) {
         eprintln!("dropping {} action items: nobody in this recording took on work", notes.action_items.len());
@@ -521,6 +523,13 @@ pub fn ground(mut notes: Notes, transcript: &str, language: &str) -> Notes {
     let text = words_list(transcript).join(" ");
     notes.decisions.retain(|d| on_topic(d, &source));
     notes.action_items.retain(|i| on_topic(&i.task, &source));
+    notes.action_items.retain(|i| {
+        let asked = asked_for(&i.task, &lines);
+        if !asked {
+            eprintln!("dropping \"{}\": the lines it comes from neither ask for it nor take it on", i.task);
+        }
+        asked
+    });
     let pledges = pledges(transcript);
     for item in &mut notes.action_items {
         if let Some(who) = pledged_by(&item.task, &pledges) {
@@ -532,11 +541,96 @@ pub fn ground(mut notes: Notes, transcript: &str, language: &str) -> Notes {
         if !item.owner.is_empty() && !said(&item.owner, &source, &text) {
             item.owner.clear();
         }
+        if item.owner.is_empty() {
+            if let Some(who) = requested_of(&item.task, &lines) {
+                eprintln!("owner of \"{}\": {who} was asked by name", item.task);
+                item.owner = who;
+            }
+        }
         if !item.due.is_empty() && !said(&item.due, &source, &text) {
             item.due.clear();
         }
     }
     notes
+}
+
+/// The transcript as (label, text) per line: "Speaker 2: words", "[00:12] Rohan: words", or
+/// ("", words) for a line without a label.
+fn labelled(transcript: &str) -> Vec<(String, String)> {
+    static LINE: OnceLock<Regex> = OnceLock::new();
+    let line = re(&LINE, r"^(?:\[[0-9:]+\]\s*)?([^:\[\]]{1,40}):\s+(.+)$");
+    transcript
+        .lines()
+        .map(|l| match line.captures(l.trim()) {
+            Some(c) => (c[1].trim().to_string(), c[2].to_string()),
+            None => (String::new(), l.trim().to_string()),
+        })
+        .collect()
+}
+
+/// Whether the model's name for "Speaker n+1" has evidence in the talk: that speaker says
+/// "I'm <name>", or someone else says the name right before or after one of their lines. A
+/// name that is only mentioned ("I will ask Priya for the icons") names nobody present. When
+/// the label is not in the transcript (it already shows a name) the old check stands alone.
+fn names_speaker(n: i64, name: &str, lines: &[(String, String)]) -> bool {
+    let label = format!("Speaker {}", n + 1);
+    let theirs: Vec<usize> = (0..lines.len()).filter(|&i| lines[i].0 == label).collect();
+    if theirs.is_empty() {
+        return true;
+    }
+    let w = words(name);
+    let has = |i: usize| w.is_subset(&words(&lines[i].1));
+    let intro = |t: &str| {
+        let t = t.to_lowercase();
+        let n = name.to_lowercase();
+        ["i'm ", "i am ", "this is ", "my name is "].iter().any(|p| t.contains(&format!("{p}{n}")))
+    };
+    theirs.iter().any(|&i| {
+        intro(&lines[i].1)
+            || [i.checked_sub(1), Some(i + 1)].into_iter().flatten().any(|j| j < lines.len() && lines[j].0 != label && has(j))
+    })
+}
+
+/// Whether some line the task comes from asks for it or takes it on. The lines it comes from
+/// are the clauses sharing two or more of its content words, more than half of them. An item
+/// with no such clause (a paraphrase) is kept; one whose every source clause is a statement
+/// ("the budget for ads is still 10,000 rupees, right?") is invented work and goes.
+fn asked_for(task: &str, lines: &[(String, String)]) -> bool {
+    static ASK: OnceLock<Regex> = OnceLock::new();
+    let ask = re(&ASK, r"(?i)\b(?:i will|i'll|we will|we'll|i can|let me|let's|please|can you|could you|would you|will you|going to|need to|needs to|have to|has to|should|must|make sure|take care of|follow up|i'm on it|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|tonight|next week|end of))\b");
+    let content: HashSet<String> = meaning(task).into_iter().filter(|w| w.chars().count() > 2).collect();
+    let mut sources = 0;
+    for (_, text) in lines {
+        for clause in text.split(['.', '?', '!', ';']) {
+            let hit = content.intersection(&meaning(clause)).count();
+            if hit >= 2 && hit * 2 > content.len() {
+                if ask.is_match(clause) {
+                    return true;
+                }
+                sources += 1;
+            }
+        }
+    }
+    sources == 0
+}
+
+/// The person asked by name in the clause the task comes from: "Rohan, please draft the
+/// release notes by Wednesday" gives Rohan. Used only when the model left the owner empty.
+fn requested_of(task: &str, lines: &[(String, String)]) -> Option<String> {
+    static ASKED: OnceLock<Regex> = OnceLock::new();
+    let asked = re(&ASKED, r"^\s*([A-Z][a-z]{2,}),\s*(?:please|can you|could you|would you|will you)\b");
+    let content: HashSet<String> = meaning(task).into_iter().filter(|w| w.chars().count() > 2).collect();
+    for (_, text) in lines {
+        for clause in text.split(['.', '?', '!', ';']) {
+            let hit = content.intersection(&meaning(clause)).count();
+            if hit >= 2 && hit * 2 > content.len() {
+                if let Some(c) = asked.captures(clause) {
+                    return Some(c[1].to_string());
+                }
+            }
+        }
+    }
+    None
 }
 
 /// Every clause in which a labelled speaker takes on work ("Rohan: Yes, I will fix the login
@@ -774,6 +868,33 @@ mod tests {
         let owners: Vec<String> = ground(n, t, "English").action_items.into_iter().map(|i| i.owner).collect();
         // the asker never owns the task; "Rohan, please draft" pledges nothing, so Rohan stays
         assert_eq!(owners, vec!["Speaker 2", "Asha", "Rohan"]);
+    }
+
+    #[test]
+    fn drops_unasked_items_and_mentioned_names() {
+        // the e2e meeting with the third speaker split off, as the MP3 run gave it
+        let t = "Speaker 1: Good morning Rohan. Then fixing the login crash comes first. Can you take that?\n\
+                 Speaker 2: Yes, I will fix the login crash by Friday.\n\
+                 Speaker 1: I will ask Priya for the icons today.\n\
+                 Speaker 1: Rohan, please draft the release notes by Wednesday.\n\
+                 Speaker 3: Okay. One more thing, the budget for ads is still 10,000 rupees, right?\n\
+                 Speaker 3: Correct. 10,000 rupees for the first month. Thanks Rohan.";
+        let item = |task: &str| Item { owner: "".into(), task: task.into(), due: "".into() };
+        let n = Notes {
+            action_items: vec![item("Fix the login crash"), item("Ask Priya for the icons"), item("Draft the release notes"), item("Update the budget for ads to 10,000 rupees"), item("Confirm the budget for ads"), item("Celebrate the launch")],
+            speakers: vec![(1, "Rohan".into()), (2, "Priya".into())],
+            ..Default::default()
+        };
+        let g = ground(n, t, "English");
+        let tasks: Vec<&str> = g.action_items.iter().map(|i| i.task.as_str()).collect();
+        // the budget was only stated; "Celebrate the launch" matches no line, so it is kept for on_topic to judge
+        assert_eq!(tasks, vec!["Fix the login crash", "Ask Priya for the icons", "Draft the release notes"]);
+        // nobody was named as owner of the draft; "Rohan, please draft" names him
+        assert_eq!(g.action_items[2].owner, "Rohan");
+        // Rohan is addressed next to Speaker 2's line; Priya is only mentioned, never there
+        assert_eq!(g.speakers, vec![(1, "Rohan".to_string())]);
+        // "Write" and "Draft" the release notes are one task
+        assert_eq!(dedupe(&["Draft the release notes".to_string(), "Write the release notes".into()], |s| s.clone()).len(), 1);
     }
 
     #[test]
