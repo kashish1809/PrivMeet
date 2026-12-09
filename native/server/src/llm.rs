@@ -738,4 +738,23 @@ mod tests {
         assert!(chunks.iter().all(|c| c.starts_with('[')));
         assert_eq!(trim_to("abcdefghij", 4), "ab\n...\nij");
     }
+
+    #[test]
+    fn wrong_types_and_missing_keys_never_fail() {
+        // wrong types are coerced the way the Python parser did, never an error
+        let n = parse_notes(r#"{"summary": 42, "decisions": "one string", "action_items": {"task": "x"}}"#);
+        assert_eq!(n.summary, "42");
+        assert_eq!(n.decisions.len(), 1); // a lone string is a list of one
+        assert_eq!(n.action_items.iter().map(|i| i.task.as_str()).collect::<Vec<_>>(), vec!["x"]);
+        // an empty object and a list at the top are empty notes
+        let e = parse_notes("{}");
+        assert!(e.summary.is_empty() && e.decisions.is_empty() && e.action_items.is_empty());
+        let l = parse_notes("[1, 2, 3]");
+        assert!(l.decisions.is_empty() && l.action_items.is_empty());
+        // null entries go; an item without a task goes; a number owner is read as text
+        let m = parse_notes(r#"{"summary": "S", "decisions": ["Keep", null], "action_items": [7, null, {"owner": "A"}, {"task": "Ship", "owner": 5}]}"#);
+        assert_eq!(m.decisions, vec!["Keep"]);
+        assert_eq!(m.action_items.len(), 1);
+        assert_eq!((m.action_items[0].task.as_str(), m.action_items[0].owner.as_str()), ("Ship", "5"));
+    }
 }

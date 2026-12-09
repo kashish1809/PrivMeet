@@ -1,3 +1,6 @@
+// The pixel landscape behind every page: one scene per theme, the stars, and the pause
+// while the tab is hidden or the user is idle.
+
 import { useEffect, useRef, useState } from "react";
 
 import { cx } from "./cx";

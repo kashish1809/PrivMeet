@@ -1,3 +1,6 @@
+// The kebab menu: a trigger, a list of items and a click outside to close; the meeting rows
+// and the meeting page header use it.
+
 import { useEffect, useId, useRef, useState } from "react";
 import { MoreVertical } from "lucide-react";
 import { cx, focusRing } from "./cx";

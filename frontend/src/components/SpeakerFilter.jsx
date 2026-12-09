@@ -1,3 +1,5 @@
+// The speaker chips above the transcript in TranscriptPanel that narrow it to some people.
+
 import { Avatar, cx, focusRing } from "../ui";
 
 /**

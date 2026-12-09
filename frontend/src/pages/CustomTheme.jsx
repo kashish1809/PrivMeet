@@ -1,3 +1,6 @@
+// The editor behind the pencil on the Custom theme card: accent, light or dark, tint,
+// landscape, Home's greeting, the contrast readout and the pm1: share code.
+
 import { useState } from "react";
 import { Check, ClipboardPaste, Copy, Moon, RotateCcw, Shuffle, Sparkles, Sun } from "lucide-react";
 

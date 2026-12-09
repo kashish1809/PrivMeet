@@ -230,3 +230,46 @@ pub async fn delete(State(app): State<AppState>, UrlPath(id): UrlPath<String>) -
     let _ = app.db().execute("DELETE FROM note_templates WHERE id = ?1", [t.pk]);
     StatusCode::NO_CONTENT.into_response()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::web::test_app;
+
+    async fn json_of(r: Response) -> (StatusCode, Value) {
+        let status = r.status();
+        let bytes = axum::body::to_bytes(r.into_body(), 1 << 20).await.unwrap();
+        (status, if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).unwrap() })
+    }
+
+    #[tokio::test]
+    async fn crud_builtins_read_only_and_default_falls_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = test_app(dir.path());
+        let (_, all) = json_of(list(State(app.clone())).await).await;
+        assert_eq!(all["templates"].as_array().unwrap().len(), BUILTINS.len());
+        assert_eq!(all["templates"][0]["is_default"], true); // General
+
+        let make = |b: &str| create(State(app.clone()), Bytes::from(b.to_string()));
+        assert_eq!(json_of(make(r#"{"name": "x"}"#).await).await.0, StatusCode::BAD_REQUEST); // no instructions
+        assert_eq!(json_of(make(&format!(r#"{{"name": "{}", "instructions": "i"}}"#, "n".repeat(61))).await).await.0, StatusCode::BAD_REQUEST);
+        let (st, t) = json_of(make(r#"{"name": " Retro ", "instructions": "What went well."}"#).await).await;
+        assert_eq!((st, t["name"].as_str(), t["builtin"].as_bool()), (StatusCode::CREATED, Some("Retro"), Some(false)));
+        let id = t["id"].as_str().unwrap().to_string();
+
+        let (st, t) = json_of(patch(State(app.clone()), UrlPath(id.clone()), Bytes::from(r#"{"description": "Sprint retro"}"#)).await).await;
+        assert_eq!((st, t["description"].as_str(), t["name"].as_str()), (StatusCode::OK, Some("Sprint retro"), Some("Retro")));
+        for builtin in ["general", "standup"] {
+            assert_eq!(json_of(patch(State(app.clone()), UrlPath(builtin.into()), Bytes::from("{}")).await).await.0, StatusCode::FORBIDDEN);
+            assert_eq!(json_of(delete(State(app.clone()), UrlPath(builtin.into())).await).await.0, StatusCode::FORBIDDEN);
+        }
+        assert_eq!(json_of(detail(State(app.clone()), UrlPath("u999".into())).await).await.0, StatusCode::NOT_FOUND);
+
+        // the default template is deleted: General is the default again
+        crate::settings::save(&app.cfg.data_dir, &json!({"default_template": id}), &|i| app.template_exists(i)).unwrap();
+        assert_eq!(app.default_template(), id);
+        assert_eq!(json_of(delete(State(app.clone()), UrlPath(id.clone())).await).await.0, StatusCode::NO_CONTENT);
+        assert_eq!(app.default_template(), "general");
+        assert_eq!(json_of(detail(State(app.clone()), UrlPath(id)).await).await.0, StatusCode::NOT_FOUND);
+    }
+}

@@ -1,3 +1,5 @@
+// The underlined tab strip of the meeting page, moved with the arrow keys.
+
 import { useId, useRef } from "react";
 import { cx, focusRing } from "./cx";
 
