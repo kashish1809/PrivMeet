@@ -104,7 +104,7 @@ foreach ($l in $lines) {
   $s.SetOutputToWaveFile($f); $s.Speak($l[1]); $parts += $f; $i++
 }
 $s.Dispose()
-($parts | ForEach-Object { "file '$($_ -replace '\','/')'" }) -join "`n" | Set-Content "$dir\list.txt" -Encoding ascii
+($parts | ForEach-Object { "file '$($_ -replace '\\','/')'" }) -join "`n" | Set-Content "$dir\list.txt" -Encoding ascii
 ffmpeg -y -f concat -safe 0 -i "$dir\list.txt" -af "apad=pad_dur=0.6" -ar 16000 -ac 1 "$dir\meeting.wav"
 ffmpeg -y -i "$dir\meeting.wav" -b:a 64k "$dir\meeting.mp3"
 ffmpeg -y -f lavfi -i "color=c=0x151d36:s=640x360:r=10" -i "$dir\meeting.wav" -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac "$dir\meeting.mp4"
