@@ -76,3 +76,37 @@ None of these blocks a release; the notes are still useful and editable.
 
 - Docker Compose, `docker stats`, the low-end laptop (above).
 - A mid or GPU machine with the CUDA build.
+
+## Reproduce: the test meeting
+
+Windows PowerShell, with ffmpeg on `PATH`. Two built-in voices read the lines, ffmpeg joins
+them and writes the four formats:
+
+```powershell
+Add-Type -AssemblyName System.Speech
+$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+$voices = $s.GetInstalledVoices() | ForEach-Object { $_.VoiceInfo.Name }
+$dir = "$env:TEMP\pm-e2e"; New-Item -ItemType Directory -Force $dir | Out-Null
+$lines = @(
+ @(0,"Good morning Rohan. Let's go over the launch plan for the mobile app."),
+ @(1,"Morning Asha. The beta build is ready, but the login screen still crashes on older phones."),
+ @(0,"Then fixing the login crash comes first. Can you take that and finish it by Friday?"),
+ @(1,"Yes, I will fix the login crash by Friday. I also need the final icons from design."),
+ @(0,"I will ask Priya for the icons today. We agreed to launch on the twelfth of December."),
+ @(1,"Good. Should we also write the release notes?"),
+ @(0,"Yes. Rohan, please draft the release notes by Wednesday, and I will review them."),
+ @(1,"Okay. One more thing, the budget for ads is still ten thousand rupees, right?"),
+ @(0,"Correct, ten thousand rupees for the first month. That's all for today, thanks Rohan.")
+)
+$i = 0; $parts = @()
+foreach ($l in $lines) {
+  $s.SelectVoice($voices[$l[0] % $voices.Count]); $f = "$dir\p$i.wav"
+  $s.SetOutputToWaveFile($f); $s.Speak($l[1]); $parts += $f; $i++
+}
+$s.Dispose()
+($parts | ForEach-Object { "file '$($_ -replace '\','/')'" }) -join "`n" | Set-Content "$dir\list.txt" -Encoding ascii
+ffmpeg -y -f concat -safe 0 -i "$dir\list.txt" -af "apad=pad_dur=0.6" -ar 16000 -ac 1 "$dir\meeting.wav"
+ffmpeg -y -i "$dir\meeting.wav" -b:a 64k "$dir\meeting.mp3"
+ffmpeg -y -f lavfi -i "color=c=0x151d36:s=640x360:r=10" -i "$dir\meeting.wav" -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac "$dir\meeting.mp4"
+ffmpeg -y -i "$dir\meeting.wav" -c:a libopus -b:a 32k "$dir\meeting.webm"
+```
