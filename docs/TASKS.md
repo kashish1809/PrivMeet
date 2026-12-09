@@ -99,6 +99,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.18** first-run checks | Kashish | `v2/kashish/R2.18-first-run` | `preflight.rs` measures disk, port 8000, Docker memory and missing images; the launcher explains each, with "Continue anyway" for the warnings, and shows "Downloading n of m parts" from `pull_backend`. Not run against a real Docker here. |
 | **R2.19** desktop settings | Kashish | `v2/kashish/R2.19-desktop-settings` | the gear on the launcher, and "Desktop settings…" in the tray (added so the panel can be reached while PrivMeet runs): keep running, start on login (`tauri-plugin-autostart`), GPU, pinned version, folders, and delete all data behind a typed DELETE. |
 | **R2.20** diagnostics and help | Kashish | `v2/kashish/R2.20-diagnostics` | Help on the launcher: Copy diagnostics, Save logs to file, Check for updates, Report a problem. `diagnostics.rs` keeps only server log lines of a known shape, so nothing from a meeting is copied. A new server log line has to be added to its `KNOWN` list. Not run against a real Docker here. |
+| **T1.6** backend unit tests | Vinayak | `d6/vinayak/T1.6-unit-tests` | 51 tests (was 44): note parsing with wrong types, speaker overlap, SRT/VTT timing, share-page escaping, templates CRUD, Q&A excerpts full vs retrieval, and `whisper_base_smoke` (real Whisper base on `native/server/tests/sample.wav`, skipped without it). No bug found. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1263,10 +1264,10 @@ Documentation, and comments in the code. No code changes: in a source file only 
 
 **Task A**
 
-#### T1.6 · Backend unit tests
+#### T1.6 · Backend unit tests — **DONE** (see "Finished tasks")
 - **Branch:** `d6/vinayak/T1.6-unit-tests`
 - **Files:** the `#[cfg(test)] mod tests` blocks in `native/server/src/*.rs` (not `api_tests.rs`)
-- **Do:** `cargo test` in `native/server` (31 tests exist; add what is missing). Cover:
+- **Do:** `cargo test` in `native/server` (44 tests existed; add what is missing). Cover:
   - `hw::build_profile`: tiers, env overrides, settings overrides, forced high without CUDA.
   - `diarize` speaker assignment: overlap, no overlap gives None.
   - `llm` note parsing: bad JSON, missing keys, wrong types, the `title` and `speakers` keys.
