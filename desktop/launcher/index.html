@@ -31,6 +31,12 @@
         <span id="status-text">Checking Docker…</span>
       </p>
 
+      <!-- Filled in by the update check when a newer release is out; never downloads anything. -->
+      <p class="update" id="update" hidden>
+        <span id="update-text"></span>
+        <button type="button" class="link" id="update-open">See what's new</button>
+      </p>
+
       <ol class="steps" id="steps">
         <li data-step="docker">
           <span class="mark" aria-hidden="true"></span>
@@ -84,6 +90,14 @@
         <span>
           <strong>Keep running in background</strong>
           <span class="setting-hint">Closing the window leaves PrivMeet on, so it opens at once next time.</span>
+        </span>
+      </label>
+
+      <label class="setting">
+        <input type="checkbox" id="check-updates-auto" />
+        <span>
+          <strong>Check for updates automatically</strong>
+          <span class="setting-hint">At launch, ask GitHub whether a newer PrivMeet is out and say so here and in the tray. Nothing is downloaded or installed.</span>
         </span>
       </label>
 
@@ -178,7 +192,7 @@
       <div class="setting row">
         <span>
           <strong>Updates</strong>
-          <span class="setting-hint" id="installed">Opens the releases page in your browser.</span>
+          <span class="setting-hint" id="installed">Asks GitHub for the newest release.</span>
         </span>
         <button type="button" class="link" id="check-updates">Check for updates</button>
       </div>
