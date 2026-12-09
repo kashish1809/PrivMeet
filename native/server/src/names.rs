@@ -154,9 +154,11 @@ pub fn infer_speakers(segments: &[Segment], known: &[String]) -> HashMap<i64, St
     static INTRO: OnceLock<Regex> = OnceLock::new();
     static ADDRESS: OnceLock<Regex> = OnceLock::new();
     static REPLY: OnceLock<Regex> = OnceLock::new();
+    static GREET: OnceLock<Regex> = OnceLock::new();
     let intro = INTRO.get_or_init(|| Regex::new(r"\b(?:I'm|I am|this is|my name is)\s+([A-Z][a-z]{2,})\b").unwrap());
     let address = ADDRESS.get_or_init(|| Regex::new(r"(?:^|[.?!]\s+)([A-Z][a-z]{2,}),").unwrap());
     let reply = REPLY.get_or_init(|| Regex::new(r"(?i)^(?:yes|yeah|sure|thanks|thank you|okay|ok|good point|right|hi|hey)[,!]?\s+([A-Z][a-z]{2,})\b").unwrap());
+    let greet = GREET.get_or_init(|| Regex::new(r"(?i)^(?:good\s+)?(?:morning|afternoon|evening)[,!]?\s+([A-Z][a-z]{2,})\b").unwrap());
     let segs: Vec<&Segment> = segments.iter().filter(|s| s.speaker.is_some()).collect();
     let mut votes: HashMap<(i64, String), i64> = HashMap::new();
     for (i, s) in segs.iter().enumerate() {
@@ -174,6 +176,14 @@ pub fn infer_speakers(segments: &[Segment], known: &[String]) -> HashMap<i64, St
             // the case-insensitive lead may match a lower-case word: names stay capitalised
             if c[1].chars().next().is_some_and(char::is_uppercase) {
                 *votes.entry((prev.speaker.unwrap(), c[1].to_string())).or_insert(0) += 1;
+            }
+        }
+        // "Good morning Rohan" greets the one who answers it, "Morning Asha" the one it answers;
+        // a greeting names someone as surely as an introduction, so it counts twice
+        if let Some(c) = greet.captures(s.text.trim()).filter(|c| c[1].chars().next().is_some_and(char::is_uppercase)) {
+            let next = segs[i + 1..segs.len().min(i + 3)].iter().find(|t| t.speaker != s.speaker);
+            if let Some(other) = prev.or(next) {
+                *votes.entry((other.speaker.unwrap(), c[1].to_string())).or_insert(0) += 2;
             }
         }
     }
@@ -239,5 +249,24 @@ mod tests {
         assert_eq!(infer_speakers(&segs, &["Daniel".into()]).get(&3).map(String::as_str), Some("Daniel"));
         let none = vec![Segment { id: 0, start: 0.0, end: 1.0, speaker: Some(0), text: "Okay, let's start.".into() }];
         assert!(infer_speakers(&none, &[]).is_empty());
+    }
+
+    #[test]
+    fn infers_speakers_from_greetings() {
+        // the e2e meeting: diarization split the last speaker in two (docs/testing/e2e.md)
+        let lines = [
+            (0, "Good morning Rohan. Let's go over the launch plan for the mobile app."),
+            (1, "Morning Asha. The beta build is ready, but the login screen still crashes."),
+            (0, "Then fixing the login crash comes first. Can you take that?"),
+            (1, "Yes, I will fix the login crash by Friday."),
+            (0, "Rohan, please draft the release notes by Wednesday."),
+            (2, "Okay. One more thing, the budget for ads is still 10,000 rupees, right?"),
+            (2, "Good morning to the rest of you too."),
+        ];
+        let segs: Vec<Segment> = lines.iter().map(|(k, t)| Segment { id: 0, start: 0.0, end: 1.0, speaker: Some(*k), text: t.to_string() }).collect();
+        let got = infer_speakers(&segs, &[]);
+        assert_eq!(got.get(&0).map(String::as_str), Some("Asha"));
+        assert_eq!(got.get(&1).map(String::as_str), Some("Rohan"));
+        assert_eq!(got.get(&2), None); // "Rohan, please" points at the split speaker once only
     }
 }
