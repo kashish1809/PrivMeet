@@ -370,14 +370,19 @@ pub async fn create(State(app): State<AppState>, headers: HeaderMap, mut form: M
             }
             let _ = out.flush().await;
             stored = Some(path);
+        } else if field.file_name().is_some() {
+            // a second file in one upload: not read, the form goes on
+            continue;
         } else if let Ok(text) = field.text().await {
             fields.insert(key, text);
         }
     }
     let Some(path) = stored else { return error(StatusCode::BAD_REQUEST, "No file uploaded.") };
     let stem = Path::new(&name).file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
-    let auto_title = fields.get("title").is_none_or(|t| t.trim().is_empty());
-    let title: String = fields.get("title").filter(|t| !t.trim().is_empty()).cloned().unwrap_or(stem).chars().take(200).collect();
+    let given = fields.get("title").and_then(|t| mt::clean_title(t));
+    let auto_title = given.is_none();
+    // a file named "  .wav" leaves no stem either
+    let title = given.or_else(|| mt::clean_title(&stem)).unwrap_or_else(|| "Untitled meeting".to_string());
     let notes = match mt::clean_notes(&json!(fields.get("notes").cloned().unwrap_or_default())) {
         Ok(n) => n,
         Err(e) => return error(StatusCode::BAD_REQUEST, e),
@@ -436,8 +441,8 @@ pub async fn patch(State(app): State<AppState>, UrlPath(id): UrlPath<String>, bo
         Ok(_) => return error(StatusCode::BAD_REQUEST, "Expected a JSON object."),
         Err(r) => return r,
     };
-    if let Some(t) = data.get("title").and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty()) {
-        m.title = t.chars().take(200).collect();
+    if let Some(t) = data.get("title").and_then(Value::as_str).and_then(mt::clean_title) {
+        m.title = t;
         m.auto_title = false; // the user named it: a new summary never renames it again
     }
     if let Some(v) = data.get("notes") {

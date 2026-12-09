@@ -275,7 +275,7 @@ pub fn restore<F: Read + Seek>(app: &App, f: &mut F) -> Result<Restored, String>
             done.skipped += 1;
             continue;
         }
-        let title = Some(s(m, "title", 200)).map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).unwrap_or_else(|| "Restored meeting".into());
+        let title = mt::clean_title(&s(m, "title", 200)).unwrap_or_else(|| "Restored meeting".into());
         let duration = m["duration"].as_f64().filter(|d| d.is_finite() && *d >= 0.0).unwrap_or(0.0);
         let (status, err) = match m["status"].as_str() {
             Some(st @ ("done" | "failed")) => (st, s(m, "error", 2000)),
