@@ -427,4 +427,39 @@ mod tests {
         *lock(&CURRENT) = None;
         CANCEL.store(false, Ordering::Relaxed);
     }
+
+    #[test]
+    fn qa_excerpts_full_then_retrieval() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = crate::web::test_app(dir.path());
+        crate::web::test_meeting(&app, "x1");
+        let m = mt::get(&app.db(), "x1").unwrap().unwrap();
+        // short: the whole transcript, with [mm:ss] and speakers
+        let full = excerpts(&app, &m, "who books the room?", 10_000);
+        assert_eq!(full, "[00:00] Speaker 1: Hello Rohan, can you book the room?
+[00:04] Speaker 2: Yes Asha, I will book it.");
+
+        // long: 300 filler lines and one about the marquee in the middle
+        {
+            let db = app.db();
+            for i in 0..300 {
+                let text = if i == 150 { "We rent the marquee from Lakeside for the fair." } else { "General chatter about nothing in particular here." };
+                db.execute("INSERT INTO segments (meeting_id, start, end, speaker, text) VALUES ('x1', ?1, ?2, 0, ?3)", params![10.0 + i as f64 * 5.0, 14.0 + i as f64 * 5.0, text]).unwrap();
+            }
+        }
+        let m = mt::get(&app.db(), "x1").unwrap().unwrap();
+        let got = excerpts(&app, &m, "Where does the marquee come from?", 1500);
+        assert!(got.chars().count() <= 1500);
+        assert!(got.contains("marquee from Lakeside"), "{got}");
+        assert!(!got.contains("Hello Rohan"), "only the lines around the hit: {got}");
+        // the hit (12:40) comes with the two lines before it as context
+        assert!(got.starts_with("[12:30] Speaker 1: General chatter"), "{got}");
+
+        // nothing matches: the summary, then the opening, cut to size
+        let none = excerpts(&app, &m, "zzzz qqqq", 200);
+        assert!(none.starts_with("Meeting summary: Old summary
+
+[00:00]"), "{none}");
+        assert_eq!(none.chars().count(), 200);
+    }
 }

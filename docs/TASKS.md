@@ -100,6 +100,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.20** diagnostics and help | Kashish | `v2/kashish/R2.20-diagnostics` | Help on the launcher: Copy diagnostics, Save logs to file, Check for updates, Report a problem. `diagnostics.rs` keeps only server log lines of a known shape, so nothing from a meeting is copied. A new server log line has to be added to its `KNOWN` list. Not run against a real Docker here. |
 | **D4.6** file header comments | Harsha | `docs/harsha/D4.6-file-headers` | every file under `frontend/src/**` (85, fonts aside) and `desktop/launcher/*` opens with one or two comment lines saying what it is and where it is used; files that already had a header keep theirs; `layout/recording.js` also loses a stale line that named U1.3 and only the sidebar. The branch was brought up to date with `main` and the twelve R2 files added since got headers too. |
 | **R1.22** Rust pipeline speed **(cut)** | Vinayak | `v2/vinayak/R1.22-rust-speed` (merged), cut on `chore/vinayak/R1.22-cut-stub-cleanup` | cut on 2026-12-09 so Day 6 can start. Kept: diarization on `cpu_threads`, 8-bit Whisper, Silero VAD, diarization over speech only; ~65 s per test meeting against Python's ~51 s. Untried: sherpa-onnx v2.0.1. Numbers in `docs/BENCHMARKS.md`. |
+| **T1.6** backend unit tests | Vinayak | `d6/vinayak/T1.6-unit-tests` | 51 tests (was 44): note parsing with wrong types, speaker overlap, SRT/VTT timing, share-page escaping, templates CRUD, Q&A excerpts full vs retrieval, and `whisper_base_smoke` (real Whisper base on `native/server/tests/sample.wav`, skipped without it). No bug found. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1263,10 +1264,10 @@ Documentation, and comments in the code. No code changes: in a source file only 
 
 **Task A**
 
-#### T1.6 · Backend unit tests
+#### T1.6 · Backend unit tests — **DONE** (see "Finished tasks")
 - **Branch:** `d6/vinayak/T1.6-unit-tests`
 - **Files:** the `#[cfg(test)] mod tests` blocks in `native/server/src/*.rs` (not `api_tests.rs`)
-- **Do:** `cargo test` in `native/server` (31 tests exist; add what is missing). Cover:
+- **Do:** `cargo test` in `native/server` (44 tests existed; add what is missing). Cover:
   - `hw::build_profile`: tiers, env overrides, settings overrides, forced high without CUDA.
   - `diarize` speaker assignment: overlap, no overlap gives None.
   - `llm` note parsing: bad JSON, missing keys, wrong types, the `title` and `speakers` keys.
