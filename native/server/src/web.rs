@@ -131,6 +131,8 @@ pub fn routes(state: AppState) -> Router {
         .route("/tags/", get(api::tags))
         .route("/action-items/", get(api::action_items))
         .fallback(|| async { error(StatusCode::NOT_FOUND, "Not found.") })
+        // a known path with the wrong method answers in JSON too, like every other error
+        .method_not_allowed_fallback(|| async { error(StatusCode::METHOD_NOT_ALLOWED, "Method not allowed.") })
         .layer(middleware::from_fn_with_state(state.clone(), csrf::protect));
     Router::new()
         .nest("/api", api)
