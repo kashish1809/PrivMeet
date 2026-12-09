@@ -27,6 +27,8 @@ A five-minute tour: upload a file on **New Meeting**, wait for the status pill t
 
 ## Home
 
+![Home in the Indigo theme: the Welcome back hero with New Meeting, Quick Actions, and Recent Meetings with status pills](screenshots/home-indigo.png)
+
 The page you land on. It has three parts.
 
 - **Hero.** "Welcome back, <your name>" with a **New Meeting** button. The name comes from
@@ -42,6 +44,8 @@ While a meeting is processing, its pill shows the stage and the percentage, and 
 refreshes by itself every two seconds until nothing is left to do.
 
 ## New Meeting
+
+![New Meeting: the upload card with the drop zone, template and language options, and the Record instead card](screenshots/new-meeting-indigo.png)
 
 Where a recording becomes a meeting. Reached from Home, and from **New Meeting** on the
 Meetings page.
@@ -61,6 +65,8 @@ The **Record instead** card opens the recorder. The **What happens next** card l
 stages, so you know what the wait is for: transcribe, label speakers, write notes.
 
 ## Record / Live
+
+![Record / Live before recording starts: the You tile, the controls bar and the notes column](screenshots/record-indigo.png)
 
 Records your microphone, optionally with the audio of a browser tab (a Meet, Zoom or Teams
 call) and optionally the camera. It is not in the sidebar: open it from **Start Recording** on
@@ -93,6 +99,8 @@ recording stays in the tab with **Retry upload** and **Download**, so nothing is
 
 ## The meeting page
 
+![The Project Sync meeting page on the Summary tab: AI Summary and Key Points, with Action Items and Participants on the right](screenshots/meeting-summary-indigo.png)
+
 Everything about one meeting. The header has the breadcrumb back to Meetings, the **Share** and
 **Download** menus, and a kebab with **Delete meeting**. Below it are the logo tile, the title,
 `date · length · participants` and a status pill.
@@ -112,6 +120,8 @@ finishes. A done meeting with no summary says so plainly.
 
 ### Transcript
 
+![The Transcript tab: the audio player, speaker chips, transcript search and the speaker-coloured lines](screenshots/meeting-transcript-indigo.png)
+
 The player sits above the transcript: play/pause, a seek bar, back and forward 10 seconds,
 playback speed (0.75× to 2×, remembered), volume, and the current and total time. With the
 recording removed, the player says "Audio was removed. Notes and transcript are kept."
@@ -124,12 +134,16 @@ recording removed, the player says "Audio was removed. Notes and transcript are 
 
 ### Action Items
 
+![The Action Items tab: a table of task, owner and due date with checkboxes](screenshots/meeting-action-items-indigo.png)
+
 A table of the tasks the meeting produced: a checkbox, the task, the owner and the due date.
 Task, owner and due are editable in place; leaving a field saves it. **Add Action Item** adds a
 blank row, the bin removes one, and the checkbox marks it done. The same card appears in the
 right column in its compact form.
 
 ### Notes
+
+![The Notes tab: the notes editor with its saved hint and the tags under it](screenshots/meeting-notes-indigo.png)
 
 Your own notes for the meeting, saved automatically a moment after you stop typing, and again
 when you leave the page. The hint reads "Saving…" then "Saved". Tags sit under the editor: type
