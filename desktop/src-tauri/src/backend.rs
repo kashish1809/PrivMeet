@@ -288,11 +288,14 @@ pub struct Settings {
     pub gpu: String,
     /// A PrivMeet release to stay on, or empty for the latest.
     pub version: String,
+    /// Ask GitHub at launch whether a newer PrivMeet is out. Only a notice: nothing is
+    /// downloaded or installed.
+    pub check_updates: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { keep_running: false, gpu: "auto".to_string(), version: String::new() }
+        Settings { keep_running: false, gpu: "auto".to_string(), version: String::new(), check_updates: true }
     }
 }
 
@@ -516,7 +519,10 @@ mod tests {
     #[test]
     fn older_settings_files_still_load() {
         let old: Settings = serde_json::from_str(r#"{"keep_running": true}"#).unwrap();
-        assert_eq!(old, Settings { keep_running: true, gpu: "auto".into(), version: String::new() });
+        // a file from before the update check turns it on, as for a new install
+        assert_eq!(old, Settings { keep_running: true, gpu: "auto".into(), version: String::new(), check_updates: true });
+        let off: Settings = serde_json::from_str(r#"{"check_updates": false}"#).unwrap();
+        assert!(!off.check_updates);
     }
 
     #[test]

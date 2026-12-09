@@ -25,6 +25,9 @@ pub struct AppInfo {
     pub license: String,
     pub authors: String,
     pub homepage: String,
+    /// The release tag this build was made for ("v0.1.0-rc3"), set by CI through
+    /// PRIVMEET_TAG; empty for a local build. Tells test builds apart: they all say 0.1.0.
+    pub tag: String,
 }
 
 #[tauri::command]
@@ -35,6 +38,7 @@ fn app_info() -> AppInfo {
         license: "MIT".to_string(),
         authors: "Kashish R Shetty, K Vinayak Kamath, HM Karthik".to_string(),
         homepage: "https://github.com/kashish1809/PrivMeet".to_string(),
+        tag: option_env!("PRIVMEET_TAG").unwrap_or("").to_string(),
     }
 }
 
@@ -72,6 +76,7 @@ pub fn run() {
             diagnostics::diagnostics,
             diagnostics::save_logs,
             diagnostics::open_releases,
+            tray::set_update,
             diagnostics::report_problem,
             app_info,
         ])
