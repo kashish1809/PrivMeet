@@ -106,6 +106,7 @@ further down is kept only as the specification each was built to, and its headin
 | **T2.6** API tests + browser pass | Kashish | `d6/kashish/T2.6-api-tests` | `native/server/src/api_tests.rs`: 9 tests through the real router (`web::routes`, no pipeline thread): Host and CSRF, upload accepted / bad extension / no audio / too big, list and search, PATCH, DELETE, Range 206/416, ask, export.md. `docs/testing/frontend.md`: every flag-gated R2 control checked in Chrome; Firefox, Cancel and the processing steps not run. |
 | **UT1.6** UI test pass | Vinayak | `d6/vinayak/UT1.6-ui-tests` | `docs/testing/ui.md`: 156 loads (13 routes, 4 themes, 1280 / 900 / 390 px) with 0 page errors, 0 unnamed controls, no sideways scroll, a focus ring on every Tab stop. Fixed: the filled active sidebar pill, the cut-off sidebar card, a heading on Record. Open: Participants card truncates names (Kashish); axe and a shared-tab recording not run. |
 | **D4.3** screenshots | Harsha | `docs/harsha/D4.3-screenshots` | `docs/screenshots/`: 20 PNGs at 1280 x 800 (74–112 KB), every user-guide screen in Indigo plus Home and the meeting page in Teal, Amber and Slate, taken from the demo meetings; each placed in `docs/USER_GUIDE.md` with alt text. |
+| **AT2.6** desktop app test | Kashish | `d6/kashish/AT2.6-desktop-test` | `docs/testing/desktop.md`: Windows 11 release build without Docker: the Docker-missing start, single instance, close with keep-running on and off, settings across a restart, About, Copy diagnostics, app RAM (381 MB with WebView2), crate tests 14/14. Not run: installers, Linux, anything needing the stack, the tray menu, start on login. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1318,7 +1319,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
 
 **Task B**
 
-#### AT2.6 · Desktop app test
+#### AT2.6 · Desktop app test — **DONE** (see "Finished tasks")
 - **Branch:** `d6/kashish/AT2.6-desktop-test`
 - **Files:** `docs/testing/desktop.md`, plus fixes in `desktop/**`
 - **Do:**
