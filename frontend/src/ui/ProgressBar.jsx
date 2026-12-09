@@ -1,3 +1,5 @@
+// The progress bar under an upload, a processing meeting or a model download.
+
 import { cx } from "./cx";
 
 /** Determinate bar, value 0-100. `label` names it for screen readers. */

@@ -28,7 +28,7 @@ Days 1–5 are done and merged into `main` for all three people. Days 1 and 2 ta
 | **Vinayak** | Days 1–5, R1.1–R1.21; R1.22 cut; the History / Tools stubs removed | nothing | Day 6: T1.6 + UT1.6 |
 | **Kashish** | Days 1–5, R2.1–R2.20 (R2.7 #68, R2.9 #69, R2.10–R2.20 #70–#80) | nothing | Day 6: T2.6 + AT2.6 |
 | **Karthik** | Days 1–5 (no R track) | nothing (`libayatana-appindicator` added to the PKGBUILD on `fix/karthik/pkgbuild-appindicator`) | Day 6: T3.6 + WT3.6 |
-| **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67) | **D4.3** screenshots (not started). **D4.6** file headers: the branch exists but is not merged and conflicts with `main` (the R2 tasks added and deleted files): update it from `main`, add headers to the new files, then open the PR. | D4.3, D4.6 |
+| **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67), D4.6 | **D4.3** screenshots (on its branch, waiting for its PR) | D4.3 |
 
 **Day 6 can start** for all three people: R1.22 is cut. The docs track does not hold up Day 6.
 
@@ -98,7 +98,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.18** first-run checks | Kashish | `v2/kashish/R2.18-first-run` | `preflight.rs` measures disk, port 8000, Docker memory and missing images; the launcher explains each, with "Continue anyway" for the warnings, and shows "Downloading n of m parts" from `pull_backend`. Not run against a real Docker here. |
 | **R2.19** desktop settings | Kashish | `v2/kashish/R2.19-desktop-settings` | the gear on the launcher, and "Desktop settings…" in the tray (added so the panel can be reached while PrivMeet runs): keep running, start on login (`tauri-plugin-autostart`), GPU, pinned version, folders, and delete all data behind a typed DELETE. |
 | **R2.20** diagnostics and help | Kashish | `v2/kashish/R2.20-diagnostics` | Help on the launcher: Copy diagnostics, Save logs to file, Check for updates, Report a problem. `diagnostics.rs` keeps only server log lines of a known shape, so nothing from a meeting is copied. A new server log line has to be added to its `KNOWN` list. Not run against a real Docker here. |
-
+| **D4.6** file header comments | Harsha | `docs/harsha/D4.6-file-headers` | every file under `frontend/src/**` (85, fonts aside) and `desktop/launcher/*` opens with one or two comment lines saying what it is and where it is used; files that already had a header keep theirs; `layout/recording.js` also loses a stale line that named U1.3 and only the sidebar. The branch was brought up to date with `main` and the twelve R2 files added since got headers too. |
 | **R1.22** Rust pipeline speed **(cut)** | Vinayak | `v2/vinayak/R1.22-rust-speed` (merged), cut on `chore/vinayak/R1.22-cut-stub-cleanup` | cut on 2026-12-09 so Day 6 can start. Kept: diarization on `cpu_threads`, 8-bit Whisper, Silero VAD, diarization over speech only; ~65 s per test meeting against Python's ~51 s. Untried: sherpa-onnx v2.0.1. Numbers in `docs/BENCHMARKS.md`. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
@@ -1245,7 +1245,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - Change nothing but comments, and keep every `shortcut:` comment.
 - **Done when:** a search for `backend/`, `Django`, `Celery` and `CELERY_EAGER` in those folders finds nothing, the diff touches comment lines only, and each file's owner (ownership table) has seen the change for their files.
 
-#### D4.6 · File header comments
+#### D4.6 · File header comments — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.6-file-headers`
 - **Needs:** D4.5
 - **Files:** comment lines only, at the top of files in `frontend/src/**`, `desktop/launcher/*`

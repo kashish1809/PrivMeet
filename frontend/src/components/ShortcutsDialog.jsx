@@ -1,3 +1,5 @@
+// The ? dialog on the meeting pages that lists their keyboard shortcuts.
+
 import { useState } from "react";
 
 import { Modal } from "../ui";

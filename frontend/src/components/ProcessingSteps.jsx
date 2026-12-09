@@ -1,3 +1,6 @@
+// The meeting page's processing view: the pipeline steps, queue position, Cancel, Retry and
+// "Notify me when it is ready".
+
 import { useEffect, useState } from "react";
 import { AlertTriangle, Bell, BellRing, Check, Circle, Loader2, RotateCcw, X } from "lucide-react";
 

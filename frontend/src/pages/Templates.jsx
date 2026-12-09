@@ -1,3 +1,6 @@
+// The Templates page: the built-in and own note templates, the default, and the dialog
+// that creates or edits one.
+
 import { useCallback, useEffect, useState } from "react";
 import {
   ArrowRight,

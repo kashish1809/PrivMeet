@@ -1,3 +1,6 @@
+// New Meeting: the upload card with its file queue, template and language options, and the
+// Record instead card.
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FileAudio, Mic, Sparkles, Upload, Users } from "lucide-react";
 

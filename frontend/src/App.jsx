@@ -1,3 +1,6 @@
+// The hash router and the app frame: a #/ path to a page, AppShell around it, and the
+// navigate() and useRoute() exports the pages use.
+
 import { useEffect, useState } from "react";
 
 import { SearchX } from "lucide-react";
