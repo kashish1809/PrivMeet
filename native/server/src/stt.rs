@@ -419,4 +419,32 @@ mod tests {
         let keep = clean(vec![s(0.0, 5.0, "Hello."), s(5.5, 6.5, "Thank you."), s(7.0, 9.0, "More talk.")]);
         assert_eq!(keep.len(), 3);
     }
+
+    /// Real Whisper `base` on a short sample: runs only when the sample and the model are on
+    /// disk, so CI and fresh checkouts skip it. Put a 16 kHz mono WAV at
+    /// native/server/tests/sample.wav (or point PRIVMEET_SAMPLE_WAV at one), optionally its
+    /// words in sample.txt beside it, and ggml-base(-q8_0).bin in MODELS_DIR/whisper-cpp.
+    #[test]
+    fn whisper_base_smoke() {
+        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let wav = std::env::var("PRIVMEET_SAMPLE_WAV").map(std::path::PathBuf::from).unwrap_or_else(|_| here.join("tests/sample.wav"));
+        let models = std::env::var("MODELS_DIR").map(std::path::PathBuf::from).unwrap_or_else(|_| here.join("data/models"));
+        if !wav.is_file() || !downloaded(&models, "base") {
+            eprintln!("whisper_base_smoke skipped: needs {} and ggml-base in {}", wav.display(), models.join("whisper-cpp").display());
+            return;
+        }
+        let mut p = crate::hw::build_profile(&std::collections::HashMap::new(), 8.0, false, 4, None);
+        p.whisper_model = "base".into();
+        let (segs, info) = local(&wav, &p, &models, "", Lang { hint: "", translate: false }, &|_| {}).expect("transcribes");
+        assert!(!segs.is_empty(), "no text from {}", wav.display());
+        assert!(segs.windows(2).all(|w| w[0].start <= w[1].start), "segments in order");
+        assert!(segs.iter().all(|s| s.end <= info.duration + 1.0), "inside the audio");
+        let words = std::fs::read_to_string(wav.with_extension("txt")).unwrap_or_default().to_lowercase();
+        let heard: String = segs.iter().map(|s| s.text.to_lowercase()).collect::<Vec<_>>().join(" ");
+        let wanted: Vec<&str> = words.split_whitespace().filter(|w| w.len() > 3).collect();
+        if !wanted.is_empty() {
+            let found = wanted.iter().filter(|w| heard.contains(*w)).count();
+            assert!(found * 2 >= wanted.len(), "heard {found} of {} words: {heard}", wanted.len());
+        }
+    }
 }

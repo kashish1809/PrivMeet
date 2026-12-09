@@ -1,3 +1,6 @@
+// The recorder's control bar: Mic, Camera, Share, Record (start, pause, resume), More and
+// Leave, with the disabled states the Record / Live screen passes in.
+
 import {
   Camera,
   CameraOff,

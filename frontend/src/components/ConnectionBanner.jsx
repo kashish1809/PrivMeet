@@ -1,3 +1,5 @@
+// The "Cannot reach PrivMeet" banner on the three meeting pages, retrying every 5 s.
+
 import { useEffect, useRef } from "react";
 import { WifiOff } from "lucide-react";
 

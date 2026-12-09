@@ -1,3 +1,5 @@
+// The rounded panel every page builds its sections from, and the header inside it.
+
 import { cx } from "./cx";
 
 /** Rounded panel used for list rows, summary blocks and side panels. */

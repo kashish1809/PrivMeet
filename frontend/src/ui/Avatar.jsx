@@ -1,3 +1,6 @@
+// Initials avatar with a colour that stays the same for a person: used by the participants
+// card, the meeting rows and the top bar.
+
 import { cx } from "./cx";
 
 // The mockup's participant colors in its order (indigo, cyan, pink, violet), then two more.

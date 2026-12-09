@@ -1,3 +1,5 @@
+// The meeting page's "Regenerate summary" dialog, summary-only with `summarize`, full rerun without.
+
 import { useCallback, useState } from "react";
 
 import { retryMeeting, summarizeMeeting } from "../api";

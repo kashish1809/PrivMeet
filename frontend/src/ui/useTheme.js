@@ -1,3 +1,6 @@
+// The theme presets, the custom theme and the font switch: the CSS variables written on
+// <html> and the localStorage keys they are remembered in.
+
 import { useEffect, useState } from "react";
 
 const KEY = "theme";

@@ -1,3 +1,6 @@
+// Home: the greeting hero, Quick Actions and the five newest meetings, refreshed while
+// one of them is processing.
+
 import { useCallback, useEffect, useState } from "react";
 import {
   ChevronRight,

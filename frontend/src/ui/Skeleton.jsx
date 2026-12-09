@@ -1,3 +1,5 @@
+// The grey block a page shows while its first request runs.
+
 import { cx } from "./cx";
 
 /** Grey placeholder block while data loads: <Skeleton className="h-4 w-40" />. Size it with

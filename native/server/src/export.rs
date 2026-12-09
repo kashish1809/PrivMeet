@@ -635,4 +635,52 @@ mod tests {
         assert_eq!(long_date("2026-11-07T10:00:00+00:00"), "November 7, 2026");
         assert_eq!(esc("<a href='x'>&\"</a>"), "&lt;a href=&#x27;x&#x27;&gt;&amp;&quot;&lt;/a&gt;");
     }
+
+    fn sample() -> (tempfile::TempDir, Meeting, Vec<Segment>) {
+        let dir = tempfile::tempdir().unwrap();
+        let app = crate::web::test_app(dir.path());
+        crate::web::test_meeting(&app, "e1");
+        app.db()
+            .execute(
+                r#"UPDATE meetings SET title = '<b>Q3 & "plans"</b>', speaker_names = '{"0": "Asha <x>"}', notes = '<script>alert(1)</script>' WHERE id = 'e1'"#,
+                [],
+            )
+            .unwrap();
+        let m = crate::meetings::get(&app.db(), "e1").unwrap().unwrap();
+        let segs = crate::meetings::segments(&app.db(), "e1").unwrap();
+        (dir, m, segs)
+    }
+
+    #[test]
+    fn srt_and_vtt_timing() {
+        let (_dir, m, segs) = sample();
+        let s = String::from_utf8(srt(&m, &segs).body).unwrap();
+        // numbered from 1, comma before the milliseconds, the speaker's saved name or "Speaker N"
+        assert!(s.starts_with("1
+00:00:00,000 --> 00:00:03,000
+Asha <x>: Hello Rohan"), "{s}");
+        assert!(s.contains("2
+00:00:04,000 --> 00:00:07,000
+Speaker 2: Yes Asha"), "{s}");
+        let v = String::from_utf8(vtt(&m, &segs).body).unwrap();
+        assert!(v.starts_with("WEBVTT
+
+00:00:00.000 --> 00:00:03.000
+"), "{v}");
+        // a zero-length line still gets half a second, so players show it
+        let short = vec![Segment { id: 1, start: 10.0, end: 10.0, speaker: None, text: "Hm.".into() }];
+        assert!(String::from_utf8(srt(&m, &short).body).unwrap().contains("00:00:10,000 --> 00:00:10,500
+Hm."));
+    }
+
+    #[test]
+    fn share_page_escapes_everything_and_has_no_script() {
+        let (_dir, m, segs) = sample();
+        let html = String::from_utf8(share_html(&m, &segs).body).unwrap();
+        assert!(html.contains("<h1>&lt;b&gt;Q3 &amp; &quot;plans&quot;&lt;/b&gt;</h1>"));
+        assert!(html.contains("Asha &lt;x&gt;:"));
+        assert!(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
+        assert!(!html.contains("<script"), "the page must carry no script");
+        assert!(!html.contains("http://") && !html.contains("https://"), "no outside request");
+    }
 }
