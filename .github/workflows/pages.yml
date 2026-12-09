@@ -1,0 +1,66 @@
+# PrivMeet website: deploys site/ to GitHub Pages.
+#
+# The page itself is plain HTML, CSS and JS with no build step. The deploy job only adds the
+# files it shares with the app, so they are never copied by hand and cannot drift:
+#   docs/screenshots/*.png             -> assets/screenshots/
+#   docs/ui/logo.svg                   -> assets/logo.svg
+#   frontend/src/ui/fonts/monocraft.woff2 (+ its OFL licence) -> assets/
+#
+# One-time setup: Settings -> Pages -> Source "GitHub Actions".
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "docs/screenshots/**"
+      - "docs/ui/logo.svg"
+      - "frontend/src/ui/fonts/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer push waits rather than cancelling a deploy halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/assets/screenshots
+          cp -r site/. _site/
+          cp docs/screenshots/*.png _site/assets/screenshots/
+          cp docs/ui/logo.svg _site/assets/logo.svg
+          cp frontend/src/ui/fonts/monocraft.woff2 frontend/src/ui/fonts/MONOCRAFT-OFL.txt _site/assets/
+          touch _site/.nojekyll
+          # every asset the page names must exist
+          missing=0
+          for f in $(grep -ohE 'assets/[A-Za-z0-9_./-]+' _site/index.html _site/css/*.css _site/js/*.js | sed 's#^\.\./##' | sort -u); do
+            if [ ! -f "_site/$f" ] && [ ! -d "_site/$f" ]; then echo "missing: $f"; missing=1; fi
+          done
+          exit $missing
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
