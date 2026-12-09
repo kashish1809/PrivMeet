@@ -1,3 +1,5 @@
+// The back-and-forward trail in the meeting page header.
+
 import { ArrowLeft, ChevronRight } from "lucide-react";
 
 import { cx, focusRing } from "./cx";

@@ -1,3 +1,5 @@
+// A short hint on hover and on keyboard focus, attached to the element it describes.
+
 import { cloneElement, useId, useState } from "react";
 
 import { cx } from "./cx";

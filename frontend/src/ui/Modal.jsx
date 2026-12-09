@@ -1,3 +1,5 @@
+// A dialog with a title and footer, and the ConfirmDialog built on it.
+
 import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { cx } from "./cx";

@@ -1,3 +1,6 @@
+// The Record / Live screen: the mic and share tiles, the control bar, notes typed while
+// recording, and the upload that follows Stop.
+
 import { useEffect, useState } from "react";
 import { AlertTriangle, AudioLines, CloudUpload, Download, Info, MonitorUp, RotateCcw, Square } from "lucide-react";
 

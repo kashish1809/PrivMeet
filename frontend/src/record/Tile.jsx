@@ -1,3 +1,6 @@
+// A tile on the Record / Live screen: the microphone level with an optional camera preview,
+// or the shared tab or window, with its muted and silent states.
+
 import { useEffect, useRef } from "react";
 import { MicOff, MonitorUp, VolumeX } from "lucide-react";
 

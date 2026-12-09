@@ -1,3 +1,5 @@
+// The Summary tab's one card: the AI summary paragraph and the key points the model found.
+
 import { Sparkles } from "lucide-react";
 
 import { Card } from "../ui";

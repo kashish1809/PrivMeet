@@ -1,3 +1,6 @@
+// The frame every page sits in: sidebar, top bar, the phone drawer, the scenery and the
+// toaster. Pages render only their content.
+
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 

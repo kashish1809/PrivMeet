@@ -1,3 +1,6 @@
+// The PrivMeet mark (a pixel speech bubble) and the wordmark, in the four variants the
+// sidebar, the launcher and the app icons use.
+
 import { cx } from "./cx";
 
 /**

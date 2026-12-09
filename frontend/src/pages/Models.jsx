@@ -1,3 +1,6 @@
+// The Models page: hardware, Whisper sizes, Ollama models and downloads, speakers and
+// the Storage card.
+
 import { useCallback, useEffect, useState } from "react";
 import { AudioLines, Cpu, Database, Download, FileAudio, Gauge, HardDrive, MemoryStick, MonitorCog, Sparkles, Trash2, Users } from "lucide-react";
 
