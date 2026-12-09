@@ -99,6 +99,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.18** first-run checks | Kashish | `v2/kashish/R2.18-first-run` | `preflight.rs` measures disk, port 8000, Docker memory and missing images; the launcher explains each, with "Continue anyway" for the warnings, and shows "Downloading n of m parts" from `pull_backend`. Not run against a real Docker here. |
 | **R2.19** desktop settings | Kashish | `v2/kashish/R2.19-desktop-settings` | the gear on the launcher, and "Desktop settings…" in the tray (added so the panel can be reached while PrivMeet runs): keep running, start on login (`tauri-plugin-autostart`), GPU, pinned version, folders, and delete all data behind a typed DELETE. |
 | **R2.20** diagnostics and help | Kashish | `v2/kashish/R2.20-diagnostics` | Help on the launcher: Copy diagnostics, Save logs to file, Check for updates, Report a problem. `diagnostics.rs` keeps only server log lines of a known shape, so nothing from a meeting is copied. A new server log line has to be added to its `KNOWN` list. Not run against a real Docker here. |
+| **AT2.6** desktop app test | Kashish | `d6/kashish/AT2.6-desktop-test` | `docs/testing/desktop.md`: Windows 11 release build without Docker: the Docker-missing start, single instance, close with keep-running on and off, settings across a restart, About, Copy diagnostics, app RAM (381 MB with WebView2), crate tests 14/14. Not run: installers, Linux, anything needing the stack, the tray menu, start on login. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1312,7 +1313,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
 
 **Task B**
 
-#### AT2.6 · Desktop app test
+#### AT2.6 · Desktop app test — **DONE** (see "Finished tasks")
 - **Branch:** `d6/kashish/AT2.6-desktop-test`
 - **Files:** `docs/testing/desktop.md`, plus fixes in `desktop/**`
 - **Do:**
