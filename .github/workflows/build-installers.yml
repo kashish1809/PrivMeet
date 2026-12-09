@@ -3,6 +3,8 @@
 #
 # linux    .deb and .AppImage, linked against WebKitGTK 4.1 (4.0 is not
 #          enough for Tauri 2, so the apt step installs the -dev package).
+#          libayatana-appindicator3 is the tray (R2.17): the AppImage bundles
+#          it from the runner, the .deb depends on it.
 #          The system webview means no Chromium is bundled.
 #
 # There is no JS build step: tauri.conf.json points frontendDist at the
@@ -32,7 +34,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev \
-            librsvg2-dev libdbus-1-dev build-essential file
+            librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev build-essential file
       - uses: actions/setup-node@v4
         with:
           node-version: 22
