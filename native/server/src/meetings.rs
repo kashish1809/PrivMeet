@@ -326,6 +326,16 @@ pub fn clean_notes(value: &Value) -> Result<String, String> {
     Ok(s.to_string())
 }
 
+/// A meeting title as it is stored: tabs, line breaks and other control characters become
+/// spaces, runs of spaces become one, the ends are trimmed, and it is cut to 200 characters.
+/// None when nothing is left, so the caller picks its own fallback.
+pub fn clean_title(raw: &str) -> Option<String> {
+    let t = raw.split(|c: char| c.is_whitespace() || c.is_control()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ");
+    let t: String = t.chars().take(200).collect();
+    let t = t.trim_end().to_string();
+    (!t.is_empty()).then_some(t)
+}
+
 /// Most action items one meeting keeps: the panel lists them all, and every export repeats them.
 pub const MAX_ACTION_ITEMS: usize = 200;
 
@@ -410,6 +420,14 @@ pub fn fts_query(words: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn titles_are_tidied() {
+        assert_eq!(clean_title("  Weekly\n\tsync  ").as_deref(), Some("Weekly sync"));
+        assert_eq!(clean_title("a\u{0}b").as_deref(), Some("a b"));
+        assert_eq!(clean_title(" \n\t "), None);
+        assert_eq!(clean_title(&"é".repeat(300)).map(|t| t.chars().count()), Some(200));
+    }
 
     #[test]
     fn tags_are_cleaned() {
