@@ -16,7 +16,7 @@ Use [Semantic Versioning](https://semver.org/):
 - **Minor** (`0.2.0`): new features. Old data and settings still work.
 - **Major** (`1.0.0`): something users must act on, such as a data migration they must run, or a changed setting.
 
-For a test run use a pre-release tag such as `v0.2.0-rc1`. It builds everything but does not move `:latest`.
+For a test run use a pre-release tag such as `v0.2.0-rc1`. It builds everything but does not move `:latest`, and its GitHub release is marked as a pre-release. The version files keep `0.2.0`: the tag check ignores the `-rc1` part.
 
 ## 2. Bump the version in four files
 They must all match, or the installers and the About box disagree.
