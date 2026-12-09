@@ -54,6 +54,11 @@ fn long_date(iso: &str) -> String {
     format!("{} {d}, {y}", MONTH_NAMES[(mo - 1) as usize])
 }
 
+/// The text, or a short line saying there is none, so a heading never stands alone.
+fn or_none(text: &str, none: &str) -> String {
+    if text.trim().is_empty() { none.to_string() } else { text.to_string() }
+}
+
 fn transcript(m: &Meeting, segs: &[Segment]) -> String {
     segs.iter()
         .map(|s| {
@@ -90,10 +95,10 @@ fn text_items(v: &Value) -> Vec<String> {
 }
 
 pub fn markdown(m: &Meeting, segs: &[Segment]) -> Export {
-    let mut lines = vec![format!("# {}", m.title), String::new(), format!("_{} · {}_", stamp_minutes(&m.created), mmss(m.duration)), String::new(), "## Summary".into(), String::new(), m.summary.clone()];
+    let mut lines = vec![format!("# {}", m.title), String::new(), format!("_{} · {}_", stamp_minutes(&m.created), mmss(m.duration)), String::new(), "## Summary".into(), String::new(), or_none(&m.summary, "_No summary yet._")];
     let decisions = text_items(&m.decisions);
     if !decisions.is_empty() {
-        lines.extend(["".into(), "## Decisions".into(), "".into()]);
+        lines.extend(["".into(), "## Key points".into(), "".into()]);
         lines.extend(decisions.iter().map(|d| format!("- {d}")));
     }
     let items = tasks(&m.action_items);
@@ -106,7 +111,11 @@ pub fn markdown(m: &Meeting, segs: &[Segment]) -> Export {
             lines.push(format!("- [{}] {}{extra}", if done(i) { "x" } else { " " }, field(i, "task")));
         }
     }
-    lines.extend(["".into(), "## Transcript".into(), "".into(), transcript(m, segs).replace('\n', "  \n")]);
+    if !m.notes.trim().is_empty() {
+        // a line break in the notes stays one in the rendered Markdown
+        lines.extend(["".into(), "## Notes".into(), "".into(), m.notes.trim_end().replace('\n', "  \n")]);
+    }
+    lines.extend(["".into(), "## Transcript".into(), "".into(), or_none(&transcript(m, segs), "_No transcript._").replace('\n', "  \n")]);
     Export { body: (lines.join("\n") + "\n").into_bytes(), ctype: "text/markdown; charset=utf-8", headers: vec![] }
 }
 
@@ -127,10 +136,10 @@ pub fn plain_text(m: &Meeting, segs: &[Segment]) -> Export {
             lines.push(format!("[{}] {}{who}{due}", if done(i) { "x" } else { " " }, field(i, "task")));
         }
     }
-    if !m.notes.is_empty() {
-        lines.extend(["".into(), "NOTES".into(), m.notes.clone()]);
+    if !m.notes.trim().is_empty() {
+        lines.extend(["".into(), "NOTES".into(), m.notes.trim_end().to_string()]);
     }
-    lines.extend(["".into(), "TRANSCRIPT".into(), transcript(m, segs)]);
+    lines.extend(["".into(), "TRANSCRIPT".into(), or_none(&transcript(m, segs), "(none)")]);
     Export { body: (lines.join("\n") + "\n").into_bytes(), ctype: "text/plain; charset=utf-8", headers: vec![] }
 }
 
@@ -707,5 +716,18 @@ Hm."));
         let ics = String::from_utf8(ics(&m).ok().unwrap().body).unwrap();
         assert_eq!(ics.matches("BEGIN:VTODO").count(), 1, "{ics}");
         assert!(ics.contains(&format!("UID:{}-1@privmeet", m.id)), "{ics}");
+    }
+
+    #[test]
+    fn markdown_has_notes_and_no_bare_headings() {
+        let (_dir, mut m, _segs) = sample();
+        m.summary = String::new();
+        m.notes = "line one\nline two\n".into();
+        let md = String::from_utf8(markdown(&m, &[]).body).unwrap();
+        assert!(md.contains("## Summary\n\n_No summary yet._"), "{md}");
+        assert!(md.contains("## Notes\n\nline one  \nline two\n"), "{md}");
+        assert!(md.contains("## Transcript\n\n_No transcript._"), "{md}");
+        let txt = String::from_utf8(plain_text(&m, &[]).body).unwrap();
+        assert!(txt.contains("SUMMARY\n(none)") && txt.contains("TRANSCRIPT\n(none)"), "{txt}");
     }
 }

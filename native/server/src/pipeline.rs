@@ -304,7 +304,10 @@ fn write_notes(app: &App, id: &str, p: &hw::Profile, known: &[String], template:
             suggestions.entry(n.to_string()).or_insert(Value::String(name));
         }
     }
-    let title = if m.auto_title && !notes.title.is_empty() { notes.title.clone() } else { m.title.clone() };
+    let title = match mt::clean_title(&notes.title) {
+        Some(t) if m.auto_title => t,
+        _ => m.title.clone(),
+    };
     app.db()
         .execute(
             "UPDATE meetings SET summary = ?2, decisions = ?3, action_items = ?4, template = ?5, error = '', status = 'done', progress = 100, \

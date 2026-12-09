@@ -5,8 +5,18 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) becomes that release's notes on GitHub.
 
 ## [Unreleased]
+
+## [0.1.0-rc4] - 2026-12-09
+The final release candidate for PrivMeet 0.1.0: if no release-blocking bug turns up, 0.1.0 is this build. Please install it and report anything that goes wrong.
+
+Docker users: `latest` is published only with 0.1.0 itself, so set `PRIVMEET_VERSION=0.1.0-rc4` in `.env` before `docker compose up`. The desktop app needs nothing: it now runs the server version it was released with.
+
 ### Fixed
+- **The desktop app could not start the stack on a fresh install**: with no version pinned it asked for the server image `latest`, which no release candidate publishes. It now runs the server image it was released with (`0.1.0-rc4`); a version pinned in the settings still wins.
 - An action item added with **Add Action Item** and never filled in no longer shows as an empty line in the exports (Markdown, text, Word, OpenDocument, share page, CSV, calendar) or in Home's action items, and the Download menu no longer offers an empty action-items CSV.
+- Meeting titles are tidied on upload, rename, restore and from the summary: no spaces at the ends, no line breaks or tabs inside. A file named only `.wav` gets "Untitled meeting" instead of a blank title.
+- The Markdown export includes the meeting's notes, calls the decisions "Key points" like every other export, and says "No summary yet" / "No transcript" instead of leaving a heading empty; the text export does the same for an empty transcript.
+- A second file in one upload is skipped instead of being read into memory as a form field.
 - A speaker name saved blank goes back to "Speaker N" instead of an empty label; the server refuses a name that is not text, and more than 200 action items.
 
 ## [0.1.0-rc3] - 2026-12-09

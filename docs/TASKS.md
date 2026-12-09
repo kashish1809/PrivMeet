@@ -30,7 +30,7 @@ Days 1–5 are done and merged into `main` for all three people. Days 1 and 2 ta
 | **Karthik** | Days 1–5, PKGBUILD fix #83, T3.6 (partly) #90, WT3.6 #91 | the Docker Compose run of T3.6 on the 5.7 GB laptop; a Linux install of `v0.1.0-rc1` | Stretch S1 |
 | **Harsha** | D4.1–D4.6 (#64–#67, D4.6 #84, D4.3 #88) | nothing | |
 
-**Day 6 is merged** for all three people. Pre-releases: `v0.1.0-rc1`, and `v0.1.0-rc2` with the Arch package and release notes. Since rc2 `main` also has the desktop update check (#98) and the API hardening (#97). What is left is in "Still open".
+**Day 6 is merged** for all three people. Pre-releases: `v0.1.0-rc1`; `v0.1.0-rc2` with the Arch package and release notes; `v0.1.0-rc3` with the desktop update check and the API hardening; `v0.1.0-rc4`, the **final release candidate**, with the export, title and desktop image-version fixes (#101 and its follow-up). 0.1.0 is rc4 unless a release-blocking bug turns up. What is left is in "Still open".
 
 | Done | Vinayak | Kashish | Karthik |
 |---|---|---|---|

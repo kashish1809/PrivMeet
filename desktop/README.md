@@ -52,7 +52,7 @@ holds them:
 | Check for updates automatically | on: at launch the launcher asks the GitHub releases API (`api.github.com/repos/kashish1809/PrivMeet/releases`) whether a newer release than this build's tag is out, and says so under the status line and in the tray. Nothing is downloaded or installed. A stable build ignores pre-releases; a test build (`v0.1.0-rc2`) follows them. Off: no request. |
 | Start on login | `tauri-plugin-autostart`; the system holds this one. |
 | GPU | Auto adds `compose.gpu.yml` when `nvidia-smi` works; Off never does. |
-| Version | a release to stay on, passed to compose as `PRIVMEET_VERSION`. Empty is the latest. |
+| Version | a release to run, passed to compose as `PRIVMEET_VERSION`. Empty is the version the app was released with (its build tag, `v0.1.0-rc4` -> `0.1.0-rc4`), so app and server match; a local build without a tag uses compose's default, `latest`. |
 | Folders | the app data folder (compose files, settings) and the logs folder. |
 | Delete all PrivMeet data | `docker compose down -v`, after DELETE is typed. |
 

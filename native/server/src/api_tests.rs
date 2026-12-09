@@ -146,6 +146,13 @@ async fn upload_accepted_with_fields() {
     assert_eq!((st, d["notes"].as_str()), (StatusCode::OK, Some("bring the slides")));
     assert_eq!(d["tags"], serde_json::json!(["team", "weekly"]));
     assert_eq!(api.uploads(), 1);
+    // titles are tidied: spaces at the ends and line breaks go; a file with no name gets one
+    let (_, j) = api.upload("a.wav", &tiny_wav(), &[("title", "  Weekly\n sync\t ")]).await;
+    assert_eq!(j["title"].as_str(), Some("Weekly sync"));
+    let (st, j) = api.upload("  .wav", &tiny_wav(), &[]).await;
+    assert_eq!((st, j["title"].as_str()), (StatusCode::CREATED, Some("Untitled meeting")), "{j}");
+    let (_, j) = api.json("PATCH", &format!("/api/meetings/{}/", j["id"].as_str().unwrap()), r#"{"title": "  Q3\r\nplan  "}"#).await;
+    assert_eq!(j["title"].as_str(), Some("Q3 plan"));
 }
 
 #[tokio::test]

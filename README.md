@@ -35,6 +35,10 @@ docker compose up -d                    # .env is optional; see .env.example
 
 Open **http://127.0.0.1:8000**.
 
+> **Before 0.1.0 is out** only release candidates are published, and `latest` does not exist
+> yet. Pin one in `.env`, for example `PRIVMEET_VERSION=0.1.0-rc4`, or `docker compose up`
+> cannot pull the server image. The desktop app does this for you.
+
 The launcher scripts do the same in one step. They add the GPU override when an NVIDIA GPU answers, wait for the server and open the browser:
 
 ```bash
@@ -42,7 +46,7 @@ scripts/privmeet.sh up          # Linux / macOS: up | down | logs | update | sta
 .\scripts\privmeet.ps1 up       # Windows PowerShell, same commands
 ```
 
-Prefer an app? Install the desktop app from the [releases](https://github.com/kashish1809/PrivMeet/releases) (`.exe`/`.msi` for Windows, `.deb`/`.AppImage` for Linux). It starts and stops the Docker stack for you.
+Prefer an app? Install the desktop app from the [releases](https://github.com/kashish1809/PrivMeet/releases) (`.exe`/`.msi` for Windows, `.deb`/`.AppImage` for Linux, `.pkg.tar.zst` for Arch with `sudo pacman -U`). It starts and stops the Docker stack for you, runs the server version it was released with, and tells you when a newer release is out.
 
 ### The first run downloads models
 The first start pulls the Docker images, and the first meeting downloads its models, **about 2 GB in total on the low tier**:
