@@ -521,7 +521,14 @@ pub fn ground(mut notes: Notes, transcript: &str, language: &str) -> Notes {
     let text = words_list(transcript).join(" ");
     notes.decisions.retain(|d| on_topic(d, &source));
     notes.action_items.retain(|i| on_topic(&i.task, &source));
+    let pledges = pledges(transcript);
     for item in &mut notes.action_items {
+        if let Some(who) = pledged_by(&item.task, &pledges) {
+            if who != item.owner {
+                eprintln!("owner of \"{}\": {who} said they would do it, not {:?}", item.task, item.owner);
+                item.owner = who;
+            }
+        }
         if !item.owner.is_empty() && !said(&item.owner, &source, &text) {
             item.owner.clear();
         }
@@ -530,6 +537,42 @@ pub fn ground(mut notes: Notes, transcript: &str, language: &str) -> Notes {
         }
     }
     notes
+}
+
+/// Every clause in which a labelled speaker takes on work ("Rohan: Yes, I will fix the login
+/// crash by Friday."), as (speaker label, content words of the clause). A small model often
+/// gives a task to whoever asked for it; the one who said "I will" is the owner.
+fn pledges(transcript: &str) -> Vec<(String, HashSet<String>)> {
+    static FIRST: OnceLock<Regex> = OnceLock::new();
+    static LINE: OnceLock<Regex> = OnceLock::new();
+    let first = re(&FIRST, r"(?i)\b(?:i will|i'll|i can|i am going to|i'm going to|let me|i'm on it)\b");
+    let line = re(&LINE, r"^(?:\[[0-9:]+\]\s*)?([^:\[\]]{1,40}):\s+(.+)$");
+    let mut out = Vec::new();
+    for l in transcript.lines() {
+        let Some(c) = line.captures(l.trim()) else { continue };
+        let who = c[1].trim().to_string();
+        // a clause ends at a sentence end, a semicolon or ", and"
+        for clause in c[2].split(['.', '?', '!', ';']).flat_map(|x| x.split(", and ")) {
+            if first.is_match(clause) {
+                out.push((who.clone(), meaning(clause).into_iter().filter(|w| w.chars().count() > 2).collect()));
+            }
+        }
+    }
+    out
+}
+
+/// The speaker whose pledge fits the task best: at least two of its content words and more
+/// than half of them. None when no pledge fits, and the model's owner stands.
+fn pledged_by(task: &str, pledges: &[(String, HashSet<String>)]) -> Option<String> {
+    let content: HashSet<String> = meaning(task).into_iter().filter(|w| w.chars().count() > 2).collect();
+    let mut best: Option<(usize, &String)> = None;
+    for (who, words) in pledges {
+        let hit = content.intersection(words).count();
+        if hit >= 2 && hit * 2 > content.len() && best.is_none_or(|(b, _)| hit > b) {
+            best = Some((hit, who));
+        }
+    }
+    best.map(|(_, w)| w.clone())
 }
 
 // ---------------------------------------------------------------- summary check
@@ -720,12 +763,30 @@ mod tests {
     }
 
     #[test]
+    fn owner_is_who_said_i_will() {
+        // the e2e meeting (docs/testing/e2e.md), where the model gave Rohan's task to Asha
+        let t = "Asha: Then fixing the login crash comes first. Can you take that and finish it by Friday?\n\
+                 Speaker 2: Yes, I will fix the login crash by Friday. I also need the final icons from design.\n\
+                 Asha: I will ask Priya for the icons today.\n\
+                 Asha: Rohan, please draft the release notes by Wednesday, and I will review them.";
+        let item = |owner: &str, task: &str| Item { owner: owner.into(), task: task.into(), due: "".into() };
+        let n = Notes { action_items: vec![item("Asha", "Fix the login crash"), item("Rohan", "Ask Priya for the icons"), item("Rohan", "Draft the release notes")], ..Default::default() };
+        let owners: Vec<String> = ground(n, t, "English").action_items.into_iter().map(|i| i.owner).collect();
+        // the asker never owns the task; "Rohan, please draft" pledges nothing, so Rohan stays
+        assert_eq!(owners, vec!["Speaker 2", "Asha", "Rohan"]);
+    }
+
+    #[test]
     fn grounds_and_cites() {
         let t = "Asha: I will book the bus by Friday.";
         let n = Notes { summary: "s".into(), decisions: vec!["Take the 9 am bus to the museum".into()], action_items: vec![Item { owner: "Team X".into(), task: "Book the bus".into(), due: "Friday".into() }], ..Default::default() };
         let g = ground(n.clone(), t, "English");
         assert!(g.decisions.is_empty());
-        assert_eq!((g.action_items[0].owner.as_str(), g.action_items[0].due.as_str()), ("", "Friday"));
+        // "Asha: I will book the bus" makes Asha the owner, whatever the model wrote
+        assert_eq!((g.action_items[0].owner.as_str(), g.action_items[0].due.as_str()), ("Asha", "Friday"));
+        // with no pledge that fits, an owner nobody said is still dropped
+        let asked = Notes { action_items: vec![Item { owner: "Team X".into(), task: "Book the bus".into(), due: "".into() }], ..Default::default() };
+        assert_eq!(ground(asked, "Asha: Can you book the bus?", "English").action_items[0].owner, "");
         assert_eq!(ground(n.clone(), "We talked about the weather.", "en").action_items.len(), 0);
         assert_eq!(ground(n, "Sab theek hai.", "Hindi").decisions.len(), 1);
         let ex = "[00:10] Asha: I will book the bus by Friday.\n[00:20] Ravi: Good.";
