@@ -175,6 +175,8 @@ Every file is named after the meeting title. Empty groups do not appear.
 
 ## Meetings
 
+![The Meetings list: search, the status, date, tag and sort filters, and meetings grouped by day](screenshots/meetings-indigo.png)
+
 The full list, newest first, grouped by day. Each row has the icon, title,
 `date · length · participants`, a status pill and a kebab with **Open**, **Download** and
 **Delete**.
@@ -188,6 +190,8 @@ The full list, newest first, grouped by day. Each row has the icon, title,
 
 ## Templates
 
+![Templates: the six built-in note templates as cards, with the Default pill on General](screenshots/templates-indigo.png)
+
 The note templates the summary can follow: General, Stand-up, One-on-one, Client call,
 Interview and Lecture are built in. Each card shows the name, the description, a **Default**
 pill on the one in use and a **Built-in** tag, plus **What it asks the AI** with the exact
@@ -199,6 +203,8 @@ instructions.
   templates get a pencil to edit and a bin to delete; built-ins cannot be changed.
 
 ## Models
+
+![Models: the hardware card, the Whisper sizes, the summary model, speakers and storage](screenshots/models-indigo.png)
 
 Everything that runs the pipeline, and what it costs in memory.
 
@@ -221,6 +227,8 @@ Four tabs.
 
 ### General
 
+![Settings, General tab: display name, title format and Your data backup and restore](screenshots/settings-general-indigo.png)
+
 - **Display name:** shown on Home and as the initials in the top-right avatar.
 - **Names and terms:** people, products and spellings the transcript should get right, comma
   separated.
@@ -231,6 +239,8 @@ Four tabs.
   this server does not have and never overwrites one it does.
 
 ### AI Model
+
+![Settings, AI Model tab: provider, model, server URL with Test Connection](screenshots/settings-ai-model-indigo.png)
 
 The provider that writes summaries, key points, action items and answers.
 
@@ -248,6 +258,8 @@ The provider that writes summaries, key points, action items and answers.
   (diarization)**.
 
 ### Recording
+
+![Settings, Recording tab: default microphone, system audio and camera defaults](screenshots/settings-recording-indigo.png)
 
 - **Default microphone** for the recorder.
 - **Include tab or system audio when sharing.**
