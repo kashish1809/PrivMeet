@@ -19,8 +19,19 @@ Harsha joined after Day 5 with a **docs track** of 6 tasks (`D4.1`–`D4.6`). It
 - **UI mockup (v2): `docs/ui/mockup.webp`.** It is the look for every screen.
 - `docs/ui/mockup-v1.webp` is the old mockup. Use it only for the **layout** of screens v2 does not draw (Record / Live, Settings, the Meetings list filters). Colors, cards, buttons and the sidebar always come from v2.
 
-## Status (2026-11-14)
+## Status (2026-12-08)
 Days 1–5 are done and merged into `main` for all three people. Days 1 and 2 task text is in git history (`git log -p docs/TASKS.md`); Days 3–5 stay below for reference.
+
+### Where everyone is
+| Person | Done and merged | Still open | Next |
+|---|---|---|---|
+| **Vinayak** | Days 1–5, R1.1–R1.21 | **R1.22** Rust pipeline speed (in progress, last progress 2026-11-18). **Cleanup:** remove the History and Tools stubs and the sidebar's "Planned" heading (`pages/{History,Tools}.jsx`, their routes in `App.jsx`, `layout/Sidebar.jsx`); every task they pointed to (R2.5, R2.10, R2.11, R2.12, U1.4) is merged. | Day 6: T1.6 + UT1.6 |
+| **Kashish** | Days 1–5, R2.1–R2.20 (R2.7 #68, R2.9 #69, R2.10–R2.20 #70–#80) | nothing | Day 6: T2.6 + AT2.6 |
+| **Karthik** | Days 1–5 (no R track) | **PKGBUILD:** add `libayatana-appindicator` to `packaging/arch/PKGBUILD` so the tray (R2.17) works on Arch. The .deb gets it from the bundler. | Day 6: T3.6 + WT3.6 |
+| **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67) | **D4.3** screenshots (not started). **D4.6** file headers: the branch exists but is not merged and conflicts with `main` (the R2 tasks added and deleted files): update it from `main`, add headers to the new files, then open the PR. | D4.3, D4.6 |
+
+**Day 6 is waiting only on R1.22.** Merge it, or mark it `(cut)` with a row below, and Day 6
+can start for all three people. The docs track does not hold up Day 6.
 
 | Done | Vinayak | Kashish | Karthik |
 |---|---|---|---|
@@ -53,7 +64,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R1.8** demo data command | Vinayak | `v2/vinayak/R1.8-R1.12-templates-models` | `python manage.py seed_demo [--reset]`: Project Sync, Design Review, Team Sync ("Processed"), a failed one and one transcribing, with silent audio and the mockup's dates. With `CELERY_EAGER=1` the startup reaper turns the transcribing one into failed on the next start. |
 | **R2.3** Participants card | Kashish | `v2/kashish/R2.3-participants` | `ParticipantsCard.jsx`: two columns of avatar + name, talking time as a percentage, rename in place (PATCH `speaker_names`); suggestions behind `suggestions`, merge behind `speaker-merge` |
 | **R2.4** Notes tab | Kashish | `v2/kashish/R2.4-notes-tab` | `NotesTab.jsx`: autosave 800 ms after typing, also on blur, tab switch and page hide, with "Saving… / Saved"; tags add on Enter and remove on the chip's ×; both disabled without their flag |
-| **R2.5** Download menu | Kashish | `v2/kashish/R2.5-download-menu` | `DownloadMenu.jsx` with Notes / Transcript / Action items / Audio groups, empty ones dropped; `exportCsv.js` builds the two CSVs in the browser (RFC 4180, BOM, formula guard); server formats behind `exports`, `exports-office`, `exports-ics`, `audio-exports`; the list kebab uses it too. **Not built:** the PDF entry, which waits for R2.15's print view. |
+| **R2.5** Download menu | Kashish | `v2/kashish/R2.5-download-menu` | `DownloadMenu.jsx` with Notes / Transcript / Action items / Audio groups, empty ones dropped; `exportCsv.js` builds the two CSVs in the browser (RFC 4180, BOM, formula guard); server formats behind `exports`, `exports-office`, `exports-ics`, `audio-exports`; the list kebab uses it too. The PDF entry came with R2.15. |
 | **R1.9** note templates backend | Vinayak | `v2/vinayak/R1.8-R1.12-templates-models` | six built-ins in `note_templates.py`, `NoteTemplate` (migration 0005), `/api/templates/` CRUD, upload `template`, `default_template` setting, the template's focus in the summary prompt; flag `templates`. |
 | **R1.10** Templates page | Vinayak | `v2/vinayak/R1.8-R1.12-templates-models` | grid of template cards (icon, Default pill, Built-in tag, the instructions behind a disclosure), New / Edit dialog, Delete with ConfirmDialog, Set as default, Use to `#/new?template=<id>`. |
 | **R1.11** models backend | Vinayak | `v2/vinayak/R1.8-R1.12-templates-models` | `GET /api/models/` (hardware, Whisper sizes with RAM and downloaded, Ollama models, diarization, pull), `POST /api/models/pull` (one at a time, progress in `DATA_DIR/model_pull.json`), `DELETE /api/models/<name>` (not the one in use); flag `models`. Recommendations follow the hardware tier. |
@@ -71,8 +82,23 @@ further down is kept only as the specification each was built to, and its headin
 | **R1.18** auto title + speaker suggestions | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | the same summary call returns `title` and `speakers`; `auto_title` (set by an untitled upload, cleared by a title PATCH) lets the title replace the file name; `speaker_suggestions` (migration 5) from the inferred names and the model's, kept only when the name was said, never written to `speaker_names`; flag `suggestions`. Checked on the test meeting with Groq and qwen2.5:1.5b. |
 | **R1.19** storage + audio retention | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | `GET /api/storage/` (recordings, models, database, free disk; matched `du -b` exactly), `DELETE /api/meetings/<id>/audio` (notes, transcript, search and exports stay; audio 404, retry 409), `has_audio` on every row, settings key `keep_audio`, a Storage card on the Models page; flag `storage`. |
 | **R1.20** backup + restore | Vinayak | `v2/vinayak/R1.14-R1.22-backend-features` | `native/server/src/backup.rs`: `GET /api/backup.zip?audio=0\|1` (meetings, transcripts, questions, own templates, settings without API keys; zip via `export::zip`), `POST /api/restore` with a small stored-zip reader (refuses `../`, absolute, backslash and compressed members; CRC checked; fresh file names; every field validated; existing meetings skipped); "Your data" in Settings → General; flag `backup`. **Shortcut:** the backup zip is built in memory. |
+| **D4.1** docs index + glossary | Harsha | `docs/harsha/D4.1-docs-index` | `docs/README.md`: what each document is for and who reads it (the root docs, every `docs/*.md`, the three folder READMEs and the `docs/ui/` design files), a start-by-role table, and a twelve-term glossary |
+| **D4.2** user guide | Harsha | `docs/harsha/D4.2-user-guide` | `docs/USER_GUIDE.md`: every screen in the order a user meets it, the recorder controls and failure paths, the meeting tabs with Share and Download, the settings tabs, a table of what leaves the machine, and troubleshooting |
+| **D4.4** FAQ | Harsha | `docs/harsha/D4.4-faq` | `docs/FAQ.md`: privacy, hardware, data (storage, backup, the Django import, uninstalling) and use (file types, languages, length, names), each answer linking to the full document |
 | **D4.5** remove stale comments | Harsha | `docs/harsha/D4.5-stale-comments` | comment lines only, in `native/server/src/*.rs`, `frontend/src/**`, `desktop/src-tauri/src/*.rs` and `desktop/launcher/*`: the "port of Python's X" and "faster-whisper did this" notes now describe the Rust code, the `manage.py dumpdata` note in `cli.rs` no longer names the old backend, and the "not merged yet" notes in `Home.jsx`, `format.js`, `record/{NotesCard,session}.js`, `Templates.jsx` and `media.rs` say what the code does today. **Exception:** `Django` stays in `cli.rs` where it names the live `import-django` command and the old database it reads; that code exists. |
-| **D4.6** file header comments | Harsha | `docs/harsha/D4.6-file-headers` | every file under `frontend/src/**` (66) and `desktop/launcher/*` (3) opens with one or two comment lines saying what it is and where it is used; the nine files that already had a header keep theirs; `layout/recording.js` also loses a stale line that named U1.3 and only the sidebar. |
+| **R2.7** transcript tools | Kashish | `v2/kashish/R2.7-transcript-tools` | speaker chips (`SpeakerFilter.jsx`), match count with Enter / Shift+Enter to jump, copy a line or the whole transcript, and edit a line or move it to another speaker behind `transcript-edit` (`TranscriptRow.jsx`; rules in `transcriptText.js`). A refused edit shows the server's message and puts the old text back. |
+| **R2.9** New Meeting v2 | Kashish | `v2/kashish/R2.9-new-meeting-v2` | several files at once in `UploadQueue.jsx`, uploaded in order with a progress bar each; one file opens its meeting, several go to the list, a failed one stays with Retry. `UploadOptions.jsx`: template list behind `templates` (`?template=<id>` preselected), language and "Translate to English" behind `language`. |
+| **R2.10** processing view | Kashish | `v2/kashish/R2.10-processing-steps` | `ProcessingSteps.jsx` (replaces `ProcessingStatus.jsx`): the five steps, percentage, time in the step, "n meetings ahead"; Cancel behind `cancel`; the failed card with Retry; `notifyWhenReady.js` sends one browser notification. **Shortcut:** the time in a step restarts on a page reload, because the server does not report when a step started. |
+| **R2.11** list filters, sort, bulk actions | Kashish | `v2/kashish/R2.11-list-filters` | Status, Date (custom range), Tag (behind `tags`) and Sort in `ListFilters.jsx`, kept in the address; the rules are in `meetingFilters.js` and always run in the browser, with the server narrowing first behind `filters`. Select mode (`BulkBar.jsx`): delete or download the selected meetings that are on screen. |
+| **R2.12** regenerate summary | Kashish | `v2/kashish/R2.12-regenerate` | "Regenerate summary" in the meeting menu opens `RegenerateDialog.jsx`: only the summary step, with a template, behind `summarize` / `templates`; otherwise a full retry that says so. A failed one shows the reason and keeps the old notes. |
+| **R2.13** keyboard shortcuts | Kashish | `v2/kashish/R2.13-shortcuts` | `shortcuts.js` (`useShortcuts`, one rule for when a key may fire) and `ShortcutsDialog.jsx` on `?`. List: `/`, `n`, arrows, Enter. Meeting: `1`–`4`, `e`, and Space and the left / right arrows on the Transcript tab, where the player is. |
+| **R2.14** loading and error states | Kashish | `v2/kashish/R2.14-states` | `PageBoundary.jsx` around the three pages, `Skeletons.jsx` while loading, `ConnectionBanner.jsx` (retries every 5 s), "Meeting not found". `api.js` errors carry `status`, or `offline: true` when the server cannot be reached. With the Vite dev server a stopped backend answers 500 instead, so the banner shows on the built app. |
+| **R2.15** print view | Kashish | `v2/kashish/R2.15-print` | `printMeeting.js` builds a paper version in a hidden frame and opens the print dialog; "PDF (print / save)" is in the Download menu (the entry R2.5 waited for). Also fixed there: MP3 / Opus asked for a path the server does not have, and the CSVs were empty from a list row. |
+| **R2.16** launcher look | Kashish | `v2/kashish/R2.16-launcher-v2` | Indigo variables, Slate on a light desktop, the logo inline from `docs/ui/logo.svg`, the tagline, and a step list with a mark and a word per state. Still plain HTML, CSS and JS. |
+| **R2.17** system tray | Kashish | `v2/kashish/R2.17-tray` | `desktop/src-tauri/src/tray.rs`: Open, status line, Start / Stop, Quit; closing hides to the tray with "keep running" on. Linux needs `libayatana-appindicator3` (bundled into the .deb; **Karthik: add `libayatana-appindicator` to the PKGBUILD**); without it there is no tray and nothing else changes. Windows compiled, not run. |
+| **R2.18** first-run checks | Kashish | `v2/kashish/R2.18-first-run` | `preflight.rs` measures disk, port 8000, Docker memory and missing images; the launcher explains each, with "Continue anyway" for the warnings, and shows "Downloading n of m parts" from `pull_backend`. Not run against a real Docker here. |
+| **R2.19** desktop settings | Kashish | `v2/kashish/R2.19-desktop-settings` | the gear on the launcher, and "Desktop settings…" in the tray (added so the panel can be reached while PrivMeet runs): keep running, start on login (`tauri-plugin-autostart`), GPU, pinned version, folders, and delete all data behind a typed DELETE. |
+| **R2.20** diagnostics and help | Kashish | `v2/kashish/R2.20-diagnostics` | Help on the launcher: Copy diagnostics, Save logs to file, Check for updates, Report a problem. `diagnostics.rs` keeps only server log lines of a known shape, so nothing from a meeting is copied. A new server log line has to be added to its `KNOWN` list. Not run against a real Docker here. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -81,7 +107,7 @@ heading below. A task that is dropped instead gets `(cut)` on its heading and a 
 so. Doing this is what stops the next person rebuilding something that already exists.
 
 **Day 6:** not started. It starts only after every R task is merged, listed above, or marked
-`(cut)` here.
+`(cut)` here. On 2026-12-08 the only one left is R1.22.
 
 **Added beyond the task list** (Vinayak, approved during review; all merged):
 - **Themes:** eleven of them, picked in Settings → Appearance. The four from the mockup
@@ -102,13 +128,13 @@ so. Doing this is what stops the next person rebuilding something that already e
 | Karthik | `docker.yml` published only `<version>-gpu`, so `compose.gpu.yml` with the default version had no image. | A second metadata step adds `latest-gpu` for real releases. |
 | Vinayak | Home's "View Templates" opened "Page not found". | `#/templates` and `#/models` stub pages (part of R1.4). |
 
-**Done since:** the rest of **R1.4**. The sidebar is the five v2 items (Home, Meetings,
-Templates, Models, Settings) with no group headings, `History.jsx` and `Tools.jsx` are deleted,
-and `#/history` and `#/tools/*` send an old bookmark to Home. Built by Vinayak on
-`feat/link-llm-accounts` rather than on the R1.4 branch, because the two leftover tabs were
-still telling users "Coming in U1.5" after U1.5 had shipped.
+**Not done yet (checked 2026-12-08):** the rest of **R1.4**. `main` still has `History.jsx`
+and `Tools.jsx`, their `#/history` and `#/tools/*` routes, and the sidebar's "Planned" heading
+with History and four Tools entries. The tasks they wait for are all merged now, so they can
+go: the sidebar becomes the five v2 items with no group headings, and `#/history` and
+`#/tools/*` send an old bookmark to Home. Owner: Vinayak (see "Where everyone is").
 
-### Checked on `main` (2026-11-14)
+### Checked on `main` (2026-11-14, before the Rust backend; kept as a record)
 - `npm run build` passes. Django `check` passes with no missing migrations. `bash -n scripts/privmeet.sh` passes, and the PowerShell parser accepts `privmeet.ps1`.
 - **Smoke run** (runserver, `CELERY_EAGER=1`, low tier, headless Chrome), all passing:
   - upload, with notes and tags → processed
@@ -988,7 +1014,8 @@ Built; the text below is the specification it was built to.
   - A short "Copied" confirmation.
 - **Done when:** the copied summary pastes cleanly into an email, in Chrome and Firefox.
 
-#### R2.7 · Transcript tools
+#### R2.7 · Transcript tools — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.7-transcript-tools`
 - **Needs:** T2.4
 - **Files:** new files in `frontend/src/components/`, `frontend/src/pages/MeetingDetail.jsx`
@@ -1011,7 +1038,8 @@ Built; the text below is the specification it was built to.
   - When `has_audio === false`, show "Audio was removed. Notes and transcript are kept."
 - **Done when:** seeking works in Chrome and Firefox on a 10-min meeting, and the player looks right in all four themes.
 
-#### R2.9 · New Meeting v2
+#### R2.9 · New Meeting v2 — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.9-new-meeting-v2`
 - **Needs:** T2.3, R2.1
 - **Files:** `frontend/src/pages/NewMeeting.jsx`, new files in `frontend/src/components/`
@@ -1023,7 +1051,8 @@ Built; the text below is the specification it was built to.
   - A file that fails stays in the queue with its error and a Retry button.
 - **Done when:** three files dropped together become three meetings, and without the flags the page is the plain upload form.
 
-#### R2.10 · Processing view
+#### R2.10 · Processing view — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.10-processing-steps`
 - **Needs:** T2.4
 - **Files:** `frontend/src/components/ProcessingSteps.jsx` (new), `frontend/src/pages/MeetingDetail.jsx`
@@ -1035,7 +1064,8 @@ Built; the text below is the specification it was built to.
   - "Notify me when it is ready": asks for browser notification permission on click and sends one notification when the status becomes `done` or `failed`. Hide it where `Notification` is not supported.
 - **Done when:** the steps follow a real upload from queued to done, and the notification arrives with the tab in the background.
 
-#### R2.11 · List filters, sort and bulk actions
+#### R2.11 · List filters, sort and bulk actions — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.11-list-filters`
 - **Needs:** R2.2
 - **Files:** `frontend/src/pages/MeetingList.jsx`, new files in `frontend/src/components/`
@@ -1048,7 +1078,8 @@ Built; the text below is the specification it was built to.
   - Keep filters and sort in the hash query, so a reload keeps them.
 - **Done when:** filters, sort and search combine correctly, with and without the server flag.
 
-#### R2.12 · Regenerate summary
+#### R2.12 · Regenerate summary — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.12-regenerate`
 - **Needs:** T2.4, R2.1
 - **Files:** `frontend/src/components/RegenerateDialog.jsx` (new), `frontend/src/pages/MeetingDetail.jsx`
@@ -1059,7 +1090,8 @@ Built; the text below is the specification it was built to.
   - The 2 s poll starts again and the Summary tab updates when done.
 - **Done when:** both paths end with a new summary on screen.
 
-#### R2.13 · Keyboard shortcuts + help
+#### R2.13 · Keyboard shortcuts + help — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.13-shortcuts`
 - **Needs:** T2.4
 - **Files:** `frontend/src/components/shortcuts.js` (new), `frontend/src/components/ShortcutsDialog.jsx` (new), your three pages
@@ -1070,7 +1102,8 @@ Built; the text below is the specification it was built to.
   - No shortcut fires while typing in an input, textarea or select, and none uses `Ctrl/Cmd+K` (the top bar owns it).
 - **Done when:** the list and detail pages can be used without a mouse.
 
-#### R2.14 · Loading and error states
+#### R2.14 · Loading and error states — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.14-states`
 - **Needs:** R2.1
 - **Files:** `frontend/src/components/PageBoundary.jsx` (new), new files in `frontend/src/components/`, your three pages
@@ -1081,7 +1114,8 @@ Built; the text below is the specification it was built to.
   - A "Meeting not found" state for a wrong id, with a link to the list.
 - **Done when:** stopping the backend shows the banner, starting it again clears it, and a thrown error in a row no longer blanks the page.
 
-#### R2.15 · Print view
+#### R2.15 · Print view — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.15-print`
 - **Needs:** T2.4
 - **Files:** `frontend/src/components/printMeeting.js` (new), `frontend/src/components/DownloadMenu.jsx` or `frontend/src/pages/MeetingDetail.jsx`
@@ -1092,7 +1126,8 @@ Built; the text below is the specification it was built to.
   - No new dependency.
 - **Done when:** "Save as PDF" gives a clean document in Chrome and Firefox.
 
-#### R2.16 · Launcher re-skin v2
+#### R2.16 · Launcher re-skin v2 — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.16-launcher-v2`
 - **Needs:** A2.3
 - **Files:** `desktop/launcher/*`
@@ -1103,7 +1138,8 @@ Built; the text below is the specification it was built to.
   - Still plain HTML, CSS and JS: no React and no build step.
 - **Done when:** the launcher looks like one product with the web UI in dark and light.
 
-#### R2.17 · System tray
+#### R2.17 · System tray — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.17-tray`
 - **Needs:** A2.3
 - **Files:** `desktop/src-tauri/**`
@@ -1114,7 +1150,8 @@ Built; the text below is the specification it was built to.
   - A left click shows the window.
 - **Done when:** on Linux the tray starts, stops and reopens the app; the Windows result is documented.
 
-#### R2.18 · First-run checks
+#### R2.18 · First-run checks — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.18-first-run`
 - **Needs:** A2.3
 - **Files:** `desktop/src-tauri/src/*`, `desktop/launcher/*`
@@ -1125,7 +1162,8 @@ Built; the text below is the specification it was built to.
   - During the first run, turn the compose pull output into "Downloading <n> of <m> parts" instead of raw log lines.
 - **Done when:** each check can be triggered on purpose and shows its message.
 
-#### R2.19 · Desktop settings
+#### R2.19 · Desktop settings — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.19-desktop-settings`
 - **Needs:** A2.3
 - **Files:** `desktop/launcher/*`, `desktop/src-tauri/**`
@@ -1138,7 +1176,8 @@ Built; the text below is the specification it was built to.
   - "Delete all PrivMeet data" (`docker compose down -v`) only after the user types DELETE in a confirm box.
 - **Done when:** each setting survives a restart and changes the next start of the stack.
 
-#### R2.20 · Diagnostics and help
+#### R2.20 · Diagnostics and help — **DONE** (see "Finished tasks")
+Built; the text below is the specification it was built to.
 - **Branch:** `v2/kashish/R2.20-diagnostics`
 - **Needs:** A2.3
 - **Files:** `desktop/launcher/*`, `desktop/src-tauri/src/*`
@@ -1154,7 +1193,7 @@ Built; the text below is the specification it was built to.
 ## Docs track: Harsha (D4.1 – D4.6)
 Documentation, and comments in the code. No code changes: in a source file only comment lines change, so the app builds and behaves exactly as before. Each task is its own branch, with the same protocol and commit rules as every task (AGENTS.md). To see the app, use the desktop app or ask Vinayak for a running copy with the demo meetings. The track does not hold up Day 6.
 
-#### D4.1 · Docs index + glossary
+#### D4.1 · Docs index + glossary — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.1-docs-index`
 - **Needs:** none
 - **Files:** `docs/README.md` (new)
@@ -1163,7 +1202,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - A glossary of the words the docs use without explaining: tier, diarization, WER, RSS and PSS, feature flag, ggml, FTS5, CSRF, map-reduce, Ollama, compose override.
 - **Done when:** every document is listed with a working link, and every glossary term is found in at least one doc.
 
-#### D4.2 · User guide
+#### D4.2 · User guide — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.2-user-guide`
 - **Needs:** none
 - **Files:** `docs/USER_GUIDE.md` (new)
@@ -1184,7 +1223,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - Put each into the user guide next to its section, with alt text.
 - **Done when:** every section of the guide has its picture and the images load on GitHub.
 
-#### D4.4 · FAQ
+#### D4.4 · FAQ — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.4-faq`
 - **Needs:** none
 - **Files:** `docs/FAQ.md` (new)
@@ -1206,7 +1245,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - Change nothing but comments, and keep every `shortcut:` comment.
 - **Done when:** a search for `backend/`, `Django`, `Celery` and `CELERY_EAGER` in those folders finds nothing, the diff touches comment lines only, and each file's owner (ownership table) has seen the change for their files.
 
-#### D4.6 · File header comments — **DONE** (see "Finished tasks")
+#### D4.6 · File header comments
 - **Branch:** `docs/harsha/D4.6-file-headers`
 - **Needs:** D4.5
 - **Files:** comment lines only, at the top of files in `frontend/src/**`, `desktop/launcher/*`

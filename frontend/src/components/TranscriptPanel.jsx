@@ -1,39 +1,22 @@
-// The Transcript tab: the player, the speaker-coloured segment list that follows playback,
-// the transcript search and the Q&A box underneath.
+// The Transcript tab: the player, speaker filter chips, the speaker-coloured segment list that
+// follows playback, transcript search with match jumps, copy, and the Q&A box underneath.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FileText, SearchX } from "lucide-react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Copy, FileText, SearchX } from "lucide-react";
 
 import { meetingAudioUrl } from "../api";
 import { duration, isProcessing } from "../format";
-import { Avatar, cx, EmptyState, SearchInput, Toggle, focusRing } from "../ui";
+import { Button, EmptyState, SearchInput, toast, Toggle } from "../ui";
 import Player from "./Player";
 import QABox from "./QABox";
+import { copyText } from "./ShareMenu";
+import { useShortcuts } from "./shortcuts";
+import SpeakerFilter from "./SpeakerFilter";
+import TranscriptRow from "./TranscriptRow";
+import { lineText, nextSpeaker, speakerChoices, speakerKey, speakerName, transcriptText } from "./transcriptText";
 
-/** Split text around the query so matches can be wrapped in <mark> without innerHTML. */
-export function highlighted(text, query) {
-  if (!query) return text;
-  const lower = text.toLowerCase();
-  const needle = query.toLowerCase();
-  const parts = [];
-  let at = 0;
-  for (;;) {
-    const i = lower.indexOf(needle, at);
-    if (i === -1) break;
-    if (i > at) parts.push(text.slice(at, i));
-    // primary-*, never amber-*: the theme remap (R1.1) only knows zinc, primary and the
-    // Badge tones, so a fixed amber highlight would be the one thing that ignores the theme.
-    parts.push(
-      <mark key={i} className="rounded bg-primary-200/70 text-inherit dark:bg-primary-500/30">
-        {text.slice(i, i + needle.length)}
-      </mark>,
-    );
-    at = i + needle.length;
-  }
-  if (!parts.length) return text;
-  parts.push(text.slice(at));
-  return parts;
-}
+const NONE = [];
+const SKIP = 10; // seconds, like the player's own buttons
 
 /** Index of the segment being played: the last one that starts at or before `time`. */
 export function segmentAt(segments, time) {
@@ -51,21 +34,31 @@ export function segmentAt(segments, time) {
  * - The segment being played is highlighted and scrolled into view; "Follow playback"
  *   turns the scrolling off for someone reading further down.
  * - Clicking a line (or its timestamp) seeks there and starts playing. Space plays and
- *   pauses, unless the focus is somewhere that needs the key itself (a field, a button).
+ *   pauses and the left and right arrows skip 10 s, unless the focus is somewhere that needs
+ *   the key itself (a field, a button).
  * - The search box filters the list and highlights the matches in place; it does not
  *   hit the server, because the whole transcript is already in the meeting JSON.
+ * - With `onEditLine(segmentId, patch)` each line can be edited or given to another speaker.
  * - QABox sits under the list, and its [mm:ss] citations seek this same player.
  */
-export default function TranscriptPanel({ meeting, startAt = 0 }) {
-  const segments = meeting.segments || [];
+export default function TranscriptPanel({ meeting, startAt = 0, onEditLine }) {
+  const segments = meeting.segments || NONE;
   const audio = useRef(null);
-  const rows = useRef({});
+  const list = useRef(null);
   const [time, setTime] = useState(startAt);
   const [playing, setPlaying] = useState(false);
   const [follow, setFollow] = useState(true);
   const [query, setQuery] = useState("");
+  const [found, setFound] = useState(-1); // which match Enter last jumped to
+  const [people, setPeople] = useState(() => new Set()); // speaker keys to show; empty = everyone
 
+  // The server refuses edits while the pipeline may still rewrite the transcript.
+  const editable = !!onEditLine && !isProcessing(meeting);
   const current = segmentAt(segments, time);
+
+  /** Scroll one line into view, if the filters have not hidden it. */
+  const showLine = (index) =>
+    list.current?.querySelector(`[data-line="${index}"]`)?.scrollIntoView({ block: "nearest" });
 
   const seek = useCallback((seconds) => {
     const el = audio.current;
@@ -87,46 +80,75 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
     else el.addEventListener("loadedmetadata", jump, { once: true });
   }, [startAt]);
 
-  // Space plays and pauses, the way every media page does. It has to stay out of the way of
-  // typing and of the player's own controls: a focused <input>, <button>, link, select or the
-  // <audio> element itself keeps the key.
-  useEffect(() => {
-    function onKeyDown(e) {
-      if (e.code !== "Space" && e.key !== " ") return;
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target;
-      if (target instanceof Element && target.closest("input, textarea, select, button, a, audio, [contenteditable]")) {
-        return;
-      }
+  // The player only exists on this tab, so its keys live here. useShortcuts() keeps them out of
+  // the way of typing and of the player's own controls.
+  useShortcuts({
+    " ": () => {
       const el = audio.current;
       if (!el) return;
-      e.preventDefault(); // otherwise the page scrolls as well
       if (el.paused) el.play().catch(() => {});
       else el.pause();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+    },
+    ArrowLeft: () => skip(-SKIP),
+    ArrowRight: () => skip(SKIP),
+  });
+
+  function skip(by) {
+    const el = audio.current;
+    if (!el) return;
+    const end = Number.isFinite(el.duration) ? el.duration : meeting.duration || Infinity;
+    el.currentTime = Math.min(Math.max(0, el.currentTime + by), end);
+    setTime(el.currentTime);
+  }
 
   // Keep the playing line in view, but never yank the list while the user scrolls it.
   useEffect(() => {
     if (!follow || current < 0) return;
-    rows.current[current]?.scrollIntoView({ block: "nearest" });
+    showLine(current);
   }, [current, follow]);
 
+  const needle = useDeferredValue(query.trim()); // typing stays smooth while hundreds of lines re-filter
+  const choices = useMemo(() => speakerChoices(meeting), [meeting]);
+  const newSpeaker = useMemo(() => nextSpeaker(meeting), [meeting]);
+  // A merge or an edit can remove a speaker whose chip was on; a chip nobody can see must not filter.
+  const wanted = useMemo(() => new Set(choices.map((c) => c.key).filter((key) => people.has(key))), [choices, people]);
+  const lines = useMemo(
+    () =>
+      segments
+        .map((segment, index) => ({ segment, index }))
+        .filter(({ segment }) => !wanted.size || wanted.has(speakerKey(segment.speaker))),
+    [segments, wanted],
+  );
   const matches = useMemo(() => {
-    if (!query.trim()) return null;
-    const needle = query.trim().toLowerCase();
-    return segments
-      .map((s, i) => ({ ...s, i }))
-      .filter((s) => s.text.toLowerCase().includes(needle));
-  }, [segments, query]);
+    if (!needle) return null;
+    const lower = needle.toLowerCase();
+    return lines.filter(({ segment }) => segment.text.toLowerCase().includes(lower));
+  }, [lines, needle]);
+  const shown = matches ?? lines;
 
-  const shown = matches ?? segments.map((s, i) => ({ ...s, i }));
-  const speakerName = (speaker) =>
-    speaker === null || speaker === undefined
-      ? "Speaker"
-      : meeting.speaker_names?.[speaker] || `Speaker ${speaker + 1}`;
+  /** Next (or previous) match, wrapping round at both ends. */
+  function jump(step) {
+    if (!matches?.length) return;
+    const next = found < 0 ? (step > 0 ? 0 : matches.length - 1) : (found + step + matches.length) % matches.length;
+    setFound(next);
+    showLine(matches[next].index);
+  }
+
+  function togglePerson(key) {
+    setFound(-1);
+    setPeople((old) => {
+      const next = new Set(old);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
+
+  const copy = useCallback((text, what) => {
+    copyText(text)
+      .then(() => toast(`Copied ${what}`, "green"))
+      .catch(() => toast(`Could not copy ${what}. Select it and copy it by hand.`, "red"));
+  }, []);
+  const copyLine = useCallback((segment) => copy(lineText(meeting, segment), "the line"), [copy, meeting]);
 
   if (!segments.length) {
     return (
@@ -145,21 +167,45 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
           label="Search transcript"
           placeholder="Search transcript…"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setFound(-1);
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            jump(e.shiftKey ? -1 : 1);
+          }}
           className="min-w-48 flex-1"
         />
+        <Button variant="secondary" size="sm" icon={Copy} onClick={() => copy(transcriptText(meeting), "the transcript")}>
+          Copy all
+        </Button>
         <Toggle checked={follow} onChange={setFollow} label="Follow playback" />
         <span className="hidden text-xs text-zinc-400 sm:inline dark:text-zinc-500">
           Space plays and pauses
         </span>
-        {matches && (
-          <p aria-live="polite" className="text-xs text-zinc-500 dark:text-zinc-400">
-            {matches.length === segments.length
-              ? `${matches.length} lines`
-              : `${matches.length} of ${segments.length} lines`}
-          </p>
+        <p aria-live="polite" className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+          {matches
+            ? `${found >= 0 && matches.length ? `${found + 1} of ` : ""}${matches.length} ${matches.length === 1 ? "match" : "matches"}`
+            : wanted.size > 0 && `${lines.length} of ${segments.length} lines`}
+        </p>
+        {matches?.length > 1 && (
+          <span className="hidden text-xs text-zinc-400 sm:inline dark:text-zinc-500">
+            Enter for the next, Shift+Enter for the previous
+          </span>
         )}
       </div>
+
+      <SpeakerFilter
+        choices={choices}
+        selected={wanted}
+        onToggle={togglePerson}
+        onClear={() => {
+          setPeople(new Set());
+          setFound(-1);
+        }}
+      />
 
       <Player
         audioRef={audio}
@@ -172,49 +218,32 @@ export default function TranscriptPanel({ meeting, startAt = 0 }) {
       />
 
       <ol
+        ref={list}
         className="max-h-[min(32rem,70vh)] space-y-0.5 overflow-y-auto rounded-xl border border-zinc-200 p-1 dark:border-zinc-800"
         aria-label="Transcript"
       >
-        {shown.map((s) => {
-          const active = s.i === current;
-          return (
-            <li key={s.i} ref={(el) => (rows.current[s.i] = el)}>
-              <button
-                type="button"
-                onClick={() => seek(s.start)}
-                aria-current={active ? "true" : undefined}
-                className={cx(
-                  "flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left transition-colors",
-                  active
-                    ? "bg-primary-50 dark:bg-primary-950/60"
-                    : "hover:bg-zinc-50 dark:hover:bg-zinc-800/60",
-                  focusRing,
-                )}
-              >
-                <Avatar name={speakerName(s.speaker)} colorKey={s.speaker ?? "?"} size="sm" className="mt-0.5" />
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-xs font-medium text-zinc-700 dark:text-zinc-200">
-                      {speakerName(s.speaker)}
-                    </span>
-                    <span className="font-mono text-[11px] text-zinc-400 tabular-nums dark:text-zinc-500">
-                      {duration(s.start)}
-                    </span>
-                  </span>
-                  <span className="mt-0.5 block text-sm text-zinc-700 dark:text-zinc-300">
-                    {highlighted(s.text, query.trim())}
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
+        {shown.map(({ segment, index }) => (
+          <TranscriptRow
+            key={segment.id ?? index}
+            segment={segment}
+            index={index}
+            name={speakerName(meeting, segment.speaker)}
+            query={needle}
+            active={index === current}
+            found={found >= 0 && matches?.[found]?.index === index}
+            onSeek={seek}
+            onCopy={copyLine}
+            choices={choices}
+            newSpeaker={newSpeaker}
+            onSave={editable ? onEditLine : undefined}
+          />
+        ))}
       </ol>
 
       {matches && !matches.length && (
         <div className="flex items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
           <SearchX className="size-4 shrink-0" aria-hidden="true" />
-          No line contains “{query.trim()}”.
+          No line {wanted.size ? "from these speakers " : ""}contains “{needle}”.
         </div>
       )}
 

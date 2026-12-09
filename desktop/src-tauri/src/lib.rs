@@ -8,7 +8,10 @@
 //! launch to the running window instead of letting it start a second stack.
 
 mod backend;
+mod diagnostics;
 mod media;
+mod preflight;
+mod tray;
 mod window_title;
 
 use tauri::Manager;
@@ -31,7 +34,7 @@ fn app_info() -> AppInfo {
         version: env!("CARGO_PKG_VERSION").to_string(),
         license: "MIT".to_string(),
         authors: "Kashish R Shetty, K Vinayak Kamath, HM Karthik".to_string(),
-        homepage: "https://github.com/vinayakkam/privmeet".to_string(),
+        homepage: "https://github.com/kashish1809/PrivMeet".to_string(),
     }
 }
 
@@ -41,27 +44,35 @@ pub fn run() {
         // Must come first: the plugin has to decide there is already a PrivMeet before the
         // rest of the app is set up, otherwise a second launch starts a second stack.
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
+            tray::show_window(app);
         }))
         // Opens the per-OS Docker install guides from the launcher's failure panel.
         .plugin(tauri_plugin_opener::init())
+        // "Start on login" in the launcher's settings; off until the user turns it on.
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         // Holds the running `docker compose logs -f` child so a retry replaces it.
         .manage(backend::Logs::default())
         // Backend-manager commands, called from the launcher with invoke(...).
         .invoke_handler(tauri::generate_handler![
             backend::check_docker,
             backend::has_nvidia,
+            backend::pull_backend,
             backend::start_backend,
             backend::stop_backend,
             backend::backend_status,
             backend::backend_logs,
             backend::get_settings,
             backend::set_settings,
+            backend::get_autostart,
+            backend::set_autostart,
+            backend::open_folder,
+            backend::delete_all_data,
             backend::open_link,
+            preflight::preflight,
+            diagnostics::diagnostics,
+            diagnostics::save_logs,
+            diagnostics::open_releases,
+            diagnostics::report_problem,
             app_info,
         ])
         // The Record / Live screen needs the mic (and the camera, when it is on)
@@ -69,22 +80,22 @@ pub fn run() {
         .setup(|app| {
             media::install(app.handle());
             window_title::install(app.handle());
+            tray::install(app.handle());
             Ok(())
         })
-        // Quitting stops the containers unless "keep running in background" is on.
+        // Closing the window quits, which stops the containers unless "keep running in
+        // background" is on. With that setting and a tray, it hides there instead.
         // `prevent_close` keeps the window up while `docker compose down` runs, so the
         // user sees the app still working instead of a window that vanishes mid-stop.
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                let app = window.app_handle().clone();
-                if backend::keep_running(&app) {
-                    return;
-                }
+                let app = window.app_handle();
                 api.prevent_close();
-                tauri::async_runtime::spawn(async move {
-                    let _ = backend::stop_stack(&app, None).await;
-                    app.exit(0);
-                });
+                if backend::keep_running(app) && tray::present(app) {
+                    let _ = window.hide();
+                } else {
+                    tray::quit(app);
+                }
             }
         })
         .run(tauri::generate_context!())

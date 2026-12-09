@@ -2,17 +2,14 @@
 // line, the status pill, Share and Download, and the kebab with Delete meeting.
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw, Trash2 } from "lucide-react";
 
 import { useFeatures } from "../api";
 import { minutes, participants as participantCount, shortDate, statusBadge } from "../format";
 import { Badge, LogoMark, Menu, cx, focusRing } from "../ui";
 import DownloadMenu from "./DownloadMenu";
 import ShareMenu from "./ShareMenu";
-
-const outline =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 " +
-  "dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800";
+import { useShortcuts } from "./shortcuts";
 
 /**
  * Detail page header: the breadcrumb and Share / Download at the top, then the logo tile,
@@ -25,11 +22,10 @@ const outline =
  * The title is a button: click it (or press Enter on it) to rename the meeting in place.
  * Enter or leaving the field saves, Escape throws the edit away.
  *
- * The kebab next to Download holds "Delete meeting"; the page owns the confirmation and
- * the navigation, so this component only asks.
- *
+ * The kebab next to Download holds "Regenerate summary" (when the page passes onRegenerate)
+ * and "Delete meeting"; the page owns the dialogs, so this component only asks.
  */
-export default function MeetingHeader({ meeting, onRename, onDelete }) {
+export default function MeetingHeader({ meeting, onRename, onDelete, onRegenerate }) {
   const features = useFeatures();
   const [error, setError] = useState("");
 
@@ -46,6 +42,8 @@ export default function MeetingHeader({ meeting, onRename, onDelete }) {
     setError("");
     setEditing(true);
   }
+
+  useShortcuts({ e: startEditing });
 
   // The title button only exists once editing is over, so focus has to be restored after
   // the re-render. Clicking somewhere else (blur) must not pull focus back to the title.
@@ -106,7 +104,10 @@ export default function MeetingHeader({ meeting, onRename, onDelete }) {
           {onDelete && (
             <Menu
               label="Meeting actions"
-              items={[{ label: "Delete meeting", icon: Trash2, danger: true, onSelect: onDelete }]}
+              items={[
+                ...(onRegenerate ? [{ label: "Regenerate summary", icon: RefreshCw, onSelect: onRegenerate }] : []),
+                { label: "Delete meeting", icon: Trash2, danger: true, onSelect: onDelete },
+              ]}
             />
           )}
         </div>
@@ -160,7 +161,7 @@ export default function MeetingHeader({ meeting, onRename, onDelete }) {
                 type="button"
                 onClick={startEditing}
                 disabled={!onRename}
-                title={onRename ? "Rename meeting" : undefined}
+                title={onRename ? "Rename meeting (e)" : undefined}
                 className={cx(
                   "-mx-1 block max-w-full truncate rounded-lg px-1 text-left text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100",
                   onRename && "hover:bg-zinc-100 dark:hover:bg-zinc-800",

@@ -10,6 +10,10 @@ const APP_URL = "http://127.0.0.1:8000";
 const POLL_MS = 2000;
 const FIRST_RUN_MS = 15 * 60 * 1000; // pulling the image plus model downloads on a slow line
 
+// First-run checks (R2.18).
+const NEED_DISK = 6e9; // the images plus the first models
+const NEED_DOCKER_MEMORY = 4e9; // Docker Desktop's "4 GB" reports a little more than this
+
 const tauri = window.__TAURI__ || {};
 const invoke = tauri.core?.invoke;
 const listen = tauri.event?.listen;
@@ -24,9 +28,34 @@ const el = {
   panelList: document.getElementById("panel-list"),
   docs: document.getElementById("docs"),
   retry: document.getElementById("retry"),
+  goOn: document.getElementById("go-on"),
   toggleLogs: document.getElementById("toggle-logs"),
   logs: document.getElementById("logs"),
+  settings: document.getElementById("settings"),
+  settingsDialog: document.getElementById("settings-dialog"),
+  settingsMessage: document.getElementById("settings-message"),
+  settingsClose: document.getElementById("settings-close"),
   keepRunning: document.getElementById("keep-running"),
+  autostart: document.getElementById("autostart"),
+  gpu: document.getElementById("gpu"),
+  pinned: document.getElementById("pinned"),
+  openData: document.getElementById("open-data"),
+  openLogs: document.getElementById("open-logs"),
+  deleteAll: document.getElementById("delete-all"),
+  deleteDialog: document.getElementById("delete-dialog"),
+  deleteForm: document.getElementById("delete-form"),
+  deleteWord: document.getElementById("delete-word"),
+  deleteCancel: document.getElementById("delete-cancel"),
+  deleteGo: document.getElementById("delete-go"),
+  help: document.getElementById("help"),
+  helpDialog: document.getElementById("help-dialog"),
+  helpMessage: document.getElementById("help-message"),
+  helpClose: document.getElementById("help-close"),
+  installed: document.getElementById("installed"),
+  copyDiagnostics: document.getElementById("copy-diagnostics"),
+  saveLogs: document.getElementById("save-logs"),
+  checkUpdates: document.getElementById("check-updates"),
+  report: document.getElementById("report"),
   about: document.getElementById("about"),
   aboutDialog: document.getElementById("about-dialog"),
   aboutVersion: document.getElementById("about-version"),
@@ -41,6 +70,8 @@ let logLines = [];
 let logStreamStarted = false;
 let docsUrl = "";
 let running = false; // guards against a second Retry while a start is in flight
+let problem = ""; // what the failure panel says, for the diagnostics
+let abandoned = false; // the data was deleted while a start was waiting for the server
 let currentStep = ""; // the step in flight, so a thrown error can mark the right one failed
 
 /** The window title follows this page, so say which step the launcher is on. */
@@ -55,12 +86,20 @@ function setStatus(text, state = "busy") {
   if (state !== "busy") el.status.classList.add(state);
 }
 
+/** What each state is called next to the step. */
+const STATE_NAMES = { active: "Running", done: "Done", failed: "Failed" };
+
+function showState(item, state) {
+  item.classList.remove("active", "done", "failed");
+  if (state) item.classList.add(state);
+  item.querySelector(".step-state").textContent = STATE_NAMES[state] || "Waiting";
+}
+
 /** Mark one step active, done or failed; every other step keeps its own state. */
 function setStep(name, state) {
   for (const item of el.steps) {
     if (item.dataset.step !== name) continue;
-    item.classList.remove("active", "done", "failed");
-    if (state && state !== "idle") item.classList.add(state);
+    showState(item, state === "idle" ? "" : state);
     if (state === "active") {
       item.setAttribute("aria-current", "step");
       currentStep = name;
@@ -70,8 +109,10 @@ function setStep(name, state) {
 }
 
 function resetSteps() {
-  for (const item of el.steps) item.classList.remove("active", "done", "failed");
-  for (const item of el.steps) item.removeAttribute("aria-current");
+  for (const item of el.steps) {
+    showState(item, "");
+    item.removeAttribute("aria-current");
+  }
 }
 
 function appendLog(line) {
@@ -88,13 +129,16 @@ function showLogs(show) {
 }
 
 function hidePanel() {
+  problem = "";
   el.panel.hidden = true;
   el.retry.hidden = true;
+  el.goOn.hidden = true;
 }
 
 function fail({ title, text, items = [], docs = "", logs = false }) {
   // Docker problems are not in the container logs; start-up problems are.
   if (logs) showLogs(true);
+  problem = `${title}: ${text}`;
   el.panel.hidden = false;
   el.panel.setAttribute("tabindex", "-1");
   el.panel.focus();
@@ -173,12 +217,49 @@ function dockerHelp(kind) {
   };
 }
 
+/** "4.2 GB" */
+function gigabytes(bytes) {
+  return `${(bytes / 1e9).toFixed(1)} GB`;
+}
+
+/** Remember a warning the user has accepted, so it is not shown on every start. */
+const MEMORY_KEY = "privmeet.memoryWarned";
+
+function memoryWarned() {
+  try {
+    return localStorage.getItem(MEMORY_KEY) === "1";
+  } catch {
+    return false; // storage is blocked: the worst case is seeing the warning again
+  }
+}
+
+/** What is worth saying before starting. Each entry is one line of the panel. */
+function warnings(check) {
+  const lines = [];
+  if (check.first_run && check.free_bytes !== null && check.free_bytes < NEED_DISK) {
+    lines.push(
+      `Only ${gigabytes(check.free_bytes)} of disk space is free. The first start downloads several gigabytes, so free up space until at least ${gigabytes(NEED_DISK)} is left.`,
+    );
+  }
+  const lowMemory = check.docker_memory !== null && check.docker_memory < NEED_DOCKER_MEMORY;
+  if (lowMemory && (check.first_run || !memoryWarned())) {
+    lines.push(
+      `Docker may use only ${gigabytes(check.docker_memory)} of memory. Long meetings can fail. ${
+        isWindows() || isMac()
+          ? "Raise the limit in Docker Desktop: Settings, Resources, Memory."
+          : "Close other programs while a meeting is processed, or use a machine with more memory."
+      }`,
+    );
+  }
+  return lines;
+}
+
 /** Wait until /api/system/ answers, printing how long it has been trying. */
 async function waitForServer(deadline) {
   const started = Date.now();
   for (;;) {
     const status = await invoke("backend_status");
-    if (status.running) return true;
+    if (status.running || abandoned) return status.running;
     if (Date.now() > deadline) return false;
     const seconds = Math.round((Date.now() - started) / 1000);
     setStatus(`Waiting for the server on 127.0.0.1:8000 · ${seconds}s`);
@@ -198,7 +279,8 @@ async function startLogStream() {
   }
 }
 
-async function run() {
+/** `accepted`: the user read the warnings and chose to go on. */
+async function run({ accepted = false } = {}) {
   if (running) return;
   if (!invoke) {
     fail({
@@ -208,7 +290,9 @@ async function run() {
     return;
   }
   running = true;
+  abandoned = false;
   el.retry.disabled = true;
+  el.deleteAll.disabled = true; // not while containers are being created
   hidePanel();
   resetSteps();
   showLogs(false);
@@ -238,21 +322,52 @@ async function run() {
     setStep("docker", "done");
     setStep("start", "active");
 
+    const check = await invoke("preflight");
+    if (check.port === "other") {
+      setStep("start", "failed");
+      fail({
+        title: "Port 8000 is in use",
+        text: "Another program on this computer is using port 8000, which PrivMeet needs. PrivMeet was not started.",
+        items: [
+          "Close that program, then press Retry",
+          isWindows() ? "To find it: netstat -ano | findstr :8000" : "To find it: ss -ltnp 'sport = :8000'",
+        ],
+      });
+      return;
+    }
+    const concerns = accepted ? [] : warnings(check);
+    if (concerns.length) {
+      setStep("start", "idle");
+      fail({
+        title: "Before PrivMeet starts",
+        text: "PrivMeet can start, but you may run into this:",
+        items: concerns,
+      });
+      el.goOn.hidden = false;
+      return;
+    }
+
     // Someone may have left the stack up ("keep running"): reuse it instead of restarting.
     const already = await invoke("backend_status");
     if (!already.running) {
       setTitle("Starting PrivMeet");
-      setStatus("Starting PrivMeet (first run downloads about 2 GB)…");
+      if (check.first_run) {
+        setStatus("Downloading PrivMeet (about 2 GB)…");
+        await invoke("pull_backend");
+      }
+      setStatus("Starting PrivMeet…");
       await startLogStream();
       const output = await invoke("start_backend");
       if (output) appendLog(output);
     }
+    el.deleteAll.disabled = false;
     setStep("start", "done");
     setStep("wait", "active");
     setTitle("Waiting for the server");
     setStatus("Waiting for the server on 127.0.0.1:8000…");
 
     const ready = await waitForServer(Date.now() + FIRST_RUN_MS);
+    if (abandoned) return;
     if (!ready) {
       setStep("wait", "failed");
       fail({
@@ -265,6 +380,9 @@ async function run() {
     }
 
     setStep("wait", "done");
+    if (el.settingsDialog.open || el.helpDialog.open) setStatus("PrivMeet is ready. Close this panel to open it.", "done");
+    await panelsClosed();
+    if (abandoned) return;
     setTitle("Opening");
     setStatus("Opening PrivMeet…", "done");
     window.location.replace(APP_URL);
@@ -281,27 +399,131 @@ async function run() {
   } finally {
     running = false;
     el.retry.disabled = false;
+    el.deleteAll.disabled = false;
   }
 }
 
-// --- keep running in background ------------------------------------------------
+// --- settings -------------------------------------------------------------------
 
-async function loadSetting() {
+function say(text, isError = false) {
+  el.settingsMessage.textContent = text;
+  el.settingsMessage.classList.toggle("error", isError);
+}
+
+/** Put what is saved into the controls. Each part is read on its own, so one failing is not all. */
+async function loadSettings() {
   if (!invoke) return;
   try {
     const settings = await invoke("get_settings");
     el.keepRunning.checked = !!settings.keep_running;
+    el.gpu.value = settings.gpu || "auto";
+    el.pinned.value = settings.version || "";
   } catch (err) {
-    appendLog(`Could not read the settings: ${err}`);
+    say(`Could not read the settings: ${err}`, true);
+  }
+  try {
+    el.autostart.checked = await invoke("get_autostart");
+  } catch (err) {
+    el.autostart.disabled = true; // a desktop without login entries
+    appendLog(String(err));
   }
 }
 
-async function saveSetting() {
+async function saveSettings() {
   if (!invoke) return;
   try {
-    await invoke("set_settings", { settings: { keep_running: el.keepRunning.checked } });
+    const saved = await invoke("set_settings", {
+      settings: { keep_running: el.keepRunning.checked, gpu: el.gpu.value, version: el.pinned.value },
+    });
+    el.pinned.value = saved?.version ?? el.pinned.value;
+    say("Saved.");
   } catch (err) {
-    appendLog(`Could not save the setting: ${err}`);
+    say(String(err), true);
+  }
+}
+
+async function saveAutostart() {
+  const on = el.autostart.checked;
+  try {
+    await invoke("set_autostart", { on });
+    say("Saved.");
+  } catch (err) {
+    el.autostart.checked = !on; // it did not happen
+    say(String(err), true);
+  }
+}
+
+async function openFolder(which) {
+  try {
+    await invoke("open_folder", { which });
+  } catch (err) {
+    say(String(err), true);
+  }
+}
+
+function openSettings() {
+  say("");
+  if (!el.settingsDialog.open) el.settingsDialog.showModal();
+}
+
+/** Resolves once no panel is open: the app must not open over one the user is reading. */
+async function panelsClosed() {
+  for (;;) {
+    const open = [el.settingsDialog, el.helpDialog].find((dialog) => dialog.open);
+    if (!open) return;
+    await new Promise((resolve) => open.addEventListener("close", resolve, { once: true }));
+  }
+}
+
+async function deleteEverything() {
+  abandoned = true; // before the dialog closes: a finished start must not open the app now
+  el.deleteDialog.close();
+  el.settingsDialog.close();
+  setStatus("Deleting all PrivMeet data…");
+  resetSteps();
+  try {
+    await invoke("delete_all_data", { confirm: el.deleteWord.value });
+    fail({
+      title: "All PrivMeet data was deleted",
+      text: "PrivMeet is stopped. Press Retry to start again from empty.",
+    });
+  } catch (err) {
+    fail({ title: "The data could not be deleted", text: String(err) });
+  }
+}
+
+// --- help -----------------------------------------------------------------------
+
+/** The clipboard API needs a secure page, which not every webview counts this one as. */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    // fall through to the old way
+  }
+  const box = document.createElement("textarea");
+  box.value = text;
+  // Inside the open dialog: everything outside it is inert and cannot be selected.
+  el.helpDialog.appendChild(box);
+  box.select();
+  const copied = document.execCommand("copy");
+  box.remove();
+  if (!copied) throw new Error("The text could not be copied. Use Save logs to file.");
+}
+
+/** Run one help action and say what happened; its button is off meanwhile. */
+async function help(button, busy, action) {
+  button.disabled = true;
+  el.helpMessage.classList.remove("error");
+  el.helpMessage.textContent = busy;
+  try {
+    el.helpMessage.textContent = (await action()) || "";
+  } catch (err) {
+    el.helpMessage.classList.add("error");
+    el.helpMessage.textContent = String(err?.message || err);
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -315,6 +537,7 @@ async function loadAppInfo() {
     const info = await invoke("app_info");
     homepage = info.homepage || "";
     el.version.textContent = `v${info.version}`;
+    el.installed.textContent = `Version ${info.version} is installed. Opens the releases page in your browser.`;
     el.aboutVersion.textContent = `Version ${info.version}`;
     el.aboutAuthors.textContent = `By ${info.authors}`;
     el.aboutLicense.textContent = `${info.license} licensed · self-hosted, no account`;
@@ -325,9 +548,35 @@ async function loadAppInfo() {
 
 // --- wiring ---------------------------------------------------------------------
 
-el.retry.addEventListener("click", run);
+el.retry.addEventListener("click", () => run());
+el.goOn.addEventListener("click", () => {
+  try {
+    localStorage.setItem(MEMORY_KEY, "1");
+  } catch {
+    // see memoryWarned()
+  }
+  run({ accepted: true });
+});
 el.toggleLogs.addEventListener("click", () => showLogs(el.logs.hidden));
-el.keepRunning.addEventListener("change", saveSetting);
+el.settings.addEventListener("click", openSettings);
+el.settingsClose.addEventListener("click", () => el.settingsDialog.close());
+for (const control of [el.keepRunning, el.gpu, el.pinned]) control.addEventListener("change", saveSettings);
+el.autostart.addEventListener("change", saveAutostart);
+el.openData.addEventListener("click", () => openFolder("data"));
+el.openLogs.addEventListener("click", () => openFolder("logs"));
+el.deleteAll.addEventListener("click", () => {
+  el.deleteWord.value = "";
+  el.deleteGo.disabled = true;
+  el.deleteDialog.showModal();
+});
+el.deleteWord.addEventListener("input", () => {
+  el.deleteGo.disabled = el.deleteWord.value !== "DELETE";
+});
+el.deleteCancel.addEventListener("click", () => el.deleteDialog.close());
+el.deleteForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (el.deleteWord.value === "DELETE") deleteEverything();
+});
 el.docs.addEventListener("click", async () => {
   if (!docsUrl || !invoke) return;
   try {
@@ -336,6 +585,23 @@ el.docs.addEventListener("click", async () => {
     appendLog(`Could not open the browser: ${err}`);
   }
 });
+
+el.help.addEventListener("click", () => {
+  el.helpMessage.textContent = "";
+  el.helpDialog.showModal();
+});
+el.helpClose.addEventListener("click", () => el.helpDialog.close());
+el.copyDiagnostics.addEventListener("click", () =>
+  help(el.copyDiagnostics, "Collecting…", async () => {
+    await copyText(await invoke("diagnostics", { problem }));
+    return "Copied. Paste it wherever you ask for help.";
+  }),
+);
+el.saveLogs.addEventListener("click", () =>
+  help(el.saveLogs, "Collecting…", async () => `Saved to ${await invoke("save_logs", { problem })}`),
+);
+el.checkUpdates.addEventListener("click", () => help(el.checkUpdates, "", () => invoke("open_releases")));
+el.report.addEventListener("click", () => help(el.report, "Collecting…", () => invoke("report_problem")));
 
 el.about.addEventListener("click", () => el.aboutDialog.showModal());
 el.aboutClose.addEventListener("click", () => el.aboutDialog.close());
@@ -348,6 +614,25 @@ el.aboutHome.addEventListener("click", async () => {
   }
 });
 
-loadAppInfo();
-loadSetting();
-run();
+listen?.("pull-progress", ({ payload }) => {
+  setStatus(`Downloading ${payload.done} of ${payload.total} parts`);
+});
+
+/** The tray opens this page with #settings: show the panel, and start nothing until it is closed. */
+async function begin() {
+  loadAppInfo();
+  loadSettings();
+  if (window.location.hash === "#settings") {
+    openSettings();
+    setTitle("Settings");
+    setStatus("Close the settings to open PrivMeet.", "done");
+    await panelsClosed();
+    if (abandoned) return; // the data was deleted from this panel: do not start again
+  }
+  run();
+}
+
+window.addEventListener("hashchange", () => {
+  if (window.location.hash === "#settings") openSettings();
+});
+begin();

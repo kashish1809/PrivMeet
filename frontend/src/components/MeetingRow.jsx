@@ -4,7 +4,7 @@
 import { ExternalLink, FileText, MoreVertical, Trash2, Users } from "lucide-react";
 
 import { useFeatures } from "../api";
-import { Badge, Card, ProgressBar } from "../ui";
+import { Badge, Card, Checkbox, cx, focusRing, ProgressBar } from "../ui";
 import DownloadMenu from "./DownloadMenu";
 import { duration, isProcessing, minutes, participants, shortDate, statusBadge } from "../format";
 
@@ -17,9 +17,10 @@ const GROUP_SIZE = 5;
 /**
  * One meeting row, as "Recent Meetings" in the mockup: an icon tile, the title, the
  * "Oct 28, 2026 · 42 min · 4 participants" line, the status pill and a kebab. The title is
- * the link, so the menu button is never nested inside an anchor.
+ * the link, so the menu button is never nested inside an anchor. With `onSelect` (select mode)
+ * the row starts with a checkbox.
  */
-export default function MeetingRow({ meeting, onDelete }) {
+export default function MeetingRow({ meeting, onDelete, selected, onSelect }) {
   const features = useFeatures();
   const people = participants(meeting);
   const processing = isProcessing(meeting);
@@ -32,13 +33,26 @@ export default function MeetingRow({ meeting, onDelete }) {
     <Card className="px-4 py-3 sm:px-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
+          {onSelect && (
+            <Checkbox
+              checked={selected}
+              onChange={(on) => onSelect(meeting.id, on)}
+              label={`Select ${meeting.title}`}
+              hideLabel
+              className="mt-2"
+            />
+          )}
           <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400">
             <TileIcon className="size-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
             <a
               href={`#/m/${meeting.id}`}
-              className="block truncate text-sm font-medium text-zinc-900 hover:text-primary-700 dark:text-zinc-100 dark:hover:text-primary-300"
+              data-meeting-link
+              className={cx(
+                "block truncate rounded text-sm font-medium text-zinc-900 hover:text-primary-700 dark:text-zinc-100 dark:hover:text-primary-300",
+                focusRing,
+              )}
             >
               {meeting.title}
             </a>

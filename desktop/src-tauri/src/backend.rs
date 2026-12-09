@@ -11,17 +11,20 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use tauri::path::BaseDirectory;
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 use tokio::process::{Child, Command};
 
+use crate::preflight::PullCount;
+
 /// Compose project name, so `up`/`down`/`logs` always address the same stack.
-const PROJECT: &str = "privmeet";
+pub const PROJECT: &str = "privmeet";
 
 /// Where the app answers once the stack is healthy.
-const API_HOST: &str = "127.0.0.1";
-const API_PORT: u16 = 8000;
+pub const API_HOST: &str = "127.0.0.1";
+pub const API_PORT: u16 = 8000;
 const API_PATH: &str = "/api/system/";
 
 /// Timeout for the status probe, so a half-started stack cannot hang the launcher.
@@ -51,7 +54,7 @@ pub struct BackendStatus {
 pub struct Logs(Mutex<Option<Child>>);
 
 /// Run docker with `args` and return trimmed stdout, or the trimmed stderr as the error.
-async fn docker_capture(args: &[&str]) -> Result<String, String> {
+pub async fn docker_capture(args: &[&str]) -> Result<String, String> {
     let out = Command::new("docker")
         .args(args)
         .output()
@@ -171,11 +174,70 @@ fn compose_command(dir: &Path, gpu: bool) -> Command {
     cmd
 }
 
+/// The compose command for the bundled stack, following the launcher's settings: the GPU
+/// override when there is a GPU and it is not turned off, and the pinned version if there is one.
+pub async fn compose(app: &AppHandle, dir: Option<String>) -> Result<Command, String> {
+    let settings = load_settings(app);
+    let dir = compose_dir(app, dir)?;
+    let mut cmd = compose_command(&dir, settings.gpu != "off" && has_nvidia().await);
+    if !settings.version.is_empty() {
+        cmd.env("PRIVMEET_VERSION", &settings.version); // wins over the same name in .env
+    }
+    Ok(cmd)
+}
+
+/// How far a download is. Sent to the launcher as `pull-progress`.
+#[derive(Serialize, Clone)]
+struct PullProgress {
+    done: usize,
+    total: usize,
+}
+
+/// Download the images, telling the launcher how many parts are here. Compose prints plain
+/// lines when its output is not a terminal; the launcher never sees them unless it fails.
+#[tauri::command]
+pub async fn pull_backend(app: AppHandle) -> Result<(), String> {
+    let mut child = compose(&app, None)
+        .await?
+        .arg("pull")
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Could not run docker compose pull: {e}"))?;
+    let stderr = child.stderr.take().ok_or("docker compose pull gave no output")?;
+
+    let mut count = PullCount::default();
+    let mut last: Vec<String> = Vec::new(); // the end of the output, for an error message
+    let mut lines = BufReader::new(stderr).lines();
+    while let Ok(Some(line)) = lines.next_line().await {
+        if count.read(&line) {
+            let (done, total) = count.counts();
+            let _ = app.emit("pull-progress", PullProgress { done, total });
+        } else if !line.trim().is_empty() {
+            last.push(line.trim().to_string());
+            if last.len() > 5 {
+                last.remove(0);
+            }
+        }
+    }
+    let status = child.wait().await.map_err(|e| format!("docker compose pull did not finish: {e}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("The download failed. {}", last.join(" ")))
+    }
+}
+
 /// Start the stack in the background. Returns compose's output, or its error text.
 #[tauri::command]
 pub async fn start_backend(app: AppHandle, dir: Option<String>) -> Result<String, String> {
-    let dir = compose_dir(&app, dir)?;
-    let out = compose_command(&dir, has_nvidia().await)
+    start_stack(&app, dir).await
+}
+
+/// The body of `start_backend`, reusable from the tray.
+pub async fn start_stack(app: &AppHandle, dir: Option<String>) -> Result<String, String> {
+    let out = compose(app, dir)
+        .await?
         .args(["up", "-d", "--remove-orphans"])
         .output()
         .await
@@ -197,14 +259,19 @@ pub async fn stop_backend(app: AppHandle, dir: Option<String>) -> Result<String,
 
 /// The body of `stop_backend`, reusable from the window-close handler.
 pub async fn stop_stack(app: &AppHandle, dir: Option<String>) -> Result<String, String> {
-    let dir = compose_dir(app, dir)?;
-    let out = compose_command(&dir, has_nvidia().await)
-        .args(["down", "--remove-orphans"])
+    down(app, dir, &["down", "--remove-orphans"]).await?;
+    Ok("Stack stopped.".to_string())
+}
+
+async fn down(app: &AppHandle, dir: Option<String>, args: &[&str]) -> Result<(), String> {
+    let out = compose(app, dir)
+        .await?
+        .args(args)
         .output()
         .await
         .map_err(|e| format!("Could not run docker compose: {e}"))?;
     if out.status.success() {
-        Ok("Stack stopped.".to_string())
+        Ok(())
     } else {
         let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
         Err(if stderr.is_empty() { "docker compose down failed".to_string() } else { stderr })
@@ -213,10 +280,36 @@ pub async fn stop_stack(app: &AppHandle, dir: Option<String>) -> Result<String, 
 
 /// Launcher settings, kept in the app data directory so a quit can read them without
 /// the webview. Fields default, so an older file with fewer keys still loads.
-#[derive(Serialize, Deserialize, Clone, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
 pub struct Settings {
-    #[serde(default)]
     pub keep_running: bool,
+    /// "auto" or "off". Off never adds compose.gpu.yml.
+    pub gpu: String,
+    /// A PrivMeet release to stay on, or empty for the latest.
+    pub version: String,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings { keep_running: false, gpu: "auto".to_string(), version: String::new() }
+    }
+}
+
+impl Settings {
+    /// Trim, and refuse what the stack could not use. The version becomes part of an image name.
+    fn checked(mut self) -> Result<Settings, String> {
+        self.version = self.version.trim().to_string();
+        let first = self.version.chars().next().map_or(true, |c| c.is_ascii_alphanumeric() || c == '_');
+        let rest = self.version.chars().all(|c| c.is_ascii_alphanumeric() || "_.-".contains(c));
+        if !first || !rest || self.version.len() > 128 {
+            return Err(format!("\"{}\" is not a version. Use one such as 0.1.0.", self.version));
+        }
+        if self.gpu != "auto" && self.gpu != "off" {
+            return Err("GPU must be auto or off.".to_string());
+        }
+        Ok(self)
+    }
 }
 
 fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {
@@ -234,7 +327,8 @@ fn load_settings(app: &AppHandle) -> Settings {
     settings_path(app)
         .ok()
         .and_then(|path| std::fs::read_to_string(path).ok())
-        .and_then(|text| serde_json::from_str(&text).ok())
+        .and_then(|text| serde_json::from_str::<Settings>(&text).ok())
+        .and_then(|settings| settings.checked().ok())
         .unwrap_or_default()
 }
 
@@ -252,11 +346,52 @@ pub fn get_settings(app: AppHandle) -> Settings {
 /// Save the launcher settings and return what was stored.
 #[tauri::command]
 pub fn set_settings(app: AppHandle, settings: Settings) -> Result<Settings, String> {
+    let settings = settings.checked()?;
     let path = settings_path(&app)?;
     let text = serde_json::to_string_pretty(&settings)
         .map_err(|e| format!("Could not serialise the settings: {e}"))?;
     std::fs::write(&path, text).map_err(|e| format!("Could not write {}: {e}", path.display()))?;
     Ok(settings)
+}
+
+/// Whether PrivMeet opens when the user logs in. The system holds this one, not our file.
+#[tauri::command]
+pub fn get_autostart(app: AppHandle) -> Result<bool, String> {
+    app.autolaunch().is_enabled().map_err(|e| format!("Could not read \"Start on login\": {e}"))
+}
+
+#[tauri::command]
+pub fn set_autostart(app: AppHandle, on: bool) -> Result<bool, String> {
+    let manager = app.autolaunch();
+    let changed = if on { manager.enable() } else { manager.disable() };
+    changed.map_err(|e| format!("Could not change \"Start on login\": {e}"))?;
+    Ok(on)
+}
+
+/// Open the folder with the compose files and settings, or the one for saved logs. The caller
+/// names one of the two, so the page cannot open any other path.
+#[tauri::command]
+pub fn open_folder(app: AppHandle, which: String) -> Result<(), String> {
+    let dir = match which.as_str() {
+        "data" => app.path().app_data_dir(),
+        "logs" => app.path().app_log_dir(),
+        _ => return Err("Unknown folder.".to_string()),
+    }
+    .map_err(|e| format!("Could not find the folder: {e}"))?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| format!("Could not open {}: {e}", dir.display()))
+}
+
+/// Remove the containers and the volumes with every meeting, recording and model. The typed
+/// word is checked here too, so nothing but the confirm box can start it.
+#[tauri::command]
+pub async fn delete_all_data(app: AppHandle, confirm: String) -> Result<(), String> {
+    if confirm != "DELETE" {
+        return Err("Type DELETE to confirm.".to_string());
+    }
+    down(&app, None, &["down", "-v", "--remove-orphans"]).await
 }
 
 /// Open an install guide in the user's browser. Only http(s) is allowed, so a bad value
@@ -330,10 +465,10 @@ pub async fn backend_logs(
     state: State<'_, Logs>,
     dir: Option<String>,
 ) -> Result<(), String> {
-    let dir = compose_dir(&app, dir)?;
     stop_log_stream(&state).await;
 
-    let mut child = compose_command(&dir, has_nvidia().await)
+    let mut child = compose(&app, dir)
+        .await?
         .args(["logs", "-f", "--tail", "80", "--no-color"])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -372,4 +507,26 @@ where
         }
         let _ = app.emit("backend-log-end", ());
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn older_settings_files_still_load() {
+        let old: Settings = serde_json::from_str(r#"{"keep_running": true}"#).unwrap();
+        assert_eq!(old, Settings { keep_running: true, gpu: "auto".into(), version: String::new() });
+    }
+
+    #[test]
+    fn refuses_a_version_that_is_not_an_image_tag() {
+        let with = |version: &str| Settings { version: version.into(), ..Settings::default() }.checked();
+        assert_eq!(with(" 0.2.1-rc1 ").unwrap().version, "0.2.1-rc1");
+        assert!(with("").is_ok());
+        for bad in ["1.0 latest", "../x", "-rc", "a/b", "1:2", "$(id)", &"9".repeat(129)] {
+            assert!(with(bad).is_err(), "{bad}");
+        }
+        assert!(Settings { gpu: "on".into(), ..Settings::default() }.checked().is_err());
+    }
 }

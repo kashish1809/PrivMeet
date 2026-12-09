@@ -25,15 +25,21 @@ function parse(text) {
 
 function failure(status, statusText, data) {
   const message = (data && data.error) || [status, statusText].filter(Boolean).join(" ");
-  return new Error(message || "Request failed.");
+  return Object.assign(new Error(message || "Request failed."), { status });
+}
+
+/** The server could not be reached at all, as opposed to answering with an error. */
+function unreachable(message = "Cannot reach PrivMeet.") {
+  return Object.assign(new Error(message), { offline: true });
 }
 
 /**
  * JSON request. `body` is serialised; the CSRF header is added for every write.
- * Resolves to the parsed JSON (null for 204), rejects with Error(data.error).
+ * Resolves to the parsed JSON (null for 204), rejects with Error(data.error) carrying `status`,
+ * or with an Error carrying `offline: true` when the server cannot be reached.
  */
 export async function api(path, { method = "GET", body, headers = {} } = {}) {
-  const res = await fetch(path, {
+  const request = {
     method,
     credentials: "same-origin",
     headers: {
@@ -42,8 +48,16 @@ export async function api(path, { method = "GET", body, headers = {} } = {}) {
       ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = parse(await res.text());
+  };
+  let res;
+  let text;
+  try {
+    res = await fetch(path, request);
+    text = await res.text(); // a server that stops half way through an answer fails here
+  } catch {
+    throw unreachable();
+  }
+  const data = parse(text);
   if (!res.ok) throw failure(res.status, res.statusText, data);
   return data;
 }
@@ -67,7 +81,7 @@ export function upload(path, formData, onProgress = () => {}) {
       if (xhr.status >= 200 && xhr.status < 300) resolve(data);
       else reject(failure(xhr.status, xhr.statusText, data));
     });
-    xhr.addEventListener("error", () => reject(new Error("Upload failed: network error.")));
+    xhr.addEventListener("error", () => reject(unreachable("Upload failed: network error.")));
     xhr.addEventListener("abort", () => reject(new Error("Upload cancelled.")));
 
     xhr.send(formData);
@@ -137,8 +151,10 @@ export const meetingAudioUrl = (id) => `/api/meetings/${id}/audio`;
 export const getTags = () => api("/api/tags/");
 export const getActionItems = () => api("/api/action-items/");
 
-/** Any export: md, txt, json, srt, vtt, docx, odt, ics, mp3, opus, html (the share page). */
+/** Any export of the notes: md, txt, json, srt, vtt, docx, odt, ics, html (the share page). */
 export const exportUrl = (id, fmt = "md") => `/api/meetings/${id}/export.${fmt}`;
+/** The recording converted for sharing: mp3 or opus. */
+export const audioExportUrl = (id, fmt) => `/api/meetings/${id}/audio.${fmt}`;
 /** The Markdown export, the one every server has had since Day 1. */
 export const meetingExportUrl = (id) => exportUrl(id, "md");
 

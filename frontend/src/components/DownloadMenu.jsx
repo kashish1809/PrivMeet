@@ -11,13 +11,15 @@ import {
   FileText,
   FileType,
   Music,
+  Printer,
   Subtitles,
   Table,
 } from "lucide-react";
 
-import { exportUrl, meetingAudioUrl } from "../api";
+import { audioExportUrl, exportUrl, getMeeting, meetingAudioUrl } from "../api";
 import { IconButton, toast, cx, focusRing } from "../ui";
 import { actionItemRows, downloadCsv, fileName, saveBlob, transcriptRows } from "./exportCsv";
+import { printMeeting } from "./printMeeting";
 
 /**
  * The Download menu: every format the meeting can leave in, grouped by what it is.
@@ -62,7 +64,7 @@ function follow(url) {
  * are converted on the server before the first byte arrives - and the original audio the
  * extension its content type implies.
  */
-async function downloadFile(url, title, fallbackExt) {
+export async function downloadFile(url, title, fallbackExt) {
   const res = await fetch(url, { credentials: "same-origin" });
   if (!res.ok) {
     let message = "Could not download that file.";
@@ -95,13 +97,19 @@ export function hasDatedActionItem(meeting) {
   });
 }
 
+/** A list row carries no transcript, notes or action items: fetch the whole meeting for those. */
+const whole = async (meeting) => (meeting.segments ? meeting : getMeeting(meeting.id));
+
 /** Every group of downloads for this meeting, in menu order. */
 export function downloadGroups(meeting, features) {
   const has = (key) => !!features?.has?.(key);
   const id = meeting?.id;
   const groups = [];
 
-  const notes = [{ label: "Markdown (.md)", icon: FileText, onSelect: () => follow(exportUrl(id, "md")) }];
+  const notes = [
+    { label: "PDF (print / save)", icon: Printer, onSelect: async () => printMeeting(await whole(meeting)) },
+    { label: "Markdown (.md)", icon: FileText, onSelect: () => follow(exportUrl(id, "md")) },
+  ];
   if (has("exports")) {
     notes.push({ label: "Plain text (.txt)", icon: FileText, onSelect: () => follow(exportUrl(id, "txt")) });
     notes.push({ label: "JSON (.json)", icon: FileJson, onSelect: () => follow(exportUrl(id, "json")) });
@@ -113,7 +121,7 @@ export function downloadGroups(meeting, features) {
   groups.push({ key: "notes", label: "Notes", items: notes });
 
   const transcript = [
-    { label: "Transcript (CSV)", icon: Table, onSelect: () => downloadCsv(fileName(meeting.title, "transcript.csv"), transcriptRows(meeting)) },
+    { label: "Transcript (CSV)", icon: Table, onSelect: async () => downloadCsv(fileName(meeting.title, "transcript.csv"), transcriptRows(await whole(meeting))) },
   ];
   if (has("exports")) {
     transcript.push({ label: "Subtitles (SRT)", icon: Subtitles, onSelect: () => follow(exportUrl(id, "srt")) });
@@ -122,19 +130,24 @@ export function downloadGroups(meeting, features) {
   groups.push({ key: "transcript", label: "Transcript", items: transcript });
 
   const items = meeting?.action_items || [];
+  const unknown = !meeting?.action_items; // a list row: the server decides when it is chosen
   const actions = [];
-  if (items.length) {
+  if (items.length || unknown) {
     actions.push({
       label: "Action items (CSV)",
       icon: Table,
-      onSelect: () => downloadCsv(fileName(meeting.title, "action-items.csv"), actionItemRows(meeting)),
+      onSelect: async () => {
+        const full = await whole(meeting);
+        if (!full.action_items?.length) throw new Error("This meeting has no action items.");
+        downloadCsv(fileName(meeting.title, "action-items.csv"), actionItemRows(full));
+      },
     });
   }
   if (has("exports-ics")) {
     actions.push({
       label: "Calendar (.ics)",
       icon: CalendarDays,
-      disabled: !items.length || !hasDatedActionItem(meeting),
+      disabled: !unknown && !hasDatedActionItem(meeting),
       hint: "No action item has a date",
       // Fetched rather than followed: when no due date resolves, the server answers 404 with
       // the reason, and that message is worth showing.
@@ -151,9 +164,9 @@ export function downloadGroups(meeting, features) {
       onSelect: () => downloadFile(meetingAudioUrl(id), meeting.title, "audio"),
     });
   }
-  if (has("audio-exports")) {
-    audio.push({ label: "Audio (MP3)", icon: Music, slow: true, onSelect: () => downloadFile(exportUrl(id, "mp3"), meeting.title, "mp3") });
-    audio.push({ label: "Audio (Opus, smallest)", icon: Music, slow: true, onSelect: () => downloadFile(exportUrl(id, "opus"), meeting.title, "opus") });
+  if (has("audio-exports") && meeting?.has_audio !== false) {
+    audio.push({ label: "Audio (MP3)", icon: Music, slow: true, onSelect: () => downloadFile(audioExportUrl(id, "mp3"), meeting.title, "mp3") });
+    audio.push({ label: "Audio (Opus, smallest)", icon: Music, slow: true, onSelect: () => downloadFile(audioExportUrl(id, "opus"), meeting.title, "opus") });
   }
   groups.push({ key: "audio", label: "Audio", items: audio });
 

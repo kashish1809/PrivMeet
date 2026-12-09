@@ -39,16 +39,23 @@ stream (`backend-log` events, last 400 lines kept in the page).
 
 ## Settings
 
-`<app data>/launcher-settings.json` holds the launcher's own settings:
+The gear on the launcher, or "Desktop settings…" in the tray. `<app data>/launcher-settings.json`
+holds them:
 
 ```json
-{ "keep_running": false }
+{ "keep_running": false, "gpu": "auto", "version": "" }
 ```
 
-`keep_running: false` means quitting runs `docker compose down` first (volumes are
-kept). `true` leaves the containers running so the next launch reaches step 2 with
-the stack already up. The file is read on window close, so the choice survives a
-crash of the webview.
+| Setting | What it does |
+|---|---|
+| Keep running in background | off: quitting runs `docker compose down` (volumes are kept). On: closing the window hides it to the tray and the containers stay up. |
+| Start on login | `tauri-plugin-autostart`; the system holds this one. |
+| GPU | Auto adds `compose.gpu.yml` when `nvidia-smi` works; Off never does. |
+| Version | a release to stay on, passed to compose as `PRIVMEET_VERSION`. Empty is the latest. |
+| Folders | the app data folder (compose files, settings) and the logs folder. |
+| Delete all PrivMeet data | `docker compose down -v`, after DELETE is typed. |
+
+GPU and version are used the next time the stack starts.
 
 ## Prerequisites
 
@@ -115,6 +122,42 @@ start anything.
   ```
   which rewrites `src-tauri/icons/*` plus `desktop/app-icon.png`'s source. Redo it, then
   check the launcher/start-menu entry in a real install.
+
+## System tray (R2.17)
+
+`src/tray.rs` adds a tray icon: Open PrivMeet, a status line, Start or Stop PrivMeet, Quit.
+Closing the window hides it there when "keep running in background" is on; otherwise it quits.
+Quit stops the stack unless that setting is on.
+
+| | Result |
+|---|---|
+| Linux | Needs `libayatana-appindicator3` (the bundler adds it to the .deb; the Arch package needs `libayatana-appindicator`). Without it the app runs with no tray. A click opens the menu: the desktop gives the app no left-click event. |
+| Windows | Left click shows the window, right click opens the menu. Compiled for `x86_64-pc-windows-msvc`, not run: no Windows machine was available. |
+
+## First-run checks (R2.18)
+
+`src/preflight.rs` measures, the launcher decides and explains. How to see each message:
+
+| Check | Message when | Try it |
+|---|---|---|
+| Port 8000 | another program has it; PrivMeet is not started | `python3 -m http.server 8000`, then open the app |
+| Disk | an image is missing and under 6 GB is free where Docker keeps images | run with Docker's data on a small disk |
+| Docker memory | Docker may use under 4 GB | Docker Desktop, Settings, Resources, Memory |
+| Download | an image is missing: "Downloading n of m parts" | `docker image rm ghcr.io/kashish1809/privmeet:latest` |
+
+A PrivMeet that already answers on port 8000, or whose container is still starting, is reused.
+
+## Diagnostics and help (R2.20)
+
+Help on the launcher, `src/diagnostics.rs` behind it:
+
+- **Copy diagnostics / Save logs to file:** app version, system, Docker and Compose versions,
+  `docker compose ps`, the problem shown and the last 200 log lines.
+- **Nothing from a meeting:** a server line is kept only when it starts in a known way, and a line
+  about one meeting loses its error text. When the server gets a new log line, add its start to
+  `KNOWN`, or it is left out.
+- **Check for updates / Report a problem:** open the browser. The app sends nothing itself, and
+  the user reads the issue before sending it.
 
 ## Verified
 
