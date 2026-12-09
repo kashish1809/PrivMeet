@@ -269,6 +269,8 @@ These three are stored in this browser, not on the server.
 
 ### Appearance
 
+![Settings, Appearance tab: a card for each of the eleven themes, Custom last with its pencil](screenshots/settings-appearance-indigo.png)
+
 A card per theme, with a small preview and a caption, and a ring on the chosen one. Eleven:
 Indigo (default), Teal, Amber, Slate (light), Sakura, Pine, Dawn (light), Glacier (light), Neon
 Drive, Meadow (light), and **Custom** last. The pencil on the Custom card opens its editor:
@@ -277,6 +279,14 @@ check for body text, links and buttons. **Font** switches between the pixel font
 and a normal one.
 
 Picking a theme re-colours every screen at once, including the landscape behind the page.
+
+The same two screens in the other three themes of the mockup:
+
+| Theme | Home | Meeting page |
+|---|---|---|
+| Teal | ![Home in the Teal theme](screenshots/home-teal.png) | ![The meeting page in the Teal theme](screenshots/meeting-summary-teal.png) |
+| Amber | ![Home in the Amber theme](screenshots/home-amber.png) | ![The meeting page in the Amber theme](screenshots/meeting-summary-amber.png) |
+| Slate (light) | ![Home in the Slate light theme](screenshots/home-slate.png) | ![The meeting page in the Slate light theme](screenshots/meeting-summary-slate.png) |
 
 ## What stays on your machine
 
