@@ -110,3 +110,30 @@ ffmpeg -y -i "$dir\meeting.wav" -b:a 64k "$dir\meeting.mp3"
 ffmpeg -y -f lavfi -i "color=c=0x151d36:s=640x360:r=10" -i "$dir\meeting.wav" -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac "$dir\meeting.mp4"
 ffmpeg -y -i "$dir\meeting.wav" -c:a libopus -b:a 32k "$dir\meeting.webm"
 ```
+
+## Reproduce: the measurement
+
+Start the server on a fresh `DATA_DIR` (here `TIER=low PORT=8766`), then, per file, upload it
+with the CSRF cookie and header, poll `GET /api/meetings/<id>/` every 500 ms until `done` or
+`failed`, and keep the highest working set of the server and of Ollama seen while polling:
+
+```powershell
+$base = "http://127.0.0.1:8766"
+$web = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+Invoke-RestMethod "$base/api/system/" -WebSession $web | Out-Null
+$token = ($web.Cookies.GetCookies($base) | Where-Object Name -eq "csrftoken").Value
+$h = @{ "X-CSRFToken" = $token }
+Invoke-RestMethod "$base/api/settings/" -Method Patch -WebSession $web -Headers $h -ContentType "application/json" -Body '{"diarize": true}'
+$m = curl.exe -s -b "csrftoken=$token" -H "X-CSRFToken: $token" -F "file=@$env:TEMP\pm-e2e\meeting.mp3" "$base/api/meetings/" | ConvertFrom-Json
+$t0 = Get-Date; $peak = 0
+do {
+  Start-Sleep -Milliseconds 500
+  $m = Invoke-RestMethod "$base/api/meetings/$($m.id)/" -WebSession $web
+  $mb = (Get-Process privmeet-server, ollama* -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum / 1MB
+  $peak = [math]::Max($peak, $mb)
+} while ($m.status -notin "done", "failed")
+"{0} in {1:n1} s, peak {2:n0} MB" -f $m.status, ((Get-Date) - $t0).TotalSeconds, $peak
+```
+
+With Docker, read the same peaks from `docker stats --no-stream web ollama` in the loop instead
+of `Get-Process`.
