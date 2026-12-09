@@ -4,6 +4,8 @@
 //! Configuration: config.rs.
 
 mod api;
+#[cfg(test)]
+mod api_tests;
 mod audio;
 mod backup;
 mod cli;
