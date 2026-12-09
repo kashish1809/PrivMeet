@@ -3,8 +3,8 @@
 # server   the Rust server (native/server): build and unit tests.
 # frontend production build of the Vite/React app, to prove it still compiles.
 #
-# API tests join with T1.6 and T2.6 (WT3.6). Image builds stay out of CI: they
-# are large, and W3.2 builds them on version tags.
+# `cargo test` runs the unit tests (T1.6) and the in-process API tests (T2.6).
+# Image builds stay out of CI: they are large, and W3.2 builds them on version tags.
 
 name: CI
 
@@ -27,8 +27,9 @@ jobs:
         working-directory: native/server
     steps:
       - uses: actions/checkout@v4
-      # bindgen needs clang; whisper.cpp builds with cmake
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang cmake
+      # bindgen needs clang; whisper.cpp builds with cmake; ffprobe lets the API tests
+      # accept a real upload (without it that one test skips itself)
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang cmake ffmpeg
       # pinned: see native/server/rust-toolchain.toml
       - uses: dtolnay/rust-toolchain@1.98.1
       - uses: Swatinem/rust-cache@v2

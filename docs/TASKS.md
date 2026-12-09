@@ -19,20 +19,18 @@ Harsha joined after Day 5 with a **docs track** of 6 tasks (`D4.1`–`D4.6`). It
 - **UI mockup (v2): `docs/ui/mockup.webp`.** It is the look for every screen.
 - `docs/ui/mockup-v1.webp` is the old mockup. Use it only for the **layout** of screens v2 does not draw (Record / Live, Settings, the Meetings list filters). Colors, cards, buttons and the sidebar always come from v2.
 
-## Status (2026-12-08)
+## Status (2026-12-09)
 Days 1–5 are done and merged into `main` for all three people. Days 1 and 2 task text is in git history (`git log -p docs/TASKS.md`); Days 3–5 stay below for reference.
 
 ### Where everyone is
 | Person | Done and merged | Still open | Next |
 |---|---|---|---|
-| **Vinayak** | Days 1–5, R1.1–R1.21; R1.22 cut; the History / Tools stubs removed | nothing | Day 6: T1.6 + UT1.6 |
-| **Kashish** | Days 1–5, R2.1–R2.20 (R2.7 #68, R2.9 #69, R2.10–R2.20 #70–#80) | nothing | Day 6: T2.6 + AT2.6 |
-| **Karthik** | Days 1–5 (no R track) | nothing (`libayatana-appindicator` added to the PKGBUILD on `fix/karthik/pkgbuild-appindicator`) | Day 6: T3.6 + WT3.6 |
-| **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67), D4.6 | **D4.3** screenshots (on its branch, waiting for its PR) | D4.3 |
-| **Karthik** | Days 1–5 (no R track) | **PKGBUILD:** add `libayatana-appindicator` to `packaging/arch/PKGBUILD` so the tray (R2.17) works on Arch. The .deb gets it from the bundler. | Day 6: T3.6 + WT3.6 |
-| **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67) | D4.3 done on its branch. **D4.6** file headers: the branch exists but is not merged and conflicts with `main` (the R2 tasks added and deleted files): update it from `main`, add headers to the new files, then open the PR. | D4.3, D4.6 |
+| **Vinayak** | Days 1–5, R1.1–R1.21 (R1.22 cut), T1.6 #85, UT1.6 #87 | the three LLM / diarization issues in `docs/testing/e2e.md` | Stretch S1 |
+| **Kashish** | Days 1–5, R2.1–R2.20, T2.6 #86, AT2.6 #89 | Firefox column of `docs/testing/frontend.md`; Linux run of `docs/testing/desktop.md`; Participants card cuts long names | Stretch S1 |
+| **Karthik** | Days 1–5, PKGBUILD fix #83, T3.6 (partly) #90, WT3.6 #91 | the Docker Compose run of T3.6 on the 5.7 GB laptop; a Linux install of `v0.1.0-rc1` | Stretch S1 |
+| **Harsha** | D4.1–D4.6 (#64–#67, D4.6 #84, D4.3 #88) | nothing | |
 
-**Day 6 can start** for all three people: R1.22 is cut. The docs track does not hold up Day 6.
+**Day 6 is merged** for all three people, and `v0.1.0-rc1` is the first pre-release. What is left is in "Still open".
 
 | Done | Vinayak | Kashish | Karthik |
 |---|---|---|---|
@@ -108,6 +106,7 @@ further down is kept only as the specification each was built to, and its headin
 | **D4.3** screenshots | Harsha | `docs/harsha/D4.3-screenshots` | `docs/screenshots/`: 20 PNGs at 1280 x 800 (74–112 KB), every user-guide screen in Indigo plus Home and the meeting page in Teal, Amber and Slate, taken from the demo meetings; each placed in `docs/USER_GUIDE.md` with alt text. |
 | **AT2.6** desktop app test | Kashish | `d6/kashish/AT2.6-desktop-test` | `docs/testing/desktop.md`: Windows 11 release build without Docker: the Docker-missing start, single instance, close with keep-running on and off, settings across a restart, About, Copy diagnostics, app RAM (381 MB with WebView2), crate tests 14/14. Not run: installers, Linux, anything needing the stack, the tray menu, start on login. |
 | **T3.6** end-to-end + resource test (partly) | Karthik | `d6/karthik/T3.6-e2e` | `docs/testing/e2e.md`: MP3, WAV, MP4 and a browser WebM of one 57 s meeting processed on the low tier without Docker (59–65 s each, server ≤ 392 MB, Ollama ≤ 760 MB), search, Q&A, exports, retry with Ollama down and back, delete. Three LLM / diarization issues for Vinayak. **Still open:** the Docker Compose run on the 5.7 GB laptop with `docker stats`. |
+| **WT3.6** release dry run | Karthik | `d6/karthik/WT3.6-release-dry-run` | rc tags pass the version check and publish as pre-releases, the tray library on the Linux runner, `ffmpeg` in CI for the API tests, a stale GPU comment; `docs/testing/release.md` with the steps. `v0.1.0-rc1` pushed on 2026-12-09: CI and Build installers green, a GitHub pre-release with the .deb, AppImage, MSI and NSIS .exe. **Still open:** a Linux install. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
