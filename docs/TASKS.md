@@ -28,7 +28,7 @@ Days 1–5 are done and merged into `main` for all three people. Days 1 and 2 ta
 | **Vinayak** | Days 1–5, R1.1–R1.21 | **R1.22** Rust pipeline speed (in progress, last progress 2026-11-18). **Cleanup:** remove the History and Tools stubs and the sidebar's "Planned" heading (`pages/{History,Tools}.jsx`, their routes in `App.jsx`, `layout/Sidebar.jsx`); every task they pointed to (R2.5, R2.10, R2.11, R2.12, U1.4) is merged. | Day 6: T1.6 + UT1.6 |
 | **Kashish** | Days 1–5, R2.1–R2.20 (R2.7 #68, R2.9 #69, R2.10–R2.20 #70–#80) | nothing | Day 6: T2.6 + AT2.6 |
 | **Karthik** | Days 1–5 (no R track) | **PKGBUILD:** add `libayatana-appindicator` to `packaging/arch/PKGBUILD` so the tray (R2.17) works on Arch. The .deb gets it from the bundler. | Day 6: T3.6 + WT3.6 |
-| **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67) | **D4.3** screenshots (not started). **D4.6** file headers: the branch exists but is not merged and conflicts with `main` (the R2 tasks added and deleted files): update it from `main`, add headers to the new files, then open the PR. | D4.3, D4.6 |
+| **Harsha** | D4.1, D4.2, D4.4, D4.5 (#64–#67) | D4.3 done on its branch. **D4.6** file headers: the branch exists but is not merged and conflicts with `main` (the R2 tasks added and deleted files): update it from `main`, add headers to the new files, then open the PR. | D4.3, D4.6 |
 
 **Day 6 is waiting only on R1.22.** Merge it, or mark it `(cut)` with a row below, and Day 6
 can start for all three people. The docs track does not hold up Day 6.
@@ -99,6 +99,7 @@ further down is kept only as the specification each was built to, and its headin
 | **R2.18** first-run checks | Kashish | `v2/kashish/R2.18-first-run` | `preflight.rs` measures disk, port 8000, Docker memory and missing images; the launcher explains each, with "Continue anyway" for the warnings, and shows "Downloading n of m parts" from `pull_backend`. Not run against a real Docker here. |
 | **R2.19** desktop settings | Kashish | `v2/kashish/R2.19-desktop-settings` | the gear on the launcher, and "Desktop settings…" in the tray (added so the panel can be reached while PrivMeet runs): keep running, start on login (`tauri-plugin-autostart`), GPU, pinned version, folders, and delete all data behind a typed DELETE. |
 | **R2.20** diagnostics and help | Kashish | `v2/kashish/R2.20-diagnostics` | Help on the launcher: Copy diagnostics, Save logs to file, Check for updates, Report a problem. `diagnostics.rs` keeps only server log lines of a known shape, so nothing from a meeting is copied. A new server log line has to be added to its `KNOWN` list. Not run against a real Docker here. |
+| **D4.3** screenshots | Harsha | `docs/harsha/D4.3-screenshots` | `docs/screenshots/`: 20 PNGs at 1280 x 800 (74–112 KB), every user-guide screen in Indigo plus Home and the meeting page in Teal, Amber and Slate, taken from the demo meetings; each placed in `docs/USER_GUIDE.md` with alt text. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1213,7 +1214,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
   - Plain English, short sentences.
 - **Done when:** someone who has never seen the app can upload a recording, rename a speaker, export the notes and change the theme by following the guide alone.
 
-#### D4.3 · Screenshots
+#### D4.3 · Screenshots — **DONE** (see "Finished tasks")
 - **Branch:** `docs/harsha/D4.3-screenshots`
 - **Needs:** D4.2
 - **Files:** `docs/screenshots/**` (new), `docs/USER_GUIDE.md`
