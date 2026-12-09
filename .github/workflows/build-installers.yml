@@ -91,11 +91,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # Refuse to publish v0.2.0 while the app still reports 0.1.0: the
-      # installers and the About dialog would disagree with the release.
+      # installers and the About dialog would disagree with the release. A
+      # candidate tag such as v0.1.0-rc1 (the WT3.6 dry run) matches 0.1.0.
       - name: Check the tag matches the app version
         run: |
           VERSION=$(node -p "require('./desktop/src-tauri/tauri.conf.json').version")
-          if [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+          if [ "${GITHUB_REF_NAME%%-*}" != "v${VERSION}" ]; then
             echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${VERSION} in desktop/src-tauri/tauri.conf.json"
             exit 1
           fi
@@ -105,6 +106,8 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          # v0.1.0-rc1 is published as a pre-release, so it never shows as "Latest"
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             dist/**/*.msi
             dist/**/*.exe
