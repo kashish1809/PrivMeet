@@ -34,8 +34,10 @@ settings is on, so the app never quietly stops being self-hosted. The full table
 
 No. PrivMeet sends no usage data, crash reports or identifiers anywhere. The only network
 traffic is what you ask for: pulling the Docker images and models, the local Ollama server, and
-a cloud provider if you turn one on. The desktop app's "Check for updates" opens the GitHub
-releases page in your browser; the app itself makes no request.
+a cloud provider if you turn one on. The one request the desktop app makes by itself is an update
+check: at launch it asks GitHub's releases API whether a newer PrivMeet is out, and only tells you.
+It sends nothing about you or your meetings, downloads nothing, and stops when you turn off
+**Check for updates automatically** in the desktop settings (the gear on the launcher).
 
 ### Why is there no login?
 
@@ -183,7 +185,8 @@ Editing the text of a single line is supported by the server but has no button i
 ### Does it work without an internet connection?
 
 Yes, once the Docker images and the models are on the machine. Transcription, speaker labels and
-summaries all run locally, and the app makes no request of its own. The first start and the
+summaries all run locally. Without a connection the desktop app's update check simply fails and
+says nothing. The first start and the
 first meeting need the connection to download the images and the models.
 
 ### Can several people use one PrivMeet?

@@ -291,7 +291,9 @@ The same two screens in the other three themes of the mockup:
 ## What stays on your machine
 
 By default, everything: the audio, the transcript, the summary and the search index. The
-speech model and the summary model run on your computer, and the app sends no telemetry.
+speech model and the summary model run on your computer, and the app sends no telemetry. The
+desktop app asks GitHub at launch whether a newer PrivMeet is out (it only tells you, and
+**Check for updates automatically** in the desktop settings turns it off).
 
 Two settings change that, and both are opt-in:
 

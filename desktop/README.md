@@ -43,12 +43,13 @@ The gear on the launcher, or "Desktop settings…" in the tray. `<app data>/laun
 holds them:
 
 ```json
-{ "keep_running": false, "gpu": "auto", "version": "" }
+{ "keep_running": false, "gpu": "auto", "version": "", "check_updates": true }
 ```
 
 | Setting | What it does |
 |---|---|
 | Keep running in background | off: quitting runs `docker compose down` (volumes are kept). On: closing the window hides it to the tray and the containers stay up. |
+| Check for updates automatically | on: at launch the launcher asks the GitHub releases API (`api.github.com/repos/kashish1809/PrivMeet/releases`) whether a newer release than this build's tag is out, and says so under the status line and in the tray. Nothing is downloaded or installed. A stable build ignores pre-releases; a test build (`v0.1.0-rc2`) follows them. Off: no request. |
 | Start on login | `tauri-plugin-autostart`; the system holds this one. |
 | GPU | Auto adds `compose.gpu.yml` when `nvidia-smi` works; Off never does. |
 | Version | a release to stay on, passed to compose as `PRIVMEET_VERSION`. Empty is the latest. |
@@ -156,8 +157,10 @@ Help on the launcher, `src/diagnostics.rs` behind it:
 - **Nothing from a meeting:** a server line is kept only when it starts in a known way, and a line
   about one meeting loses its error text. When the server gets a new log line, add its start to
   `KNOWN`, or it is left out.
-- **Check for updates / Report a problem:** open the browser. The app sends nothing itself, and
-  the user reads the issue before sending it.
+- **Check for updates:** asks the GitHub releases API for the newest release (the one request the
+  app makes itself, also at launch unless "Check for updates automatically" is off) and opens a
+  newer release's page in the browser. Nothing is downloaded or installed.
+- **Report a problem:** opens the browser; the user reads the issue before sending it.
 
 ## Verified
 

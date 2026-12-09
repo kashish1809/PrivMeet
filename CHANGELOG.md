@@ -5,6 +5,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) becomes that release's notes on GitHub.
 
 ## [Unreleased]
+### Added
+- **Update check in the desktop app.** At launch it asks GitHub whether a newer PrivMeet is out and says so in the launcher and the tray, with a link to what's new. It never downloads or installs anything, and **Check for updates automatically** in the desktop settings turns it off. Test builds also hear about newer test builds.
+
+### Fixed
+- Summaries no longer list a task nobody asked for or agreed to (a figure that was only mentioned, such as an ads budget), no longer suggest a speaker name that was only mentioned, and merge "Draft" / "Write the release notes" into one task. A task asked of someone by name ("Rohan, please draft...") gets that owner.
+- The server answers a wrong request method with a JSON error, and refuses model names with `..` in them.
 
 ## [0.1.0-rc2] - 2026-12-09
 Second release candidate for PrivMeet 0.1.0. A test build: install it to try it out, and report what breaks.
