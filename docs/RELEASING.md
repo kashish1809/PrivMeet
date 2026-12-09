@@ -5,7 +5,7 @@ A release is a version tag `vX.Y.Z` on `main`. When the tag is pushed, CI builds
 | Workflow | What it makes |
 |---|---|
 | `.github/workflows/docker.yml` | `ghcr.io/kashish1809/privmeet:X.Y.Z` (CPU) and `:X.Y.Z-gpu` (CUDA); `:latest` only for a real release, not a pre-release such as `v0.2.0-rc1` |
-| `.github/workflows/build-installers.yml` | Windows NSIS `.exe` and `.msi`, Linux `.deb` and `.AppImage`, attached to a GitHub release |
+| `.github/workflows/build-installers.yml` | Windows NSIS `.exe` and `.msi`, Linux `.deb` and `.AppImage`, the Arch `privmeet-bin` `.pkg.tar.zst`, attached to a GitHub release whose notes come from `CHANGELOG.md` |
 | `.github/workflows/ci.yml` | the checks on every push, which must be green before you tag |
 
 > **Agents never push.** The person releasing pushes the tag. Everything before the push can be prepared by anyone.
@@ -41,6 +41,10 @@ In `CHANGELOG.md`:
 2. Add a fresh empty `## [Unreleased]` above it.
 3. Keep the Added, Changed and Fixed headings, and write for users, not for the team.
 
+The section is the release's notes on GitHub: `.github/release-notes.sh vX.Y.Z` prints what will be
+used, and the release job stops when the section is missing or empty. A pre-release gets a section
+of its own, `## [X.Y.Z-rcN] - YYYY-MM-DD`.
+
 ## 4. Commit, merge, tag
 ```
 git checkout -b release/vX.Y.Z
@@ -59,13 +63,16 @@ git push origin vX.Y.Z          # the person releasing does this
 ## 5. Check what CI made
 1. **Actions tab:** `Docker image` and `Build installers` both green for the tag.
 2. **Packages:** `ghcr.io/kashish1809/privmeet` has `X.Y.Z` and `X.Y.Z-gpu`, plus `latest` for a real release.
-3. **Releases:** the release for `vX.Y.Z` lists `PrivMeet_X.Y.Z_x64-setup.exe`, `PrivMeet_X.Y.Z_x64_en-US.msi`, `PrivMeet_X.Y.Z_amd64.deb` and `PrivMeet_X.Y.Z_amd64.AppImage`.
+3. **Releases:** the release for `vX.Y.Z` lists `PrivMeet_X.Y.Z_x64-setup.exe`, `PrivMeet_X.Y.Z_x64_en-US.msi`, `PrivMeet_X.Y.Z_amd64.deb`, `PrivMeet_X.Y.Z_amd64.AppImage` and `privmeet-bin-X.Y.Z-N-x86_64.pkg.tar.zst`, under the notes from the changelog.
 4. **Smoke test:**
    - Install one installer and start it. The launcher pulls `X.Y.Z` and opens the app.
    - Or run `scripts/privmeet.sh update` then `up` (on Windows, `.\scripts\privmeet.ps1 update` then `up`) with `PRIVMEET_VERSION=X.Y.Z` in `.env`.
 
 ## 6. Update the Arch package
-`packaging/arch/PKGBUILD` installs the released `.deb`.
+CI already builds `privmeet-bin-*.pkg.tar.zst` from `packaging/arch/PKGBUILD` and installs it with
+pacman before it publishes the release, so Arch users can `sudo pacman -U` the file from the release.
+The steps below keep the PKGBUILD in the repository (and an AUR copy, if there is one) pointing at
+the release. `packaging/arch/PKGBUILD` installs the released `.deb`.
 1. Set `pkgver=X.Y.Z` and `pkgrel=1`.
 2. Download the `.deb` from the release and put its checksum in `sha256sums`:
    ```

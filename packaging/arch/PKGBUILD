@@ -2,13 +2,14 @@
 #
 # Build: download PrivMeet_<version>_amd64.deb from the GitHub release into this
 # directory, set pkgver to that release, put the .deb's sha256 in sha256sums and
-# run `makepkg -si`. docs/RELEASING.md has the release steps.
+# run `makepkg -si`. Or install the ready privmeet-bin-*.pkg.tar.zst from the
+# release: build-installers.yml makes it with this file. docs/RELEASING.md has the steps.
 pkgname=privmeet-bin
 pkgver=0.1.0
 pkgrel=2
 pkgdesc="Self-hosted AI meeting notes: transcript, speakers, summary and search, all on your machine"
 arch=('x86_64')
-url="https://github.com/vinayakkam/privmeet"
+url="https://github.com/kashish1809/PrivMeet"
 license=('MIT')
 # libayatana-appindicator: the tray icon (R2.17). Tauri loads it at run time, so without it
 # the app starts but the tray is missing. The .deb gets it from the bundler.
@@ -25,9 +26,9 @@ source=("PrivMeet_${pkgver}_amd64.deb")
 sha256sums=('SKIP') # put the release checksum here before publishing, see docs/RELEASING.md
 
 package() {
-  # makepkg unpacks the .deb (an ar archive) into $srcdir, and data.tar.gz is the
-  # part that holds the app's files.
-  bsdtar -xf "${srcdir}/data.tar.gz" -C "${pkgdir}"
+  # makepkg unpacks the .deb (an ar archive) into $srcdir, and data.tar.* is the
+  # part that holds the app's files (gz from Tauri today; xz or zst also read).
+  bsdtar -xf "${srcdir}"/data.tar.* -C "${pkgdir}"
   chmod 755 "${pkgdir}/usr/bin/privmeet"
   # Tauri names this icon size "256x256@2"; hicolor expects "256x256@2x".
   if [[ -d "${pkgdir}/usr/share/icons/hicolor/256x256@2" ]]; then

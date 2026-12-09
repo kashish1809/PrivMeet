@@ -2,15 +2,34 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-### Added
-- Backend rewritten in Rust (`native/server`, `privmeet-server`): the same API and feature flags, the pipeline on whisper.cpp and sherpa-onnx, SQLite with FTS5, and `seed-demo`, `import-django` and `process-file` commands. The Docker stack is now `web` + `ollama`; Django, Celery, Redis and Postgres are removed. Idle memory 20 MB instead of 263 MB (`docs/BENCHMARKS.md`).
-- Day-0 backend scaffold: Django models, hardware tiers, Whisper (faster-whisper) / sherpa-onnx diarization / LangChain + Ollama pipeline, Celery tasks, JSON API.
-- 6-day task split with two tasks per person per day (`docs/TASKS.md`), agent rules (`AGENTS.md`, `CLAUDE.md`, `opencode.json`) and a `/start-task` command.
-- UI mockup (`docs/ui/mockup.webp`) and design plan (`docs/PLAN.md`).
-- `AUTHORS.md`, `CONTRIBUTING.md`, `SECURITY.md`, this changelog and a pull request template.
+The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) becomes that release's notes on GitHub.
 
-### Changed
-- The UI mockup is replaced by the v2 design (`docs/ui/mockup.webp`): a five-item sidebar, a top bar, a Home hero, and the Indigo, Teal, Amber and Slate themes. The old mockup stays as `docs/ui/mockup-v1.webp` for the layout of screens v2 does not draw.
-- `docs/TASKS.md` adds a v2 track of 20 tasks each for Vinayak (`R1.x`) and Kashish (`R2.x`), a file ownership table and feature flags, so the two can work without waiting for each other. Days 3–5 are adapted to the v2 design; the History and Tools pages are dropped.
-- LICENSE now names Kashish R Shetty, K Vinayak Kamath and HM Karthik.
+## [Unreleased]
+
+## [0.1.0-rc2] - 2026-12-09
+Second release candidate for PrivMeet 0.1.0. A test build: install it to try it out, and report what breaks.
+
+### Added
+- **Arch Linux package.** The release now carries `privmeet-bin-0.1.0-2-x86_64.pkg.tar.zst` for Arch, CachyOS, Manjaro and EndeavourOS: `sudo pacman -U privmeet-bin-*.pkg.tar.zst`. It is built from the `.deb` and installed once with pacman before the release is published.
+- Release notes on every release, taken from this file.
+
+### Fixed
+- **Action items go to the person who agreed to do them.** When one person asked "can you fix the login crash?" and another answered "I will", the summary gave the task to the one who asked. Now the speaker who says "I will" is the owner, and speakers are named from greetings such as "Good morning Rohan".
+- **Participants card** no longer cuts names short ("Vinay…") in the meeting page's right column; it drops to one column when two do not fit.
+- The "Page not found" screen has a heading for screen readers.
+- The Arch package reads the `.deb` whatever its inner archive format, and links to the right project page.
+
+## [0.1.0-rc1] - 2026-12-09
+First release candidate of PrivMeet: self-hosted AI meeting notes. Upload or record a meeting and get a transcript with speakers, a summary, key points, action items, search and questions with timestamps, all on your own computer.
+
+### Added
+- **Desktop app** for Windows (`.exe`, `.msi`) and Linux (`.deb`, `.AppImage`): it checks Docker, starts PrivMeet, and opens it in its own window, with a tray icon, start on login, first-run checks and a diagnostics page.
+- **Server** in Rust (`ghcr.io/kashish1809/privmeet:0.1.0-rc1`, and `-gpu` for NVIDIA): Whisper speech to text, speaker detection, and summaries from a local Ollama model, or from a cloud provider you turn on yourself. Runs in about 6 GB of RAM with no GPU.
+- **Meetings:** upload several files at once or record the microphone and a shared tab; follow each step while it processes, cancel or retry; rename speakers and accept suggested names; edit the transcript; regenerate the summary with a note template.
+- **Exports:** Markdown, text, JSON, SRT, VTT, Word, OpenDocument, a self-contained HTML page, calendar to-dos, CSV, MP3 and Opus audio, and print to PDF.
+- **Templates, Models and Settings pages:** your own summary templates, Whisper and Ollama models with downloads, storage and audio retention, backup and restore, and eleven themes.
+- A user guide with screenshots (`docs/USER_GUIDE.md`) and an FAQ (`docs/FAQ.md`).
+
+### Known issues
+- On some recordings speaker detection finds one speaker too many.
+- The small default model sometimes adds an action item nobody agreed to.

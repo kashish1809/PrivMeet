@@ -6,6 +6,12 @@
 #          libayatana-appindicator3 is the tray (R2.17): the AppImage bundles
 #          it from the runner, the .deb depends on it.
 #          The system webview means no Chromium is bundled.
+# arch     privmeet-bin .pkg.tar.zst, made from that .deb by
+#          packaging/arch/PKGBUILD in an archlinux container, then installed
+#          there with pacman as a smoke test.
+#
+# Release notes are the CHANGELOG.md section named after the tag
+# (".github/release-notes.sh v0.1.0-rc2" reads "## [0.1.0-rc2]").
 #
 # There is no JS build step: tauri.conf.json points frontendDist at the
 # plain launcher page, so only the Rust crate and @tauri-apps/cli are
@@ -56,6 +62,51 @@ jobs:
             desktop/src-tauri/target/release/bundle/deb/*.deb
             desktop/src-tauri/target/release/bundle/appimage/*.AppImage
           if-no-files-found: error
+      # the .deb must install and every library it links must resolve
+      - name: Install the .deb (smoke test)
+        run: |
+          sudo apt-get install -y ./desktop/src-tauri/target/release/bundle/deb/*.deb
+          ldd /usr/bin/privmeet | tee ldd.txt
+          ! grep -q "not found" ldd.txt
+
+  arch:
+    name: Arch Linux (pkg.tar.zst)
+    needs: linux
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: privmeet-linux
+          path: dist
+      - name: Build the package from the .deb
+        run: |
+          pacman -Syu --noconfirm --needed pacman-contrib
+          useradd -m builder
+          mkdir /build
+          deb=$(find dist -name 'PrivMeet_*_amd64.deb' | head -1)
+          cp packaging/arch/PKGBUILD "$deb" /build/
+          ver=$(basename "$deb" | sed -E 's/^PrivMeet_(.*)_amd64\.deb$/\1/')
+          sed -i "s/^pkgver=.*/pkgver=${ver}/" /build/PKGBUILD
+          chown -R builder /build
+          # makepkg refuses root; --nodeps because package() only unpacks files
+          su builder -c 'cd /build && updpkgsums && makepkg --nodeps --noconfirm'
+          cp /build/*.pkg.tar.zst .
+      # pacman pulls the depends, so a missing or misnamed one fails here
+      - name: Install it with pacman (smoke test)
+        run: |
+          pacman -U --noconfirm ./*.pkg.tar.zst
+          pacman -Qi privmeet-bin
+          test -x /usr/bin/privmeet
+          test -f /usr/share/applications/PrivMeet.desktop || ls /usr/share/applications
+          ldd /usr/bin/privmeet | tee ldd.txt
+          ! grep -q "not found" ldd.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: privmeet-arch
+          path: "*.pkg.tar.zst"
+          if-no-files-found: error
 
   windows:
     name: Windows (MSI + NSIS)
@@ -88,7 +139,7 @@ jobs:
   release:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows]
+    needs: [linux, arch, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -102,12 +153,15 @@ jobs:
             echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${VERSION} in desktop/src-tauri/tauri.conf.json"
             exit 1
           fi
+      - name: Release notes from CHANGELOG.md
+        run: bash .github/release-notes.sh "${GITHUB_REF_NAME}" > notes.md
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          body_path: notes.md
           # v0.1.0-rc1 is published as a pre-release, so it never shows as "Latest"
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
@@ -115,3 +169,4 @@ jobs:
             dist/**/*.exe
             dist/**/*.deb
             dist/**/*.AppImage
+            dist/**/*.pkg.tar.zst
