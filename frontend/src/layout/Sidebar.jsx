@@ -50,7 +50,8 @@ function NavItem({ item, page, rail, recording }) {
           "flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors",
           rail && "max-[899px]:justify-center max-[899px]:px-0",
           on
-            ? "bg-primary-50 font-medium text-primary-700 dark:bg-primary-950/70 dark:text-primary-200"
+            ? // the mockup's filled pill: #4942E3 on Indigo, #085E56 on Teal, #6C441F on Amber
+              "bg-(--pm-grad-to) font-medium text-white"
             : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100",
           focusRing,
         )}
@@ -108,7 +109,7 @@ function LocalAI({ system, error, rail }) {
       />
       <span className={cx("min-w-0 flex-1 leading-tight", railText(rail))}>
         <span className="block text-sm font-medium text-zinc-900 dark:text-zinc-100">{title}</span>
-        <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{line}</span>
+        <span className="block text-xs text-zinc-500 dark:text-zinc-400">{line}</span>
       </span>
       <ChevronRight
         className={cx("size-4 shrink-0 text-zinc-400", rail && "max-[899px]:hidden")}
