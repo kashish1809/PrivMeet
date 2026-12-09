@@ -1,3 +1,5 @@
+// Home's hero text and the custom theme's greeting, with {name} filled in or dropped.
+
 import { HERO_DEFAULT, shown, useCustomTheme } from "./useTheme";
 
 export { HERO_DEFAULT, HERO_LIMITS } from "./useTheme";

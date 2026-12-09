@@ -1,3 +1,6 @@
+// Action items: the table in the Action Items tab, or the compact card in the meeting page's
+// right column. Every edit saves through onSave({ action_items }).
+
 import { useEffect, useRef, useState } from "react";
 import { ListChecks, Plus, Trash2 } from "lucide-react";
 

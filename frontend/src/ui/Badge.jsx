@@ -1,3 +1,6 @@
+// The small status pill and the coloured dot: the tones every page shows a meeting's state
+// with.
+
 import { cx } from "./cx";
 
 const TONES = {

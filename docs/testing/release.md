@@ -2,8 +2,8 @@
 
 Date: 2026-12-09. Branch `d6/karthik/WT3.6-release-dry-run`, on `main` at `c1a7a08`.
 
-Agents never push, so **the tag push and the CI runs are still to do by a person** (steps
-below). This file records what was checked and fixed before that push.
+`v0.1.0-rc1` was pushed on 2026-12-09 from this branch. The results are at the end; only the
+Linux install is still to do.
 
 ## Fixed on this branch
 
@@ -50,7 +50,7 @@ Also, on `fix/karthik/pkgbuild-appindicator`: the PKGBUILD depends on
 
 | Run | Link | Result |
 |---|---|---|
-| CI | | not run yet |
-| Build installers | | not run yet |
-| Docker image | | not run yet |
-| Linux install | | not run yet |
+| CI | https://github.com/kashish1809/PrivMeet/actions/runs/48258214063 | pass (frontend, server) |
+| Build installers | https://github.com/kashish1809/PrivMeet/actions/runs/48258214067 | pass; pre-release https://github.com/kashish1809/PrivMeet/releases/tag/v0.1.0-rc1 with `PrivMeet_0.1.0_amd64.deb` (2.7 MB), `.AppImage` (82 MB), `x64_en-US.msi` (3.1 MB), `x64-setup.exe` (1.8 MB) |
+| Docker image | https://github.com/kashish1809/PrivMeet/actions/runs/48258214078 | pass; pushed `ghcr.io/kashish1809/privmeet:0.1.0-rc1` and `0.1.0-rc1-gpu`, `latest` not moved |
+| Linux install | | not run yet (no Linux machine here) |

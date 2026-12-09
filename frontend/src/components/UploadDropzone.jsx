@@ -1,3 +1,6 @@
+// The drop area on New Meeting: drag or pick one audio or video file, checked against the
+// allowed extensions before it is uploaded.
+
 import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
 

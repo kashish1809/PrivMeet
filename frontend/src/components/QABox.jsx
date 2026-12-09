@@ -1,3 +1,6 @@
+// The question box under the transcript: posts to /ask, polls the answer, keeps the
+// session's history and turns a [mm:ss] citation into a seek button.
+
 import { useEffect, useState } from "react";
 import { MessageCircleQuestion, Send } from "lucide-react";
 

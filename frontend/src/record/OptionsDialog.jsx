@@ -1,3 +1,6 @@
+// The recorder's More dialog: input device, tab or system audio, and Download and Discard
+// once there is a recording to lose.
+
 import { useState } from "react";
 import { Download, Trash2 } from "lucide-react";
 

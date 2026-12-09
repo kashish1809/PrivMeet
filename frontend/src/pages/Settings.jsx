@@ -1,3 +1,5 @@
+// Settings: General, AI Model, Recording and Appearance, each a tab of its own.
+
 import { useCallback, useEffect, useId, useState } from "react";
 import {
   AlertTriangle,

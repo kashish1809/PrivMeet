@@ -1,3 +1,6 @@
+// The filled input, textarea, select and search field that Settings, New Meeting and the
+// top bar use.
+
 import { useId } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { cx, focusRing } from "./cx";

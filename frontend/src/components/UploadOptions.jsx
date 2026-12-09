@@ -1,3 +1,5 @@
+// The template and language pickers used by New Meeting and the Regenerate dialog.
+
 import { useEffect, useMemo, useState } from "react";
 
 import { listTemplates } from "../api";
