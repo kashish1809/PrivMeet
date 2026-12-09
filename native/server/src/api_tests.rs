@@ -169,3 +169,118 @@ async fn upload_rejects_bad_files() {
     // nothing rejected is left on disk
     assert_eq!(api.uploads(), 0);
 }
+
+/// test_meeting plus its audio file on disk, as an upload would leave it.
+fn meeting_with_audio(api: &Api, id: &str) -> std::path::PathBuf {
+    test_meeting(&api.app, id);
+    let up = api.dir().join("media/uploads");
+    std::fs::create_dir_all(&up).unwrap();
+    let file = up.join("a.wav");
+    std::fs::write(&file, tiny_wav()).unwrap();
+    file
+}
+
+#[tokio::test]
+async fn list_and_search() {
+    let api = Api::new();
+    test_meeting(&api.app, "m1");
+    let (st, j) = api.json("GET", "/api/meetings/", "").await;
+    assert_eq!((st, j["meetings"].as_array().unwrap().len()), (StatusCode::OK, 1));
+    let row = &j["meetings"][0];
+    assert_eq!((row["id"].as_str(), row["speakers"].as_i64(), row["has_summary"].as_bool()), (Some("m1"), Some(2), Some(true)));
+    // a word in the transcript finds the meeting with the line; two words must both match
+    let (_, j) = api.json("GET", "/api/meetings/?q=book%20room", "").await;
+    assert_eq!(j["meetings"][0]["hits"][0]["text"], "Hello Rohan, can you book the room?");
+    let (_, j) = api.json("GET", "/api/meetings/?q=giraffe", "").await;
+    assert_eq!(j["meetings"].as_array().unwrap().len(), 0);
+    let (st, _) = api.json("GET", "/api/meetings/?status=nonsense", "").await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn patch_validates_and_saves() {
+    let api = Api::new();
+    test_meeting(&api.app, "m1");
+    let eleven: Vec<String> = (0..11).map(|i| format!("t{i}")).collect();
+    let too_many = serde_json::json!({ "tags": eleven }).to_string();
+    let long_tag = serde_json::json!({ "tags": ["x".repeat(31)] }).to_string();
+    for bad in ["[1]", "not json", r#"{"notes": 5}"#, r#"{"tags": 5}"#, too_many.as_str(), long_tag.as_str()] {
+        let (st, j) = api.json("PATCH", "/api/meetings/m1/", bad).await;
+        assert_eq!(st, StatusCode::BAD_REQUEST, "{bad} -> {j}");
+        assert!(j["error"].is_string());
+    }
+    // fields of the wrong shape are ignored, as Django's view did, and change nothing
+    let (st, j) = api.json("PATCH", "/api/meetings/m1/", r#"{"title": 5, "speaker_names": [1], "action_items": "x"}"#).await;
+    assert_eq!((st, j["title"].as_str(), &j["speaker_names"]), (StatusCode::OK, Some("Sync"), &serde_json::json!({})));
+    // a blank title is ignored, never saved as the name
+    let (st, j) = api.json("PATCH", "/api/meetings/m1/", r#"{"title": "   "}"#).await;
+    assert_eq!((st, j["title"].as_str()), (StatusCode::OK, Some("Sync")));
+    let (st, j) = api.json("PATCH", "/api/meetings/m1/", r#"{"title": "Budget review", "tags": ["q3"], "speaker_names": {"0": "Asha"}}"#).await;
+    assert_eq!((st, j["title"].as_str(), j["speaker_names"]["0"].as_str()), (StatusCode::OK, Some("Budget review"), Some("Asha")));
+    assert_eq!(api.json("PATCH", "/api/meetings/nope/", "{}").await.0, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn delete_removes_the_file() {
+    let api = Api::new();
+    let file = meeting_with_audio(&api, "m1");
+    let (st, _) = api.json("DELETE", "/api/meetings/m1/", "").await;
+    assert!(st.is_success(), "{st}");
+    assert!(!file.exists());
+    assert_eq!(api.json("GET", "/api/meetings/m1/", "").await.0, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn audio_ranges() {
+    let api = Api::new();
+    let size = tiny_wav().len();
+    meeting_with_audio(&api, "m1");
+    let get = |range: Option<&str>| {
+        let mut r = api.req("GET", "/api/meetings/m1/audio");
+        if let Some(v) = range {
+            r = r.header(header::RANGE, v);
+        }
+        r.body(Body::empty()).unwrap()
+    };
+    let (st, h, b) = api.send(get(None)).await;
+    assert_eq!((st, b.len()), (StatusCode::OK, size));
+    assert_eq!(h[header::ACCEPT_RANGES], "bytes");
+    let (st, h, b) = api.send(get(Some("bytes=0-99"))).await;
+    assert_eq!((st, b.len()), (StatusCode::PARTIAL_CONTENT, 100));
+    assert_eq!(h[header::CONTENT_RANGE].to_str().unwrap(), format!("bytes 0-99/{size}"));
+    assert_eq!(&b[..4], b"RIFF");
+    let (st, _, b) = api.send(get(Some("bytes=-10"))).await; // the last 10 bytes
+    assert_eq!((st, b.len()), (StatusCode::PARTIAL_CONTENT, 10));
+    let (st, h, _) = api.send(get(Some(&format!("bytes={}-", size + 5)))).await;
+    assert_eq!(st, StatusCode::RANGE_NOT_SATISFIABLE);
+    assert_eq!(h[header::CONTENT_RANGE].to_str().unwrap(), format!("bytes */{size}"));
+}
+
+#[tokio::test]
+async fn ask_only_when_done() {
+    let api = Api::new();
+    test_meeting(&api.app, "m1");
+    api.app.db().execute("UPDATE meetings SET status = 'transcribing'", []).unwrap();
+    let (st, j) = api.json("POST", "/api/meetings/m1/ask", r#"{"question": "Who books the room?"}"#).await;
+    assert_eq!((st, j["error"].as_str()), (StatusCode::CONFLICT, Some("Meeting is not processed yet.")));
+    api.app.db().execute("UPDATE meetings SET status = 'done'", []).unwrap();
+    assert_eq!(api.json("POST", "/api/meetings/m1/ask", r#"{"question": "  "}"#).await.0, StatusCode::BAD_REQUEST);
+    let (st, j) = api.json("POST", "/api/meetings/m1/ask", r#"{"question": "Who books the room?"}"#).await;
+    assert!(st.is_success(), "{st} {j}");
+    assert_eq!(j["status"], "pending");
+    let (st, q) = api.json("GET", &format!("/api/questions/{}/", j["id"]), "").await;
+    assert_eq!((st, q["question"].as_str()), (StatusCode::OK, Some("Who books the room?")));
+}
+
+#[tokio::test]
+async fn export_markdown() {
+    let api = Api::new();
+    test_meeting(&api.app, "m1");
+    let (st, h, b) = api.send(api.req("GET", "/api/meetings/m1/export.md").body(Body::empty()).unwrap()).await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(h[header::CONTENT_TYPE].to_str().unwrap().starts_with("text/markdown"));
+    assert!(h[header::CONTENT_DISPOSITION].to_str().unwrap().contains("Sync"));
+    let md = String::from_utf8(b.to_vec()).unwrap();
+    assert!(md.starts_with("# Sync") && md.contains("Old summary") && md.contains("Hello Rohan"), "{md}");
+    assert_eq!(api.send(api.req("GET", "/api/meetings/m1/export.exe").body(Body::empty()).unwrap()).await.0, StatusCode::NOT_FOUND);
+}
