@@ -4,8 +4,8 @@
 # Compose pulls it by default, so `docker compose up` needs no source checkout
 # and no local build.
 #
-# The GPU image is the same Dockerfile built with GPU=1, which adds the CUDA
-# runtime libraries CTranslate2 needs, tagged <version>-gpu (and latest-gpu for a
+# The GPU image is the same Dockerfile built with GPU=1, which builds whisper.cpp
+# with CUDA on NVIDIA's base images, tagged <version>-gpu (and latest-gpu for a
 # real release) for compose.gpu.yml.
 #
 # :latest moves only for a real release. A pre-release tag such as
