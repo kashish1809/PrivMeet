@@ -45,7 +45,7 @@ was measured separately (below). Running axe once by hand before the release is 
 | Sidebar | five items, no headings, filled active pill, "Self-hosted / Your data. Your server." card | the logo is the approved pixel bubble, not the gradient "P" (R1.3 deviation) |
 | Top bar | search "Search meetings, notes...", "Local AI" pill with green dot, gear, round avatar | the avatar shows a user icon until a display name is set (by design, R1.5) |
 | Home | hero with "Welcome back", sub-line and New Meeting; Quick Actions; Recent Meetings rows with icon tile, `date · min · participants`, pill and kebab | the hero art is the theme's pixel landscape rather than the wave (approved theme work) |
-| Meeting page | breadcrumb, Share and Download, logo tile, title, meta line, the four tabs in order, AI Summary + Key Points card, Action Items card with "+ Add Action Item", Participants in two columns | **Participants card** (Kashish, `ParticipantsCard.jsx`): at 1280 px with the pixel font, names and the talk-time line are cut ("Vinay…", "37% · …") |
+| Meeting page | breadcrumb, Share and Download, logo tile, title, meta line, the four tabs in order, AI Summary + Key Points card, Action Items card with "+ Add Action Item", Participants in two columns | **Participants card** (Kashish, `ParticipantsCard.jsx`): at 1280 px with the pixel font, names and the talk-time line were cut ("Vinay…", "37% · …"). **Fixed** on `fix/kashish/participants-card`: one column when two do not fit, names wrap. |
 | Themes | Indigo, Teal, Amber, Slate re-colour every screen | none |
 | Buttons | | pixel-textured buttons instead of flat gradient ones (approved R1.2 deviation); with the normal font they are flat |
 
