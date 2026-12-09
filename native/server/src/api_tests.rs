@@ -284,3 +284,17 @@ async fn export_markdown() {
     assert!(md.starts_with("# Sync") && md.contains("Old summary") && md.contains("Hello Rohan"), "{md}");
     assert_eq!(api.send(api.req("GET", "/api/meetings/m1/export.exe").body(Body::empty()).unwrap()).await.0, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn errors_are_json_and_paths_stay_inside() {
+    let api = Api::new();
+    test_meeting(&api.app, "m1");
+    // a known path with the wrong method: 405 with the usual {"error": ...}
+    let (st, j) = api.json("GET", "/api/segments/1/", "").await;
+    assert_eq!((st, j["error"].as_str()), (StatusCode::METHOD_NOT_ALLOWED, Some("Method not allowed.")));
+    // a Whisper model name becomes a file path: no ".." segments
+    let (st, j) = api.json("PATCH", "/api/settings/", r#"{"whisper_model": "x/../../secret"}"#).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST, "{j}");
+    let (st, _) = api.json("POST", "/api/models/pull", r#"{"model": "../../x"}"#).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+}

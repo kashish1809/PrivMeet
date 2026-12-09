@@ -64,8 +64,13 @@ fn kind(key: &str) -> Option<Kind> {
 
 /// An Ollama model name: letters, digits, `_`, `.`, `-`, `/` and `:`; `\w` is any Unicode
 /// letter or digit, or "_".
+/// An Ollama or Whisper model name: "qwen2.5:1.5b", "library/llama3", "base-q8_0". A Whisper
+/// name becomes a file name (ggml-<name>.bin), so empty, "." and ".." segments are refused:
+/// "x/../../secret" must never point outside MODELS_DIR.
 pub fn is_model_name(v: &str) -> bool {
-    !v.is_empty() && v.chars().all(|c| c.is_alphanumeric() || "_.-/:".contains(c))
+    !v.is_empty()
+        && v.chars().all(|c| c.is_alphanumeric() || "_.-/:".contains(c))
+        && v.split('/').all(|seg| !seg.is_empty() && seg != "." && seg != "..")
 }
 
 fn text(key: &str, v: &Value, limit: usize) -> Result<String, String> {
@@ -224,6 +229,10 @@ mod tests {
         assert_eq!(get("ollama_url"), Some(json!("http://h:11434")));
         assert_eq!(get("vocabulary"), None);
         assert!(is_model_name("qwen2.5:1.5b") && is_model_name("openai/gpt-oss-120b") && !is_model_name(""));
+        // no path tricks: a Whisper name becomes a file path
+        for bad in ["..", "../x", "x/../../secret", "/abs", "x/", "a//b", "./x"] {
+            assert!(!is_model_name(bad), "{bad}");
+        }
     }
 
     #[test]
