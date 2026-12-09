@@ -101,6 +101,7 @@ further down is kept only as the specification each was built to, and its headin
 | **D4.6** file header comments | Harsha | `docs/harsha/D4.6-file-headers` | every file under `frontend/src/**` (85, fonts aside) and `desktop/launcher/*` opens with one or two comment lines saying what it is and where it is used; files that already had a header keep theirs; `layout/recording.js` also loses a stale line that named U1.3 and only the sidebar. The branch was brought up to date with `main` and the twelve R2 files added since got headers too. |
 | **R1.22** Rust pipeline speed **(cut)** | Vinayak | `v2/vinayak/R1.22-rust-speed` (merged), cut on `chore/vinayak/R1.22-cut-stub-cleanup` | cut on 2026-12-09 so Day 6 can start. Kept: diarization on `cpu_threads`, 8-bit Whisper, Silero VAD, diarization over speech only; ~65 s per test meeting against Python's ~51 s. Untried: sherpa-onnx v2.0.1. Numbers in `docs/BENCHMARKS.md`. |
 | **T1.6** backend unit tests | Vinayak | `d6/vinayak/T1.6-unit-tests` | 51 tests (was 44): note parsing with wrong types, speaker overlap, SRT/VTT timing, share-page escaping, templates CRUD, Q&A excerpts full vs retrieval, and `whisper_base_smoke` (real Whisper base on `native/server/tests/sample.wav`, skipped without it). No bug found. |
+| **T2.6** API tests + browser pass | Kashish | `d6/kashish/T2.6-api-tests` | `native/server/src/api_tests.rs`: 9 tests through the real router (`web::routes`, no pipeline thread): Host and CSRF, upload accepted / bad extension / no audio / too big, list and search, PATCH, DELETE, Range 206/416, ask, export.md. `docs/testing/frontend.md`: every flag-gated R2 control checked in Chrome; Firefox, Cancel and the processing steps not run. |
 
 Everything in R1.x and R2.x that is not in the table above is open.
 
@@ -1296,7 +1297,7 @@ Documentation, and comments in the code. No code changes: in a source file only 
 
 **Task A**
 
-#### T2.6 · API tests + browser test pass
+#### T2.6 · API tests + browser test pass — **DONE** (see "Finished tasks")
 - **Branch:** `d6/kashish/T2.6-api-tests`
 - **Files:** `native/server/src/api_tests.rs` (new, `#[cfg(test)]`, registered in `main.rs`), `docs/testing/frontend.md`
 - **Do:**

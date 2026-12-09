@@ -92,6 +92,12 @@ impl App {
 pub fn router(app: App) -> Router {
     let state: AppState = Arc::new(app);
     pipeline::start(state.clone());
+    routes(state)
+}
+
+/// The routes on a state, without starting the pipeline thread: router() for the server, and
+/// api_tests.rs, which drives it in-process and must see exactly what each handler left.
+pub fn routes(state: AppState) -> Router {
     let upload_limit = (state.cfg.max_upload_mb as usize + 1) * 1024 * 1024; // + multipart overhead
     let api = Router::new()
         .route("/system/", get(system))

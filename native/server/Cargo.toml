@@ -20,6 +20,10 @@ tower-http = { version = "0.7.1", features = ["fs"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 whisper-rs = "0.16"
 
+[dev-dependencies]
+# already in the tree through axum; api_tests.rs needs ServiceExt::oneshot
+tower = { version = "0.5", features = ["util"] }
+
 [features]
 # whisper.cpp with CUDA; without it the server reports and uses the CPU only
 cuda = ["whisper-rs/cuda"]
