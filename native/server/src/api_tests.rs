@@ -73,3 +73,99 @@ async fn host_and_csrf_guard_the_api() {
     assert_eq!(api.send(r).await.0, StatusCode::FORBIDDEN);
     assert!(crate::meetings::get(&api.app.db(), "m1").unwrap().is_some());
 }
+
+/// A real 1 s, 16 kHz mono WAV (a quiet tone), written without ffmpeg.
+pub fn tiny_wav() -> Vec<u8> {
+    let samples: Vec<i16> = (0..16000).map(|i| ((i as f32 * 0.05).sin() * 3000.0) as i16).collect();
+    let data_len = (samples.len() * 2) as u32;
+    let mut w = Vec::with_capacity(44 + data_len as usize);
+    w.extend_from_slice(b"RIFF");
+    w.extend_from_slice(&(36 + data_len).to_le_bytes());
+    w.extend_from_slice(b"WAVEfmt ");
+    w.extend_from_slice(&16u32.to_le_bytes());
+    w.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    w.extend_from_slice(&1u16.to_le_bytes()); // mono
+    w.extend_from_slice(&16000u32.to_le_bytes());
+    w.extend_from_slice(&32000u32.to_le_bytes());
+    w.extend_from_slice(&2u16.to_le_bytes());
+    w.extend_from_slice(&16u16.to_le_bytes());
+    w.extend_from_slice(b"data");
+    w.extend_from_slice(&data_len.to_le_bytes());
+    for s in samples {
+        w.extend_from_slice(&s.to_le_bytes());
+    }
+    w
+}
+
+/// Whether ffprobe runs here: without it every upload is "No audio stream found".
+fn have_ffprobe() -> bool {
+    std::process::Command::new("ffprobe").arg("-version").output().is_ok_and(|o| o.status.success())
+}
+
+const BOUNDARY: &str = "----privmeet-test-boundary";
+
+impl Api {
+    /// POST /api/meetings/ with one file and text fields, as the browser's FormData sends it.
+    pub async fn upload(&self, filename: &str, bytes: &[u8], fields: &[(&str, &str)]) -> (StatusCode, Value) {
+        let mut body: Vec<u8> = Vec::new();
+        for (k, v) in fields {
+            body.extend_from_slice(format!("--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").as_bytes());
+        }
+        body.extend_from_slice(
+            format!("--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\nContent-Type: application/octet-stream\r\n\r\n").as_bytes(),
+        );
+        body.extend_from_slice(bytes);
+        body.extend_from_slice(format!("\r\n--{BOUNDARY}--\r\n").as_bytes());
+        let r = self
+            .req("POST", "/api/meetings/")
+            .header(header::CONTENT_TYPE, format!("multipart/form-data; boundary={BOUNDARY}"))
+            .body(Body::from(body))
+            .unwrap();
+        let (st, _, b) = self.send(r).await;
+        (st, serde_json::from_slice(&b).unwrap_or(Value::Null))
+    }
+
+    fn uploads(&self) -> usize {
+        std::fs::read_dir(self.dir().join("media/uploads")).map(|d| d.count()).unwrap_or(0)
+    }
+}
+
+#[tokio::test]
+async fn upload_accepted_with_fields() {
+    if !have_ffprobe() {
+        eprintln!("upload_accepted_with_fields skipped: ffprobe is not on PATH");
+        return;
+    }
+    let api = Api::new();
+    let (st, j) = api.upload("Weekly sync.wav", &tiny_wav(), &[("notes", "bring the slides"), ("tags", "team, weekly")]).await;
+    assert_eq!(st, StatusCode::CREATED, "{j}");
+    assert_eq!((j["title"].as_str(), j["status"].as_str()), (Some("Weekly sync"), Some("queued")));
+    assert!((j["duration"].as_f64().unwrap() - 1.0).abs() < 0.1);
+    // the detail has what the form carried
+    let (st, d) = api.json("GET", &format!("/api/meetings/{}/", j["id"].as_str().unwrap()), "").await;
+    assert_eq!((st, d["notes"].as_str()), (StatusCode::OK, Some("bring the slides")));
+    assert_eq!(d["tags"], serde_json::json!(["team", "weekly"]));
+    assert_eq!(api.uploads(), 1);
+}
+
+#[tokio::test]
+async fn upload_rejects_bad_files() {
+    let api = Api::new();
+    // bad extension: refused before anything is written
+    let (st, j) = api.upload("notes.txt", b"hello", &[]).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    assert!(j["error"].as_str().unwrap().starts_with("Unsupported file type"), "{j}");
+    // an allowed name with no audio inside
+    let (st, j) = api.upload("fake.mp3", b"this is not audio at all", &[]).await;
+    assert_eq!((st, j["error"].as_str()), (StatusCode::BAD_REQUEST, Some("No audio stream found in this file.")));
+    // over MAX_UPLOAD_MB (5 in test_app)
+    let (st, j) = api.upload("big.wav", &vec![0u8; 6 * 1024 * 1024], &[]).await;
+    assert_eq!(st, StatusCode::PAYLOAD_TOO_LARGE, "{j}");
+    // no file part at all, and bad fields
+    let (st, _) = api.upload("x.wav", &tiny_wav(), &[("template", "nope")]).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    let (st, _) = api.upload("x.wav", &tiny_wav(), &[("language", "xx-not-a-code")]).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    // nothing rejected is left on disk
+    assert_eq!(api.uploads(), 0);
+}
