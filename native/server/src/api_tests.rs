@@ -204,14 +204,30 @@ async fn patch_validates_and_saves() {
     let eleven: Vec<String> = (0..11).map(|i| format!("t{i}")).collect();
     let too_many = serde_json::json!({ "tags": eleven }).to_string();
     let long_tag = serde_json::json!({ "tags": ["x".repeat(31)] }).to_string();
-    for bad in ["[1]", "not json", r#"{"notes": 5}"#, r#"{"tags": 5}"#, too_many.as_str(), long_tag.as_str()] {
+    let many_items = serde_json::json!({ "action_items": vec![serde_json::json!({"task": "x"}); 201] }).to_string();
+    for bad in [
+        "[1]",
+        "not json",
+        r#"{"notes": 5}"#,
+        r#"{"tags": 5}"#,
+        too_many.as_str(),
+        long_tag.as_str(),
+        r#"{"speaker_names": [1]}"#,
+        r#"{"speaker_names": {"0": 5}}"#,
+        r#"{"speaker_names": {"Rohan": "x"}}"#,
+        r#"{"action_items": "x"}"#,
+        many_items.as_str(),
+    ] {
         let (st, j) = api.json("PATCH", "/api/meetings/m1/", bad).await;
         assert_eq!(st, StatusCode::BAD_REQUEST, "{bad} -> {j}");
         assert!(j["error"].is_string());
     }
-    // fields of the wrong shape are ignored, as Django's view did, and change nothing
-    let (st, j) = api.json("PATCH", "/api/meetings/m1/", r#"{"title": 5, "speaker_names": [1], "action_items": "x"}"#).await;
+    // a title of the wrong shape is ignored and changes nothing
+    let (st, j) = api.json("PATCH", "/api/meetings/m1/", r#"{"title": 5}"#).await;
     assert_eq!((st, j["title"].as_str(), &j["speaker_names"]), (StatusCode::OK, Some("Sync"), &serde_json::json!({})));
+    // a blank name is dropped, so the transcript says "Speaker N" again; names are trimmed
+    let (st, j) = api.json("PATCH", "/api/meetings/m1/", r#"{"speaker_names": {"0": "  Asha ", "1": "   "}}"#).await;
+    assert_eq!((st, &j["speaker_names"]), (StatusCode::OK, &serde_json::json!({"0": "Asha"})));
     // a blank title is ignored, never saved as the name
     let (st, j) = api.json("PATCH", "/api/meetings/m1/", r#"{"title": "   "}"#).await;
     assert_eq!((st, j["title"].as_str()), (StatusCode::OK, Some("Sync")));
@@ -298,3 +314,22 @@ async fn errors_are_json_and_paths_stay_inside() {
     let (st, _) = api.json("POST", "/api/models/pull", r#"{"model": "../../x"}"#).await;
     assert_eq!(st, StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn blank_action_items_stay_in_the_panel_only() {
+    let api = Api::new();
+    test_meeting(&api.app, "m1");
+    // "Add Action Item" saves an empty row at once; it is kept for the panel to fill in
+    let body = r#"{"action_items": [{"task": "Ship it", "owner": "Asha"}, {"task": ""}, {"task": "  ", "owner": "Rohan"}]}"#;
+    let (st, j) = api.json("PATCH", "/api/meetings/m1/", body).await;
+    assert_eq!((st, j["action_items"].as_array().map(Vec::len)), (StatusCode::OK, Some(3)));
+    // but neither Home's list nor an export shows it
+    let (_, j) = api.json("GET", "/api/action-items/", "").await;
+    let tasks: Vec<(&str, u64)> = j["action_items"].as_array().unwrap().iter().map(|i| (i["task"].as_str().unwrap(), i["index"].as_u64().unwrap())).collect();
+    assert_eq!(tasks, vec![("Ship it", 0)]);
+    let (_, _, md) = api.send(api.req("GET", "/api/meetings/m1/export.md").body(Body::empty()).unwrap()).await;
+    let md = String::from_utf8_lossy(&md);
+    assert!(md.contains("- [ ] Ship it (Asha)") && !md.contains("- [ ] 
+") && !md.contains("(Rohan)"), "{md}");
+}
+

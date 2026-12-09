@@ -214,8 +214,10 @@ fn names_map(v: Option<&Value>) -> Value {
     let Some(o) = v.and_then(Value::as_object) else { return json!({}) };
     Value::Object(
         o.iter()
-            .filter(|(k, v)| k.len() <= 2 && k.chars().all(|c| c.is_ascii_digit()) && v.is_string())
-            .map(|(k, v)| (k.clone(), Value::String(v.as_str().unwrap().chars().take(60).collect())))
+            .filter(|(k, _)| !k.is_empty() && k.len() <= 2 && k.chars().all(|c| c.is_ascii_digit()))
+            .filter_map(|(k, v)| Some((k, v.as_str()?.trim())))
+            .filter(|(_, name)| !name.is_empty())
+            .map(|(k, name)| (k.clone(), Value::String(name.chars().take(60).collect())))
             .collect(),
     )
 }

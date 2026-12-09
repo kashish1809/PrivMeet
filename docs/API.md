@@ -129,12 +129,17 @@ conversation for speakers that have no saved name yet; accept one by PATCHing `s
 ### `PATCH /api/meetings/<id>/`
 JSON with any of:
 - `title`
-- `speaker_names`
-- `action_items`
+- `speaker_names`: an object of speaker number to name, replacing the saved one. Names are
+  trimmed and cut to 60 chars; a blank name is dropped, so that speaker is "Speaker N" again.
+- `action_items`: a list of at most 200 `{"owner", "task", "due", "done"}`. A row with a blank
+  `task` is kept (the panel saves one when "Add Action Item" is pressed) but is left out of every
+  export and of `GET /api/action-items/`.
 - `notes` (flag `notes`): a string, at most 20000 chars.
 - `tags` (flag `tags`): a list of strings, at most 10 tags of 30 chars each. They are trimmed, and duplicates are dropped ignoring case.
 
-Returns the full meeting. Invalid notes or tags give 400, and nothing is saved.
+Returns the full meeting. Invalid notes, tags, speaker names (not an object, a key that is not a
+number, a name that is not text) or action items (not a list, more than 200) give 400, and nothing
+is saved.
 
 ### `DELETE /api/meetings/<id>/`
 Deletes the meeting and its audio file. Returns 204.
@@ -257,7 +262,7 @@ Every tag in use, most used first:
 ## Action items
 
 ### `GET /api/action-items/`
-The action items of all meetings, newest meeting first. `?open=1` leaves out the done ones.
+The action items of all meetings, newest meeting first, without rows whose task is blank. `?open=1` leaves out the done ones.
 ```json
 {"action_items": [{"meeting": "uuid", "meeting_title": "Project Sync", "meeting_created": "2026-10-28T10:00:00+00:00",
   "index": 0, "task": "Push latest API changes", "owner": "Aryan", "due": "Oct 29", "done": false}]}

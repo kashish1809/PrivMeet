@@ -10,7 +10,7 @@ use regex::Regex;
 use serde_json::Value;
 
 use crate::db;
-use crate::meetings::{Meeting, Segment};
+use crate::meetings::{self as mt, Meeting, Segment};
 
 pub struct Export {
     pub body: Vec<u8>,
@@ -68,6 +68,11 @@ fn list(v: &Value) -> Vec<Value> {
     v.as_array().cloned().unwrap_or_default()
 }
 
+/// The action items that say what to do: an empty row from "Add Action Item" is not exported.
+fn tasks(v: &Value) -> Vec<Value> {
+    list(v).into_iter().filter(mt::has_task).collect()
+}
+
 fn field(i: &Value, k: &str) -> String {
     match i.get(k) {
         Some(Value::String(s)) => s.clone(),
@@ -91,7 +96,7 @@ pub fn markdown(m: &Meeting, segs: &[Segment]) -> Export {
         lines.extend(["".into(), "## Decisions".into(), "".into()]);
         lines.extend(decisions.iter().map(|d| format!("- {d}")));
     }
-    let items = list(&m.action_items);
+    let items = tasks(&m.action_items);
     if !items.is_empty() {
         lines.extend(["".into(), "## Action items".into(), "".into()]);
         for i in &items {
@@ -112,7 +117,7 @@ pub fn plain_text(m: &Meeting, segs: &[Segment]) -> Export {
         lines.extend(["".into(), "KEY POINTS".into()]);
         lines.extend(decisions.iter().map(|d| format!("- {d}")));
     }
-    let items = list(&m.action_items);
+    let items = tasks(&m.action_items);
     if !items.is_empty() {
         lines.extend(["".into(), "ACTION ITEMS".into()]);
         for i in &items {
@@ -218,7 +223,7 @@ pub fn share_html(m: &Meeting, segs: &[Segment]) -> Export {
         p.push(format!("<h2>Key points</h2><ul>{}</ul>", decisions.iter().map(|d| format!("<li>{}</li>", esc(d))).collect::<String>()));
     }
     p.push("</section>".into());
-    let items = list(&m.action_items);
+    let items = tasks(&m.action_items);
     if !items.is_empty() {
         let rows: String = items
             .iter()
@@ -282,7 +287,7 @@ fn blocks(m: &Meeting, segs: &[Segment]) -> Vec<Block> {
         out.push(Block::H("Key points".into()));
         out.extend(decisions.into_iter().map(Block::Li));
     }
-    let items = list(&m.action_items);
+    let items = tasks(&m.action_items);
     if !items.is_empty() {
         let mut rows = vec![vec!["Done".to_string(), "Task".into(), "Owner".into(), "Due".into()]];
         rows.extend(items.iter().map(|i| vec![if done(i) { "Yes".into() } else { String::new() }, field(i, "task"), field(i, "owner"), field(i, "due")]));
@@ -531,7 +536,8 @@ pub fn ics(m: &Meeting) -> Result<Export, NoDates> {
     let anchor = db::days_from_civil(y, mo, d);
     let dtstamp = format!("{y:04}{mo:02}{d:02}T{h:02}{mi:02}{s:02}Z");
     let (mut todos, mut skipped) = (Vec::new(), 0);
-    for (n, item) in list(&m.action_items).iter().enumerate() {
+    // n is the item's place in the stored list, so a UID stays the same when a blank row goes
+    for (n, item) in list(&m.action_items).iter().enumerate().filter(|(_, i)| mt::has_task(i)) {
         let Some(due) = resolve_due(&field(item, "due"), anchor) else {
             skipped += 1;
             continue;
@@ -682,5 +688,24 @@ Hm."));
         assert!(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
         assert!(!html.contains("<script"), "the page must carry no script");
         assert!(!html.contains("http://") && !html.contains("https://"), "no outside request");
+    }
+
+    #[test]
+    fn blank_action_items_are_not_exported() {
+        let (_dir, mut m, segs) = sample();
+        m.action_items = serde_json::json!([
+            {"task": "", "owner": "", "due": "", "done": false},
+            {"task": "Send the deck", "owner": "Asha", "due": "tomorrow", "done": false},
+            {"task": "   ", "owner": "Rohan", "due": "Friday", "done": false},
+        ]);
+        let md = String::from_utf8(markdown(&m, &segs).body).unwrap();
+        assert!(md.contains("- [ ] Send the deck (Asha, due tomorrow)") && !md.contains("- [ ] 
+") && !md.contains("Rohan, due"), "{md}");
+        let html = String::from_utf8(share_html(&m, &segs).body).unwrap();
+        assert!(html.contains("Send the deck") && !html.contains("Friday"), "{html}");
+        // the calendar keeps each item's place in the stored list in its UID
+        let ics = String::from_utf8(ics(&m).ok().unwrap().body).unwrap();
+        assert_eq!(ics.matches("BEGIN:VTODO").count(), 1, "{ics}");
+        assert!(ics.contains(&format!("UID:{}-1@privmeet", m.id)), "{ics}");
     }
 }

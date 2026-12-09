@@ -69,7 +69,8 @@ export function downloadCsv(name, rows) {
 export function actionItemRows(meeting) {
   const header = ["Task", "Owner", "Due", "Done", "Meeting", "Date"];
   const date = meeting?.created ? new Date(meeting.created).toISOString().slice(0, 10) : "";
-  const rows = (meeting?.action_items || []).map((item) => [
+  // a row from "Add Action Item" that was never filled in is not a task
+  const rows = (meeting?.action_items || []).filter((item) => String(item?.task ?? "").trim()).map((item) => [
     item.task ?? "",
     item.owner ?? "",
     item.due ?? "",

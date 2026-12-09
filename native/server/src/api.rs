@@ -452,19 +452,17 @@ pub async fn patch(State(app): State<AppState>, UrlPath(id): UrlPath<String>, bo
             Err(e) => return error(StatusCode::BAD_REQUEST, e),
         }
     }
-    if let Some(names) = data.get("speaker_names").and_then(Value::as_object) {
-        m.speaker_names = Value::Object(
-            names
-                .iter()
-                .filter(|(k, _)| !k.is_empty() && k.chars().all(|c| c.is_ascii_digit()))
-                .map(|(k, v)| {
-                    let s = v.as_str().map(String::from).unwrap_or_else(|| v.to_string());
-                    (k.clone(), Value::String(s.chars().take(60).collect()))
-                })
-                .collect(),
-        );
+    if let Some(v) = data.get("speaker_names") {
+        match mt::clean_speaker_names(v) {
+            Ok(names) => m.speaker_names = names,
+            Err(e) => return error(StatusCode::BAD_REQUEST, e),
+        }
     }
-    if let Some(items) = data.get("action_items").and_then(Value::as_array) {
+    if let Some(v) = data.get("action_items") {
+        let Some(items) = v.as_array() else { return error(StatusCode::BAD_REQUEST, "action_items must be a list.") };
+        if items.len() > mt::MAX_ACTION_ITEMS {
+            return error(StatusCode::BAD_REQUEST, format!("A meeting can have at most {} action items.", mt::MAX_ACTION_ITEMS));
+        }
         m.action_items = mt::clean_action_items(items);
     }
     let db = app.db();
@@ -779,7 +777,8 @@ pub async fn action_items(State(app): State<AppState>, Query(p): Query<Params>) 
     for (id, title, created, items) in rows {
         for (i, item) in serde_json::from_str::<Vec<Value>>(&items).unwrap_or_default().iter().enumerate() {
             let done = item["done"].as_bool().unwrap_or(false);
-            if only_open && done {
+            // a row added in the panel and never filled in; `index` still counts it
+            if (only_open && done) || !mt::has_task(item) {
                 continue;
             }
             let s = |k: &str| item[k].as_str().unwrap_or("").to_string();

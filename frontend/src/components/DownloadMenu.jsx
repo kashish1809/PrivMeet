@@ -91,10 +91,15 @@ export function hasDatedActionItem(meeting) {
     /^(today|tomorrow|tonight|mon(day)?|tue(sday)?|wed(nesday)?|thu(rsday)?|fri(day)?|sat(urday)?|sun(day)?|next week|next month|the \d{1,2}(st|nd|rd|th)?)\b/i;
   const monthDay =
     /\b(\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2})\b/i;
-  return (meeting?.action_items || []).some((item) => {
+  return realTasks(meeting).some((item) => {
     const due = (item.due || "").trim();
     return relative.test(due) || monthDay.test(due);
   });
+}
+
+/** The action items that say what to do: a row from "Add Action Item" left empty is not one. */
+function realTasks(meeting) {
+  return (meeting?.action_items || []).filter((item) => String(item?.task ?? "").trim());
 }
 
 /** A list row carries no transcript, notes or action items: fetch the whole meeting for those. */
@@ -129,7 +134,7 @@ export function downloadGroups(meeting, features) {
   }
   groups.push({ key: "transcript", label: "Transcript", items: transcript });
 
-  const items = meeting?.action_items || [];
+  const items = realTasks(meeting);
   const unknown = !meeting?.action_items; // a list row: the server decides when it is chosen
   const actions = [];
   if (items.length || unknown) {
@@ -138,7 +143,7 @@ export function downloadGroups(meeting, features) {
       icon: Table,
       onSelect: async () => {
         const full = await whole(meeting);
-        if (!full.action_items?.length) throw new Error("This meeting has no action items.");
+        if (!realTasks(full).length) throw new Error("This meeting has no action items.");
         downloadCsv(fileName(meeting.title, "action-items.csv"), actionItemRows(full));
       },
     });

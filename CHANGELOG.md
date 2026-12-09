@@ -5,6 +5,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) becomes that release's notes on GitHub.
 
 ## [Unreleased]
+### Fixed
+- An action item added with **Add Action Item** and never filled in no longer shows as an empty line in the exports (Markdown, text, Word, OpenDocument, share page, CSV, calendar) or in Home's action items, and the Download menu no longer offers an empty action-items CSV.
+- A speaker name saved blank goes back to "Speaker N" instead of an empty label; the server refuses a name that is not text, and more than 200 action items.
 
 ## [0.1.0-rc3] - 2026-12-09
 Third release candidate for PrivMeet 0.1.0, a test build.
