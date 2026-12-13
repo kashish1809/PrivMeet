@@ -25,6 +25,11 @@
 \usepackage{graphicx}
 \graphicspath{{images/}{../docs/screenshots/}}
 \usepackage{booktabs,tabularx,longtable,array,multirow}
+% Table text is set ragged right: justified narrow columns stretch the spaces and hyphenate words
+% ("Hosted   assis-tants"). C is a centred X column, for the value columns of comparison tables.
+\renewcommand\tabularxcolumn[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{float}
 \usepackage{enumitem}
 \setlist{itemsep=2pt,topsep=4pt}
