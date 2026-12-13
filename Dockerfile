@@ -27,6 +27,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 ENV PATH=/root/.cargo/bin:$PATH FEATURES="cuda"
 
 FROM build-${GPU} AS build
+# whisper.cpp's ggml compiles for the CPU it is built on unless told not to. The image is built
+# on CI machines with AVX-512, and that build crashed with "Illegal instruction" on CPUs without
+# it (most desktops and laptops, e.g. a Ryzen 5 5600) as soon as a meeting reached Whisper.
+# OFF keeps SSE4.2, AVX, AVX2, FMA, F16C and BMI2 and, with GPU=1, builds CUDA for a fixed list
+# of GPU generations instead of whatever the build machine has.
+# shortcut: needs AVX2 (Intel 2013+, AMD 2015+); GGML_CPU_ALL_VARIANTS would cover older CPUs
+# once the server loads ggml's CPU backends at run time.
+ENV GGML_NATIVE=OFF
 WORKDIR /build/native/server
 COPY native/server/ ./
 # sherpa-rs downloads its prebuilt sherpa-onnx libraries and copies them next to the binary
