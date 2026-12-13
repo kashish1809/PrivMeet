@@ -37,7 +37,7 @@
 \usepackage{listings}
 \usepackage{eso-pic}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.misc,shapes.multipart,fit,calc,backgrounds}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.misc,shapes.multipart,fit,calc,backgrounds,shadows}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 \usepackage[titles]{tocloft}
@@ -142,13 +142,40 @@
 \renewcommand{\lstlistingname}{Listing}
 
 % ---------------------------------------------------------------- diagram styles
+% ---------------------------------------------------------------- diagrams
+% Each box has a role, and each role a colour, so the same kind of thing looks the same in every
+% figure: client (what the user touches), core (PrivMeet itself), data (storage and tools),
+% ext (external or optional), ok and fail (outcomes), group (boundaries).
+\definecolor{clientfill}{HTML}{E8EEFB} \definecolor{clientdraw}{HTML}{3B5BA9}
+\colorlet{corefill}{accent!9}          \colorlet{coredraw}{accent!75!black}
+\definecolor{datafill}{HTML}{F1F2F4}   \definecolor{datadraw}{HTML}{6B7280}
+\definecolor{extfill}{HTML}{FFF4DE}    \definecolor{extdraw}{HTML}{B7791F}
+\definecolor{okfill}{HTML}{E3F5E8}     \definecolor{okdraw}{HTML}{2F855A}
+\definecolor{failfill}{HTML}{FDE8E8}   \definecolor{faildraw}{HTML}{C53030}
+\definecolor{groupfill}{HTML}{F8F8FC}  \definecolor{groupdraw}{HTML}{8A8FA3}
+\colorlet{arrowcol}{black!75}          \colorlet{badgefill}{accent}
+\tikzset{shade/.style={drop shadow={opacity=.14, shadow xshift=.5pt, shadow yshift=-.7pt}}}
 \tikzset{
-  box/.style={draw, rounded corners=3pt, align=center, font=\small, minimum height=9mm, inner sep=5pt, fill=white},
-  soft/.style={box, fill=accent!8},
-  store/.style={draw, cylinder, shape border rotate=90, aspect=0.25, align=center, font=\small, fill=black!4, minimum height=12mm},
-  arr/.style={-{Stealth[length=2.4mm]}, thick},
-  dasharr/.style={-{Stealth[length=2.4mm]}, thick, dashed},
-  lab/.style={font=\scriptsize, fill=white, inner sep=1.5pt}}
+  box/.style={draw=black!60, line width=.6pt, rounded corners=4pt, align=center, font=\small,
+              minimum height=9mm, inner sep=5pt, fill=white, shade},
+  client/.style={box, fill=clientfill, draw=clientdraw},
+  core/.style={box, fill=corefill, draw=coredraw},
+  data/.style={box, fill=datafill, draw=datadraw},
+  ext/.style={box, fill=extfill, draw=extdraw},
+  ok/.style={box, fill=okfill, draw=okdraw},
+  fail/.style={box, fill=failfill, draw=faildraw},
+  soft/.style={core},
+  store/.style={draw=datadraw, line width=.6pt, fill=datafill, cylinder, shape border rotate=90, aspect=0.25,
+                align=center, font=\small, minimum height=12mm, shade},
+  group/.style={draw=groupdraw, dashed, line width=.6pt, rounded corners=6pt, fill=groupfill},
+  grouplabel/.style={font=\scriptsize\bfseries, text=groupdraw!70!black},
+  badge/.style={circle, fill=badgefill, text=white, font=\scriptsize\bfseries, inner sep=1.4pt, minimum size=4.4mm},
+  decision/.style={diamond, aspect=2.3, draw=extdraw, fill=extfill, line width=.6pt, align=center, font=\small,
+                   inner sep=1.5pt, shade},
+  terminal/.style={box, rounded rectangle, fill=clientfill, draw=clientdraw},
+  arr/.style={-{Stealth[length=2.4mm]}, line width=.75pt, draw=arrowcol},
+  dasharr/.style={arr, dashed},
+  lab/.style={font=\scriptsize, fill=white, inner sep=1.5pt, text=black!80}}
 
 \begin{document}
 \addtocontents{lof}{\protect\noindent\textbf{Figure No.}\hspace{2.2em}\textbf{Figure Name}\hfill\textbf{Page No.}\protect\par\protect\vspace{6pt}}

@@ -13,22 +13,25 @@ Docker, the server and Ollama run as two containers, and only port 8000 on 127.0
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[node distance=8mm and 14mm]
-  \node[soft, minimum width=36mm] (ui) {React web UI\\\scriptsize pages, player, editors};
-  \node[soft, minimum width=36mm, below=8mm of ui] (rec) {Recorder\\\scriptsize mic + shared-tab audio};
-  \node[draw, dashed, rounded corners, fit=(ui)(rec), inner sep=7pt] (client) {};
-  \node[font=\scriptsize, anchor=south] at (client.north) {Browser or desktop app};
+  \node[client, minimum width=36mm] (ui) {\textbf{React web UI}\\\scriptsize pages, player, editors};
+  \node[client, minimum width=36mm, below=8mm of ui] (rec) {\textbf{Recorder}\\\scriptsize mic + shared-tab audio};
 
   % Tall enough to face both client boxes and centred between them, so both arrows run straight in.
-  \node[box, minimum width=46mm, minimum height=30mm, anchor=west] (srv) at ($($(ui.east)!.5!(rec.east)$) + (26mm,0)$)
+  \node[core, minimum width=46mm, minimum height=30mm, anchor=west] (srv) at ($($(ui.east)!.5!(rec.east)$) + (26mm,0)$)
     {\textbf{privmeet-server} (Rust)\\\scriptsize JSON API, CSRF, web app\\\scriptsize pipeline thread, one job at a time};
   % Ollama and FFmpeg stacked beside the server, each level with its own part of the server's side.
-  \node[box, minimum width=26mm, anchor=west] (oll) at ($(srv.east) + (14mm,7.5mm)$) {Ollama\\\scriptsize Qwen2.5 model};
-  \node[store, minimum width=30mm, below=12mm of srv] (db) {SQLite + FTS5\\\scriptsize uploads, models};
-  \node[box, minimum width=26mm, fill=black!4, anchor=west] (ff) at ($(srv.east) + (14mm,-7.5mm)$) {FFmpeg\\\scriptsize ffprobe};
-  \node[draw, dashed, rounded corners, fit=(srv)(oll)(db)(ff), inner sep=10pt] (stack) {};
-  \node[font=\scriptsize, anchor=south] at (stack.north) {User's computer (127.0.0.1:8000 only)};
+  \node[data, minimum width=26mm, anchor=west] (oll) at ($(srv.east) + (14mm,7.5mm)$) {\textbf{Ollama}\\\scriptsize Qwen2.5 model};
+  \node[store, minimum width=30mm, below=12mm of srv] (db) {\textbf{SQLite + FTS5}\\\scriptsize uploads, models};
+  \node[data, minimum width=26mm, anchor=west] (ff) at ($(srv.east) + (14mm,-7.5mm)$) {\textbf{FFmpeg}\\\scriptsize ffprobe};
+  % The two boundaries, filled, behind the boxes.
+  \begin{scope}[on background layer]
+    \node[group, fit=(ui)(rec), inner sep=7pt] (client) {};
+    \node[group, fit=(srv)(oll)(db)(ff), inner sep=10pt] (stack) {};
+  \end{scope}
+  \node[grouplabel, anchor=south] at (client.north) {Browser or desktop app};
+  \node[grouplabel, anchor=south] at (stack.north) {User's computer (127.0.0.1:8000 only)};
 
-  \node[box, fill=black!4, minimum width=46mm, anchor=north] (cloud) at ($(stack.south -| srv) + (0,-10mm)$) {Optional cloud LLM\\\scriptsize off by default, chosen in Settings};
+  \node[ext, dashed, minimum width=46mm, anchor=north] (cloud) at ($(stack.south -| srv) + (0,-10mm)$) {\textbf{Optional cloud LLM}\\\scriptsize off by default, chosen in Settings};
 
   \draw[arr] (ui.east) -- node[lab, above=2pt]{API calls} (ui.east -| srv.west);
   \draw[arr] (rec.east) -- node[lab, above=2pt]{upload} (rec.east -| srv.west);
@@ -60,22 +63,24 @@ reads by polling every two seconds.
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=5mm, st/.style={box, minimum width=20mm, minimum height=22mm, fill=accent!8}]
-  \node[st, fill=black!4] (u) {Upload\\\scriptsize validate};
-  \node[st, right=of u] (c) {Convert\\\scriptsize FFmpeg\\\scriptsize 16 kHz WAV};
-  \node[st, right=of c] (t) {Transcribe\\\scriptsize whisper.cpp\\\scriptsize + VAD};
-  \node[st, right=of t] (d) {Diarize\\\scriptsize sherpa-onnx};
-  \node[st, right=of d] (s) {Summarize\\\scriptsize LLM\\\scriptsize map-reduce};
-  \node[st, fill=green!10, right=of s] (ok) {Done};
+\begin{tikzpicture}[node distance=5mm, st/.style={minimum width=20mm, minimum height=22mm}]
+  \node[client, st] (u) {\textbf{Upload}\\\scriptsize validate};
+  \node[core, st, right=of u] (c) {\textbf{Convert}\\\scriptsize FFmpeg\\\scriptsize 16 kHz WAV};
+  \node[core, st, right=of c] (t) {\textbf{Transcribe}\\\scriptsize whisper.cpp\\\scriptsize + VAD};
+  \node[core, st, right=of t] (d) {\textbf{Diarize}\\\scriptsize sherpa-onnx};
+  \node[core, st, right=of d] (s) {\textbf{Summarize}\\\scriptsize LLM\\\scriptsize map-reduce};
+  \node[ok, st, right=of s] (ok) {\textbf{Done}};
+  % Step numbers on each stage's top-left corner.
+  \foreach \x/\n in {u/1,c/2,t/3,d/4,s/5} \node[badge] at (\x.north west) {\n};
   % Any stage can fail: each drops to one shared line, which leads into Failed, so no lines cross.
   \coordinate (bus) at ($(c.south) + (0,-5mm)$);
-  \node[st, fill=red!8] (f) at ($($(t.south)!.5!(d.south)$) + (0,-20mm)$) {Failed\\\scriptsize error kept};
+  \node[fail, st, minimum height=13mm] (f) at ($($(t.south)!.5!(d.south)$) + (0,-20mm)$) {\textbf{Failed}\\\scriptsize error kept};
   \foreach \a/\b in {u/c,c/t,t/d,d/s} \draw[arr] (\a) -- (\b);
   \draw[arr] (s) -- (ok);
-  \foreach \x in {c,t,d,s} \draw[thick, dashed, black!50] (\x.south) -- (\x.south |- bus);
-  \draw[thick, dashed, black!50] (c.south |- bus) -- (s.south |- bus);
-  \draw[dasharr, black!50] ($(t.south |- bus)!.5!(d.south |- bus)$) -- (f.north);
-  \draw[arr, black!60] (f.west) -| node[lab, pos=0.75]{Retry} (u.south);
+  \foreach \x in {c,t,d,s} \draw[line width=.75pt, dashed, faildraw!80] (\x.south) -- (\x.south |- bus);
+  \draw[line width=.75pt, dashed, faildraw!80] (c.south |- bus) -- (s.south |- bus);
+  \draw[dasharr, draw=faildraw!80] ($(t.south |- bus)!.5!(d.south |- bus)$) -- (f.north);
+  \draw[arr] (f.west) -| node[lab, pos=0.75]{Retry} (u.south);
 \end{tikzpicture}
 \caption{Processing pipeline stages}
 \label{fig:pipeline}
@@ -111,19 +116,21 @@ replaced by ``The meeting does not say.''
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{\begin{tikzpicture}[node distance=4mm and 7mm]
-  \node[box] (q) {Question};
-  \node[box, right=of q] (fit) {Transcript fits\\context?};
-  \node[box, minimum width=34mm, above right=2mm and 9mm of fit] (full) {Whole transcript\\with timestamps};
-  \node[box, minimum width=34mm, below right=2mm and 9mm of fit] (fts) {FTS5 top matches\\+ following lines};
+  \node[terminal] (q) {Question};
+  \node[decision, right=of q] (fit) {Transcript\\fits context?};
+  \node[data, minimum width=34mm, above right=2mm and 16mm of fit] (full) {Whole transcript\\with timestamps};
+  \node[data, minimum width=34mm, below right=2mm and 16mm of fit] (fts) {FTS5 top matches\\+ following lines};
   % To the right of both branches (not a fixed distance from the decision), so no arrow crosses a box.
-  \node[box, anchor=west] (llm) at ($(full.east |- fit.center) + (11mm,0)$) {LLM answer\\citing [mm:ss]};
-  \node[box, right=of llm] (chk) {Check citations\\and overlap};
+  \node[core, anchor=west] (llm) at ($(full.east |- fit.center) + (11mm,0)$) {\textbf{LLM answer}\\citing [mm:ss]};
+  \node[core, right=of llm] (chk) {\textbf{Check citations}\\and overlap};
+  \node[terminal, fill=okfill, draw=okdraw, right=of chk] (ans) {Answer};
   \draw[arr] (q) -- (fit);
   \draw[arr] (fit.east) -- node[lab, pos=.5, sloped, above=1pt]{yes} (full.west);
   \draw[arr] (fit.east) -- node[lab, pos=.5, sloped, below=1pt]{no} (fts.west);
   \draw[arr] (full.east) -- (llm.west);
   \draw[arr] (fts.east) -- (llm.west);
   \draw[arr] (llm) -- (chk);
+  \draw[arr] (chk) -- (ans);
 \end{tikzpicture}}
 \caption{Question answering flow}
 \label{fig:qa}
@@ -172,7 +179,7 @@ a separate JSON file written atomically, and per-device preferences such as the 
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[ent/.style={draw, rectangle split, rectangle split parts=2, align=left, font=\scriptsize, rectangle split part fill={accent!12,white}, inner sep=3pt, text width=44mm}]
+\begin{tikzpicture}[ent/.style={draw=coredraw, line width=.6pt, rectangle split, rectangle split parts=2, align=left, font=\scriptsize, rectangle split part fill={corefill,white}, inner sep=3pt, text width=44mm}]
   \node[ent] (m) {\textbf{\small MEETING}\nodepart{two}
      id (uuid, PK)\\ title, file, duration, language\\ status, progress, error\\ summary, decisions (json)\\ action\_items (json)\\ speaker\_names, speaker\_suggestions\\ notes, tags, template\\ language\_hint, translate\\ cancel\_requested, has\_audio\\ tier\_used, created, heartbeat};
   \node[ent, right=18mm of m, yshift=12mm] (s) {\textbf{\small SEGMENT}\nodepart{two}
@@ -181,9 +188,9 @@ a separate JSON file written atomically, and per-device preferences such as the 
      id (PK)\\ meeting\_id (FK)\\ question, answer\\ status, created};
   \node[ent, below=8mm of m] (t) {\textbf{\small NOTE\_TEMPLATE}\nodepart{two}
      id (PK), name, description\\ instructions, created};
-  \draw[thick] (s.west -| m.east) -- node[lab, above=1pt]{1 : N} (s.west);
-  \draw[thick] (q.west -| m.east) -- node[lab, above=1pt]{1 : N} (q.west);
-  \draw[thick, dashed] (t.north) -- node[lab, right=2pt]{\scriptsize templates} (m.south);
+  \draw[line width=.75pt, draw=arrowcol] (s.west -| m.east) -- node[lab, above=1pt]{1 : N} (s.west);
+  \draw[line width=.75pt, draw=arrowcol] (q.west -| m.east) -- node[lab, above=1pt]{1 : N} (q.west);
+  \draw[line width=.75pt, draw=arrowcol, dashed] (t.north) -- node[lab, right=2pt]{\scriptsize templates} (m.south);
 \end{tikzpicture}
 \caption{Entity relationship diagram}
 \label{fig:er}
