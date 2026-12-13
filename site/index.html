@@ -300,7 +300,7 @@
         </div>
         <div class="term">
           <div class="term-bar"><i></i><i></i><i></i><span style="margin-left:8px">terminal</span><button class="btn btn-sm" type="button" data-copy="linux-cmd">Copy</button></div>
-<pre id="linux-cmd"><span class="p">$ </span>curl -fsSL https://kashish1809.github.io/PrivMeet/install.sh | sh</pre>
+<pre id="linux-cmd"><span class="p">$ </span>curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh</pre>
         </div>
       </div>
       <div class="dl">
@@ -319,13 +319,31 @@
             <a class="btn btn-primary" data-asset="PrivMeet_0.1.0_amd64.deb" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_amd64.deb"><span>Debian / Ubuntu (.deb)</span><small>amd64</small></a>
             <a class="btn" data-asset="PrivMeet_0.1.0_amd64.AppImage" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_amd64.AppImage"><span>AppImage</span><small>amd64</small></a>
           </div>
+          <div class="term cmd">
+            <div class="term-bar"><span>Debian / Ubuntu</span><button class="btn btn-sm" type="button" data-copy="deb-cmd">Copy</button></div>
+<pre id="deb-cmd"><span class="p">$ </span>curl -LO https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_amd64.deb
+<span class="p">$ </span>sudo apt install ./PrivMeet_0.1.0_amd64.deb</pre>
+          </div>
+          <div class="term cmd">
+            <div class="term-bar"><span>AppImage</span><button class="btn btn-sm" type="button" data-copy="appimage-cmd">Copy</button></div>
+<pre id="appimage-cmd"><span class="p">$ </span>curl -LO https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_amd64.AppImage
+<span class="p">$ </span>chmod +x PrivMeet_0.1.0_amd64.AppImage
+<span class="p">$ </span>./PrivMeet_0.1.0_amd64.AppImage</pre>
+          </div>
         </div>
         <div class="card reveal" style="--d:.12s">
           <h3><span class="tile"><svg aria-hidden="true"><use href="#i-box"/></svg></span>Arch Linux</h3>
-          <p>For Arch, CachyOS, Manjaro and EndeavourOS: <code>sudo pacman -U privmeet-bin-*.pkg.tar.zst</code></p>
+          <p>For Arch, CachyOS, Manjaro and EndeavourOS.</p>
           <div class="files">
             <a class="btn btn-primary" data-asset="privmeet-bin-0.1.0-2-x86_64.pkg.tar.zst" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/privmeet-bin-0.1.0-2-x86_64.pkg.tar.zst"><span>Arch package</span><small>x86_64</small></a>
             <a class="btn" href="https://github.com/kashish1809/PrivMeet/releases"><span>All releases</span><small>GitHub</small></a>
+          </div>
+          <div class="term cmd">
+            <div class="term-bar"><span>Arch / CachyOS</span><button class="btn btn-sm" type="button" data-copy="arch-cmd">Copy</button></div>
+<pre id="arch-cmd"><span class="p">$ </span>curl -LO https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/privmeet-bin-0.1.0-2-x86_64.pkg.tar.zst
+<span class="p">$ </span>sudo pacman -S --needed docker docker-compose
+<span class="p">$ </span>sudo pacman -U privmeet-bin-0.1.0-2-x86_64.pkg.tar.zst
+<span class="p">$ </span>sudo systemctl enable --now docker</pre>
           </div>
         </div>
       </div>
