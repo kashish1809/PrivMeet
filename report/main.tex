@@ -1,6 +1,6 @@
 % !TEX program = xelatex
 % PrivMeet mini project report (BCI586), in the department's format:
-% Times New Roman 12 pt, 1.5 spacing, justified, 1.5 in left margin (bound), 1 in elsewhere,
+% Times New Roman 12 pt, 1.5 spacing, justified, 1 in margins on all sides (the outline's unbound option, so pages are centred),
 % roman page numbers from the Acknowledgement, header and footer from Chapter 1 on.
 % Build: xelatex main, three times (for the contents and references). See README.md.
 \documentclass[12pt,a4paper,oneside]{report}
@@ -13,7 +13,7 @@
 \newcommand{\academicyear}{2026-27}
 
 % ---------------------------------------------------------------- page and type
-\usepackage[a4paper,top=1in,bottom=1in,left=1.5in,right=1in,headheight=15pt,headsep=18pt,footskip=30pt]{geometry}
+\usepackage[a4paper,top=1in,bottom=1in,left=1in,right=1in,headheight=15pt,headsep=18pt,footskip=30pt]{geometry}
 \usepackage{fontspec}
 \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
 \setmonofont{Latin Modern Mono}[Scale=0.95]
@@ -42,6 +42,7 @@
 \usepackage{titlesec}
 \usepackage[titles]{tocloft}
 \usepackage[labelsep=colon,font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage{xurl}  % long links in the references may break anywhere, not overflow the margin
 \usepackage[hidelinks]{hyperref}
 
 \definecolor{codebg}{HTML}{F5F5F7}
