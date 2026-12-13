@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use tauri::path::BaseDirectory;
@@ -16,6 +16,7 @@ use tauri_plugin_opener::OpenerExt;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 use tokio::process::{Child, Command};
+use tokio::sync::OnceCell;
 
 use crate::preflight::PullCount;
 
@@ -53,9 +54,18 @@ pub struct BackendStatus {
 #[derive(Default)]
 pub struct Logs(Mutex<Option<Child>>);
 
+/// A program to run with no console window. On Windows every `docker` call would otherwise
+/// open (and flash) a console of its own, which also slows each launcher check down.
+pub fn command(program: &str) -> Command {
+    let mut cmd = Command::new(program);
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    cmd
+}
+
 /// Run docker with `args` and return trimmed stdout, or the trimmed stderr as the error.
 pub async fn docker_capture(args: &[&str]) -> Result<String, String> {
-    let out = Command::new("docker")
+    let out = command("docker")
         .args(args)
         .output()
         .await
@@ -68,35 +78,83 @@ pub async fn docker_capture(args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// What one `docker info` says. `docker info` is the slowest docker call (a second or more on
+/// Docker Desktop), and the launcher needs three of its fields, so it runs once and is kept.
+#[derive(Clone, Default)]
+pub struct DockerInfo {
+    pub server_version: String,
+    pub mem_total: Option<u64>,
+    pub root_dir: String,
+}
+
+/// How long a good `docker info` answer is reused: long enough for one launcher run.
+const INFO_TTL: Duration = Duration::from_secs(30);
+static INFO: Mutex<Option<(Instant, DockerInfo)>> = Mutex::new(None);
+
+/// `docker info`, from the cache when it answered in the last 30 s. A failure is never cached,
+/// so a daemon that comes up is seen on the next check.
+pub async fn docker_info() -> Result<DockerInfo, String> {
+    if let Some((at, info)) = INFO.lock().ok().and_then(|slot| slot.clone()) {
+        if at.elapsed() < INFO_TTL {
+            return Ok(info);
+        }
+    }
+    let text = docker_capture(&["info", "--format", "{{.ServerVersion}}\t{{.MemTotal}}\t{{.DockerRootDir}}"]).await?;
+    let info = parse_info(&text);
+    if info.server_version.is_empty() {
+        return Err("Docker answered without a server version".to_string());
+    }
+    if let Ok(mut slot) = INFO.lock() {
+        *slot = Some((Instant::now(), info.clone()));
+    }
+    Ok(info)
+}
+
+fn parse_info(text: &str) -> DockerInfo {
+    let mut parts = text.split('\t').map(str::trim);
+    DockerInfo {
+        server_version: parts.next().unwrap_or_default().to_string(),
+        mem_total: parts.next().and_then(|v| v.parse().ok()),
+        root_dir: parts.next().unwrap_or_default().to_string(),
+    }
+}
+
 /// Installed, daemon running, compose v2 available, plus the client version string.
+/// The three questions are independent, so they are asked at the same time.
 #[tauri::command]
 pub async fn check_docker() -> DockerReport {
-    let version = docker_capture(&["--version"]).await.unwrap_or_default();
+    let (version, info, compose) = tokio::join!(
+        docker_capture(&["--version"]),
+        docker_info(),
+        docker_capture(&["compose", "version", "--short"]),
+    );
+    let version = version.unwrap_or_default();
     let installed = !version.is_empty();
-    let running = installed
-        && docker_capture(&["info", "--format", "{{.ServerVersion}}"])
-            .await
-            .map(|v| !v.is_empty())
-            .unwrap_or(false);
-    let compose = installed
-        && docker_capture(&["compose", "version", "--short"])
-            .await
-            .map(|v| !v.is_empty())
-            .unwrap_or(false);
-    DockerReport { installed, running, compose, version }
+    DockerReport {
+        installed,
+        running: installed && info.is_ok(),
+        compose: installed && compose.map(|v| !v.is_empty()).unwrap_or(false),
+        version,
+    }
 }
 
 /// True when `nvidia-smi` succeeds, which is the signal for the compose GPU override.
+/// A GPU does not come or go while the app runs, so it is asked once.
 #[tauri::command]
 pub async fn has_nvidia() -> bool {
-    Command::new("nvidia-smi")
-        .arg("-L")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
+    static NVIDIA: OnceCell<bool> = OnceCell::const_new();
+    *NVIDIA
+        .get_or_init(|| async {
+            command("nvidia-smi")
+                .arg("-L")
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .await
+                .map(|s| s.success())
+                .unwrap_or(false)
+        })
         .await
-        .map(|s| s.success())
-        .unwrap_or(false)
 }
 
 /// Where compose runs from. Default is `<app data>/compose`, filled from the bundled
@@ -158,7 +216,7 @@ fn ensure_env(dir: &Path) -> Result<(), String> {
 /// `docker compose -p privmeet -f compose.yml [-f compose.gpu.yml]`, run inside `dir`
 /// so the project's `.env` is the one compose reads.
 fn compose_command(dir: &Path, gpu: bool) -> Command {
-    let mut cmd = Command::new("docker");
+    let mut cmd = command("docker");
     cmd.arg("compose")
         .arg("-p")
         .arg(PROJECT)
@@ -527,6 +585,17 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_three_docker_info_fields() {
+        let info = parse_info("27.3.1\t8231063552\t/var/lib/docker\n");
+        assert_eq!(info.server_version, "27.3.1");
+        assert_eq!(info.mem_total, Some(8231063552));
+        assert_eq!(info.root_dir, "/var/lib/docker");
+        let bare = parse_info("27.3.1");
+        assert_eq!(bare.mem_total, None);
+        assert!(bare.root_dir.is_empty());
+    }
 
     #[test]
     fn older_settings_files_still_load() {
