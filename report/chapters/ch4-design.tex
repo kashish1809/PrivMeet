@@ -1,0 +1,231 @@
+% Chapter 4: system design: architecture, pipeline, resource strategy, data model, interfaces.
+\chapter{SYSTEM DESIGN}
+
+\section{System Architecture}
+PrivMeet follows a client--server design in which both sides run on the user's own computer
+(Figure~\ref{fig:arch}). The \textbf{client} is a React web application, opened in a browser or inside the
+Tauri desktop app. The \textbf{server} is one Rust program, \texttt{privmeet-server}, that serves the built web
+application, answers the JSON API, stores everything in a SQLite database and runs the processing pipeline on
+a background thread. The only other service is \textbf{Ollama}, which serves the local language model. With
+Docker, the server and Ollama run as two containers, and only port 8000 on 127.0.0.1 is published.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=8mm and 14mm]
+  \node[soft, minimum width=36mm] (ui) {React web UI\\\scriptsize pages, player, editors};
+  \node[soft, minimum width=36mm, below=8mm of ui] (rec) {Recorder\\\scriptsize mic + shared-tab audio};
+  \node[draw, dashed, rounded corners, fit=(ui)(rec), inner sep=7pt] (client) {};
+  \node[font=\scriptsize, anchor=south] at (client.north) {Browser or desktop app};
+
+  \node[box, minimum width=46mm, right=22mm of ui, yshift=-8.5mm] (srv) {\textbf{privmeet-server} (Rust)\\\scriptsize JSON API, CSRF, web app\\\scriptsize pipeline thread, one job at a time};
+  \node[box, minimum width=26mm, right=12mm of srv] (oll) {Ollama\\\scriptsize Qwen2.5 model};
+  \node[store, minimum width=30mm, below=12mm of srv] (db) {SQLite + FTS5\\\scriptsize uploads, models};
+  \node[box, minimum width=26mm, fill=black!4, below=12mm of oll] (ff) {FFmpeg\\\scriptsize ffprobe};
+  \node[draw, dashed, rounded corners, fit=(srv)(oll)(db)(ff), inner sep=7pt] (stack) {};
+  \node[font=\scriptsize, anchor=south] at (stack.north) {User's computer (127.0.0.1:8000 only)};
+
+  \node[box, fill=black!4, minimum width=46mm, below=10mm of stack.south west, anchor=north west] (cloud) {Optional cloud LLM\\\scriptsize off by default, chosen in Settings};
+
+  \draw[arr] (ui.east) -- node[lab, above]{API calls} ++(22mm,0) |- (srv.170);
+  \draw[arr] (rec.east) -- node[lab, below]{upload} ++(22mm,0) |- (srv.190);
+  \draw[arr, <->] (srv) -- (oll);
+  \draw[arr, <->] (srv) -- (db);
+  \draw[arr] (srv.south east) -- (ff.north west);
+  \draw[dasharr] (stack.south -| cloud.north) -- (cloud.north);
+\end{tikzpicture}}
+\caption{System architecture}
+\label{fig:arch}
+\end{figure}
+
+The design follows four principles derived from the requirements:
+\begin{enumerate}
+  \item \textbf{Local first.} Every model runs on the user's machine; a cloud provider is an explicit,
+        warned opt-in in Settings, and even then audio stays local unless cloud transcription is chosen too.
+  \item \textbf{One process, one queue.} A single server process and a single pipeline thread replace the
+        web server, task queue, message broker and database server of a typical design.
+  \item \textbf{One heavy model at a time.} Stages run strictly in sequence and each model is released before
+        the next is loaded.
+  \item \textbf{Hardware-aware.} Model sizes come from a detected hardware tier that the user can override.
+\end{enumerate}
+
+\section{Processing Pipeline}
+When a recording is uploaded, the server validates it, stores it under a random file name, creates a meeting
+row in the \texttt{queued} state and puts a job on the queue. The pipeline thread then runs the stages in
+Figure~\ref{fig:pipeline}; each updates the meeting's \texttt{status} and \texttt{progress}, which the interface
+reads by polling every two seconds.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=5mm, st/.style={box, minimum width=20mm, minimum height=13mm, fill=accent!8}]
+  \node[st, fill=black!4] (u) {Upload\\\scriptsize validate};
+  \node[st, right=of u] (c) {Convert\\\scriptsize FFmpeg\\\scriptsize 16 kHz WAV};
+  \node[st, right=of c] (t) {Transcribe\\\scriptsize whisper.cpp\\\scriptsize + VAD};
+  \node[st, right=of t] (d) {Diarize\\\scriptsize sherpa-onnx};
+  \node[st, right=of d] (s) {Summarize\\\scriptsize LLM\\\scriptsize map-reduce};
+  \node[st, fill=green!10, below=9mm of s] (ok) {Done};
+  \node[st, fill=red!8, below=9mm of c] (f) {Failed\\\scriptsize error kept};
+  \foreach \a/\b in {u/c,c/t,t/d,d/s} \draw[arr] (\a) -- (\b);
+  \draw[arr] (s) -- (ok);
+  \foreach \x in {c,t,d,s} \draw[dasharr, black!50] (\x.south) -- ++(0,-0.35) -| (f.north);
+  \draw[arr, black!60] (f.west) -| node[lab, pos=0.75]{Retry} (u.south);
+\end{tikzpicture}
+\caption{Processing pipeline stages}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Upload.} The extension is checked against an allow-list, the size limit is enforced while the
+        body streams in, and \texttt{ffprobe} must find an audio stream.
+  \item \textbf{Convert.} FFmpeg converts the file to a temporary 16~kHz mono WAV, which every later stage reads
+        and which is deleted when the job ends, whatever the outcome.
+  \item \textbf{Transcribe.} whisper.cpp transcribes the WAV with the tier's model. Silero VAD skips silence;
+        known names (the user's, saved speaker names and a vocabulary from Settings) are given to Whisper as a
+        prompt and near-miss spellings are corrected afterwards; lines written into silence are dropped.
+  \item \textbf{Diarize.} sherpa-onnx finds speaker turns over the speech regions only, and each transcript
+        segment is assigned the speaker whose turns overlap it most. Speakers are renumbered in order of
+        appearance. Diarization is skipped on the low tier unless the user turns it on.
+  \item \textbf{Summarize.} The transcript is split into chunks of about 1,500 tokens. Each chunk is condensed
+        into \texttt{TOPIC}, \texttt{DECISION} and \texttt{TASK: owner | task | due} lines (map); one more call
+        writes the JSON \texttt{\{summary, decisions, action\_items, title, speakers\}} (reduce). A short
+        meeting skips the map step. A repair step keeps the decisions and tasks found by the map step, mends
+        cut-off JSON and blanks owners and dates that never appear in the transcript.
+  \item \textbf{Done or failed.} On error the message is stored, the status becomes \texttt{failed} and the
+        user can retry. After every job the freed memory is returned to the operating system.
+\end{enumerate}
+
+\textbf{Question answering} uses the same queue (Figure~\ref{fig:qa}), so it never runs beside a
+transcription. If the whole timestamped transcript fits the model's context it is given in full; otherwise
+the best FTS5 matches (BM25 rank) are given, each with the lines that follow it, because a topic is usually
+raised before it is decided. The answer must cite \texttt{[mm:ss]}; when the model leaves the citation out,
+the timestamps of the best-matching lines are added, and an answer that shares nothing with the excerpts is
+replaced by ``The meeting does not say.''
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[node distance=4mm and 7mm]
+  \node[box] (q) {Question};
+  \node[box, right=of q] (fit) {Transcript fits\\context?};
+  \node[box, above right=2mm and 9mm of fit] (full) {Whole transcript\\with timestamps};
+  \node[box, below right=2mm and 9mm of fit] (fts) {FTS5 top matches\\+ following lines};
+  \node[box, right=26mm of fit] (llm) {LLM answer\\citing [mm:ss]};
+  \node[box, right=of llm] (chk) {Check citations\\and overlap};
+  \draw[arr] (q) -- (fit);
+  \draw[arr] (fit.east) -- node[lab]{yes} (full.west);
+  \draw[arr] (fit.east) -- node[lab]{no} (fts.west);
+  \draw[arr] (full.east) -- (llm.west);
+  \draw[arr] (fts.east) -- (llm.west);
+  \draw[arr] (llm) -- (chk);
+\end{tikzpicture}}
+\caption{Question answering flow}
+\label{fig:qa}
+\end{figure}
+
+\section{Resource Strategy}
+The system must fit a 6~GB laptop and still exploit an NVIDIA GPU. At start-up the server reads the total RAM,
+checks for CUDA and reads the video memory, and picks one of three tiers (Table~\ref{tab:tiers}).
+Environment variables and then the Settings page override any value, and settings are re-read at the start
+of every job, so a change applies to the next meeting without a restart.
+
+\begin{table}[H]
+\centering
+\caption{Hardware tiers}
+\label{tab:tiers}
+\small
+\begin{tabularx}{\textwidth}{@{}lXXX@{}}
+\toprule
+ & \textbf{Low} & \textbf{Mid} & \textbf{High}\\
+\midrule
+Trigger & under 7.5 GB RAM, no GPU & 7.5 GB or more, no GPU & NVIDIA GPU\\
+Whisper & base, CPU, 8-bit, beam 1 & small, CPU, 8-bit, beam 5 & large-v3-turbo, CUDA\\
+LLM & qwen2.5:1.5b, 4,096-token context, unloads after 30 s & qwen2.5:3b, 8,192 tokens & qwen2.5:7b (3b under 6 GB VRAM)\\
+Diarization & off (can be turned on) & on & on\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Further rules keep memory and CPU use low:
+\begin{itemize}
+  \item one pipeline thread handles meetings, questions and model downloads one at a time; inside a job the
+        Whisper model is dropped before diarization starts, and Ollama is limited to one loaded model;
+  \item Whisper uses half the CPU cores by default so the desktop stays responsive;
+  \item the server is a single native process with no interpreter (about 20~MB idle), the interface is
+        served as static files, progress uses plain polling and SQLite replaces a database server;
+  \item diarization uses ONNX models (about 35~MB) instead of a PyTorch runtime;
+  \item map-reduce chunk sizes are derived from the context length, and every LLM call caps its reply, so a
+        one-hour meeting fits a 4,096-token model.
+\end{itemize}
+
+\section{Data Model}
+Figure~\ref{fig:er} shows the stored entities. Meetings own their transcript segments and questions, which are
+deleted with them. Note templates written by the user are stored beside six built-in templates kept in code.
+A full-text index over segment text is kept in step with the segments by database triggers. Settings live in
+a separate JSON file written atomically, and per-device preferences such as the theme stay in the browser.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[ent/.style={draw, rectangle split, rectangle split parts=2, align=left, font=\scriptsize, rectangle split part fill={accent!12,white}, inner sep=3pt, text width=44mm}]
+  \node[ent] (m) {\textbf{\small MEETING}\nodepart{two}
+     id (uuid, PK)\\ title, file, duration, language\\ status, progress, error\\ summary, decisions (json)\\ action\_items (json)\\ speaker\_names, speaker\_suggestions\\ notes, tags, template\\ language\_hint, translate\\ cancel\_requested, has\_audio\\ tier\_used, created, heartbeat};
+  \node[ent, right=18mm of m, yshift=12mm] (s) {\textbf{\small SEGMENT}\nodepart{two}
+     id (PK)\\ meeting\_id (FK)\\ start, end (seconds)\\ speaker (nullable)\\ text (FTS5 index)};
+  \node[ent, right=18mm of m, yshift=-16mm] (q) {\textbf{\small QUESTION}\nodepart{two}
+     id (PK)\\ meeting\_id (FK)\\ question, answer\\ status, created};
+  \node[ent, below=8mm of m] (t) {\textbf{\small NOTE\_TEMPLATE}\nodepart{two}
+     id (PK), name, description\\ instructions, created};
+  \draw[thick] (m.east) ++(0,0.9) -- node[lab, above]{1 : N} (s.west);
+  \draw[thick] (m.east) ++(0,-0.6) -- node[lab, above]{1 : N} (q.west);
+  \draw[thick, dashed] (t.north) -- node[lab, right=2pt]{\scriptsize templates} (m.south);
+\end{tikzpicture}
+\caption{Entity relationship diagram}
+\label{fig:er}
+\end{figure}
+
+\section{Interface Design}
+\subsection{REST API}
+The server exposes a JSON API under \texttt{/api/}; errors are returned as \texttt{\{"error": "..."\}}. Table
+\ref{tab:api} lists the main endpoints. \texttt{GET /api/system/} returns a list of \emph{feature flags} naming
+the optional capabilities the running server supports; the interface shows a control only when its flag is
+present. This let the backend and frontend be developed in parallel by different team members without broken
+buttons in between.
+
+\begin{table}[H]
+\centering
+\caption{Main API endpoints}
+\label{tab:api}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily}p{6.4cm}X@{}}
+\toprule
+\normalfont\textbf{Endpoint} & \textbf{Purpose}\\
+\midrule
+GET, POST /api/meetings/ & List and search (\texttt{?q=}, filters); upload a recording\\
+GET, PATCH, DELETE /api/meetings/<id>/ & Read (also for polling), edit, delete a meeting\\
+GET /api/meetings/<id>/audio & Stream the recording with HTTP Range support\\
+POST /api/meetings/<id>/ask & Ask a question; poll \texttt{/api/questions/<id>/}\\
+POST /api/meetings/<id>/retry, cancel, summarize & Re-run, stop, or regenerate only the summary\\
+GET /api/meetings/<id>/export.<fmt> & md, txt, json, srt, vtt, html, docx, odt, ics\\
+PATCH /api/segments/<id>/ & Edit a transcript line or its speaker\\
+POST /api/meetings/<id>/speakers/merge & Merge two speakers\\
+GET, POST /api/templates/ & Note templates\\
+GET /api/models/, POST /api/models/pull & Installed models and downloads\\
+GET, PATCH /api/settings/ & Settings (API keys are never returned)\\
+GET /api/storage/, GET /api/backup.zip, POST /api/restore & Disk use, backup and restore\\
+GET /api/system/ & Hardware tier, models and feature flags\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{User Interface}
+The interface has five sections in its sidebar (Home, Meetings, Templates, Models, Settings) and a top bar
+with search. A meeting page has four tabs, \textbf{Summary}, \textbf{Transcript}, \textbf{Action Items} and
+\textbf{Notes}, with an action item card and a participants card beside them, and Share and Download menus in
+its header. The Record page captures the microphone and, with Share on, the audio of a browser tab or window,
+mixed into one stream, so a Google Meet, Zoom or Teams call running in the browser can be recorded.
+
+\section{Security Design}
+Because there is no login, the server binds to 127.0.0.1 only and refuses requests whose \texttt{Host} header
+is not an allowed local name, which blocks DNS rebinding. Every state-changing request needs a CSRF token.
+Uploads pass an extension allow-list, a streamed size cap and an \texttt{ffprobe} check, and subprocesses are
+started with argument lists, never through a shell. Meeting text is escaped by React in the interface and by
+the server in the HTML share page. The desktop app grants microphone and camera access only to the page on
+127.0.0.1:8000, and that page receives no access to the desktop APIs.
