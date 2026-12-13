@@ -106,9 +106,10 @@ replaced by ``The meeting does not say.''
 \resizebox{\textwidth}{!}{\begin{tikzpicture}[node distance=4mm and 7mm]
   \node[box] (q) {Question};
   \node[box, right=of q] (fit) {Transcript fits\\context?};
-  \node[box, above right=2mm and 9mm of fit] (full) {Whole transcript\\with timestamps};
-  \node[box, below right=2mm and 9mm of fit] (fts) {FTS5 top matches\\+ following lines};
-  \node[box, right=26mm of fit] (llm) {LLM answer\\citing [mm:ss]};
+  \node[box, minimum width=34mm, above right=2mm and 9mm of fit] (full) {Whole transcript\\with timestamps};
+  \node[box, minimum width=34mm, below right=2mm and 9mm of fit] (fts) {FTS5 top matches\\+ following lines};
+  % To the right of both branches (not a fixed distance from the decision), so no arrow crosses a box.
+  \node[box, anchor=west] (llm) at ($(full.east |- fit.center) + (11mm,0)$) {LLM answer\\citing [mm:ss]};
   \node[box, right=of llm] (chk) {Check citations\\and overlap};
   \draw[arr] (q) -- (fit);
   \draw[arr] (fit.east) -- node[lab]{yes} (full.west);
