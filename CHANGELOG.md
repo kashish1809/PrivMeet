@@ -6,6 +6,66 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-13
+**The first release of PrivMeet**, self-hosted AI meeting notes. You upload or record a meeting and get back a transcript with speaker labels, a summary, key points, action items, search across every meeting, and answers to your questions with clickable timestamps. Everything runs on your own computer: no account, no telemetry, and nothing leaves the machine unless you turn on a cloud provider yourself. About 6 GB of RAM and no GPU is enough; an NVIDIA GPU is used when there is one.
+
+### Install
+- **Windows 10 / 11:** `PrivMeet_0.1.0_x64-setup.exe` or `PrivMeet_0.1.0_x64_en-US.msi`. On first launch the app installs Docker Desktop if it is missing (Windows asks for permission once).
+- **Linux, one command:** `curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh`. It installs Docker if it is missing, then PrivMeet.
+- **Debian / Ubuntu:** `sudo apt install ./PrivMeet_0.1.0_amd64.deb`. **Other distributions:** `PrivMeet_0.1.0_amd64.AppImage`.
+- **Arch, CachyOS, Manjaro, EndeavourOS:** `sudo pacman -U privmeet-bin-0.1.0-2-x86_64.pkg.tar.zst`.
+- **Docker only, no desktop app:** `docker compose up -d` in a clone of the repository, then open http://127.0.0.1:8000. `latest` is now published, so there is no version to pin. Images: `ghcr.io/kashish1809/privmeet:0.1.0` (CPU) and `:0.1.0-gpu` (NVIDIA).
+
+Everything is also on the project site, https://privmeet.olittechnologies.co.in, with copyable commands, screenshots and these notes.
+
+The first meeting downloads the speech and summary models, about 2 GB on a low-end computer. Later meetings start at once.
+
+### Meetings in
+- **Upload** audio or video: MP3, WAV, M4A, MP4, WebM, OGG, Opus, FLAC, MKV and MOV. Drop several files at once and they are processed one after another.
+- **Record** in the app: your microphone, and the audio of a shared browser tab or window, so a Meet, Zoom or Teams call in the browser can be recorded. Pause, resume and mute; title, notes and tags can be typed while recording.
+- **Language:** detected automatically, or chosen when uploading; any language can also be translated to English.
+- **Processing** shows each step (converting, transcribing, finding speakers, summarizing), how many meetings are ahead, a Cancel button, and an optional browser notification when the meeting is ready. A failed meeting keeps its reason and a Retry button.
+
+### Notes out
+- **Transcript** with speaker labels, synced to the audio player: the current line is highlighted, a click seeks, and the list follows playback. Filter by speaker, search with a match count, copy a line or everything, fix a line's text, or move it to another speaker.
+- **Summary and key points** written by a local AI model, with an automatic title for untitled meetings. **Regenerate summary** reruns only that step, optionally with another template.
+- **Action items** with owner and due date, checked off, edited or added by hand, and collected across all meetings on Home.
+- **Participants** with talk time, renamed in place; the app suggests names it heard said in the meeting, and two speakers can be merged into one.
+- **Ask a question** about a meeting and get an answer with `[mm:ss]` timestamps that jump to the moment.
+- **Your own notes and tags** on every meeting, saved as you type.
+- **Note templates** steer what the summary focuses on: General, Stand-up, One-on-one, Client call, Interview and Lecture built in, plus your own.
+
+### Find, share and keep
+- **Meetings list** with search across titles, notes, summaries and transcripts, filters for status, date and tag, sorting, and bulk delete or download.
+- **Download** notes as PDF, Word, OpenDocument, Markdown, plain text or JSON; the transcript as SRT, VTT or CSV; action items as CSV or a calendar file; the audio as the original, MP3 or Opus; or a self-contained HTML page to send to someone. **Share** copies a clean summary for an email.
+- **Models page:** your hardware tier, pick and download Whisper and summary models with progress, turn speaker labels on or off, and see the disk used by recordings, models and the database. Audio can be deleted after processing while notes and transcripts stay.
+- **Backup and restore** every meeting, transcript, template and setting in one zip, with or without the audio. API keys are never included.
+- **Keyboard shortcuts** for the list and meeting pages; press `?` to see them.
+
+### Privacy
+- Speech-to-text (Whisper via whisper.cpp), speaker labels (sherpa-onnx) and summaries (Ollama) all run locally.
+- A cloud provider (ChatGPT, Claude, Gemini, Groq, OpenRouter or any OpenAI-compatible server) can be turned on in Settings, after a warning, to write summaries and answers. It receives the transcript text, never the audio.
+- **Transcribe with this provider instead of on this machine** is the one setting that sends audio out. It is off by default.
+- The sidebar shows "Self-hosted" with a green dot while everything is local, and turns amber and names the provider when either cloud setting is on. API keys stay on your machine and are never written into a backup.
+- There is no login, so the app listens on 127.0.0.1 only. Do not expose port 8000 to a network.
+
+### Look
+- Eleven themes, each with its own pixel landscape: Indigo, Teal, Amber, Slate, Sakura, Pine, Dawn, Glacier, Neon Drive, Meadow, and a **custom theme** made from one colour, shareable as a code.
+- A pixel font with pixel buttons, or a normal font with flat buttons.
+- Works on phones and tablets, from the keyboard alone, and with screen readers.
+
+### Desktop app (Windows and Linux)
+- Installs Docker if it is missing (Docker Desktop through winget on Windows, Docker from your distribution on Linux), starts it if it is stopped, and says why with a button to try again if that fails. It downloads PrivMeet on first run with "Downloading n of m parts", and opens it in its own window. It uses the NVIDIA GPU automatically when there is one.
+- Starts fast: its checks run at the same time, and a PrivMeet that is already running opens straight away.
+- Checks free disk space, port 8000 and Docker's memory before starting, and explains each problem in plain words.
+- System tray with Open, Start / Stop and Quit; keep running in the background, start on login, GPU on or off, a pinned version, and "Delete all PrivMeet data".
+- The PrivMeet speech-bubble logo and the app's pixel font from the first screen on.
+- Help menu: copy diagnostics (no meeting content is ever included), save logs, report a problem, and a check for new releases that never downloads anything by itself.
+
+### Known issues
+- Speaker labels can find one speaker too many in some MP3 recordings. Merge the extra speaker into the right one from the Participants card.
+- "Copy link" gives an address that opens only on the computer running PrivMeet. Use the HTML share page or a download to send notes to someone.
+
 ## [0.1.0-rc4] - 2026-12-09
 The final release candidate for PrivMeet 0.1.0: if no release-blocking bug turns up, 0.1.0 is this build. Please install it and report anything that goes wrong.
 
