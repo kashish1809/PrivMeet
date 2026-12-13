@@ -6,6 +6,31 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+**A fix release for 0.1.0, and PrivMeet can now update itself.** Everyone on 0.1.0 should install it: on most computers 0.1.0's server stopped as soon as a meeting reached the transcription step.
+
+### Install
+- **Windows 10 / 11:** `PrivMeet_0.1.1_x64-setup.exe` or `PrivMeet_0.1.1_x64_en-US.msi`. On first launch the app installs Docker Desktop if it is missing.
+- **Linux, one command:** `curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh`.
+- **Debian / Ubuntu:** `sudo apt install ./PrivMeet_0.1.1_amd64.deb`. **Other distributions:** `PrivMeet_0.1.1_amd64.AppImage`.
+- **Arch, CachyOS, Manjaro, EndeavourOS:** `sudo pacman -U privmeet-bin-0.1.1-1-x86_64.pkg.tar.zst`.
+- **Docker only:** `docker compose pull && docker compose up -d`. Images: `ghcr.io/kashish1809/privmeet:0.1.1` (CPU) and `:0.1.1-gpu` (NVIDIA); `latest` moves to 0.1.1.
+
+From 0.1.0, install 0.1.1 once by hand as above. Your meetings, settings and models are kept: they live in Docker, not in the app. From 0.1.1 on, updates are one click.
+
+### Added
+- **Settings → Updates.** Shows the version you have, checks GitHub for a newer one when you press **Check for updates**, and in the desktop app offers **Update to vX**: PrivMeet downloads the installer from the GitHub release, checks it against the SHA-256 GitHub publishes, installs it and opens again with the matching server. Nothing is checked until you press the button. The start screen's "new version" notice has the same **Update now** button.
+
+### Fixed
+- **The server crashed during transcription on most computers** ("The server stopped while this was processing"). The 0.1.0 images were compiled for the build machine's processor and used instructions (AVX-512) that most desktop and laptop processors do not have. The images now run on any 64-bit processor with AVX2 (Intel from 2013, AMD from 2015), with or without an NVIDIA GPU.
+- **Right after installing Docker, the app said Docker was not installed.** On a computer without Docker, the app installed Docker Desktop, waited for it and then gave up while Docker was running, until the app was restarted. It now finds Docker straight away.
+- **The sidebar kept saying "Self-hosted" after picking a cloud provider.** After switching to Groq or another cloud provider in Settings, the privacy card and the top bar's AI pill showed the old state until the app was reloaded. They now change as soon as the setting is saved.
+- **The Linux install command could install a test build.** Once a test release (such as 0.1.2-rc1) is published, `install.sh` would have installed it instead of the stable one. It now installs the newest stable release.
+
+### Known issues
+- The same as 0.1.0: diarization can find one speaker too many on some MP3 recordings.
+- Updating from inside the app was tested up to the hand-over to the installer; the first real update will be from 0.1.1 to the next release.
+
 ## [0.1.0] - 2026-12-13
 **The first release of PrivMeet**, self-hosted AI meeting notes. You upload or record a meeting and get back a transcript with speaker labels, a summary, key points, action items, search across every meeting, and answers to your questions with clickable timestamps. Everything runs on your own computer: no account, no telemetry, and nothing leaves the machine unless you turn on a cloud provider yourself. About 6 GB of RAM and no GPU is enough; an NVIDIA GPU is used when there is one.
 
