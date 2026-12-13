@@ -21,19 +21,20 @@ Docker, the server and Ollama run as two containers, and only port 8000 on 127.0
   % Tall enough to face both client boxes and centred between them, so both arrows run straight in.
   \node[box, minimum width=46mm, minimum height=30mm, anchor=west] (srv) at ($($(ui.east)!.5!(rec.east)$) + (26mm,0)$)
     {\textbf{privmeet-server} (Rust)\\\scriptsize JSON API, CSRF, web app\\\scriptsize pipeline thread, one job at a time};
-  \node[box, minimum width=26mm, right=12mm of srv] (oll) {Ollama\\\scriptsize Qwen2.5 model};
+  % Ollama and FFmpeg stacked beside the server, each level with its own part of the server's side.
+  \node[box, minimum width=26mm, anchor=west] (oll) at ($(srv.east) + (14mm,7.5mm)$) {Ollama\\\scriptsize Qwen2.5 model};
   \node[store, minimum width=30mm, below=12mm of srv] (db) {SQLite + FTS5\\\scriptsize uploads, models};
-  \node[box, minimum width=26mm, fill=black!4, below=12mm of oll] (ff) {FFmpeg\\\scriptsize ffprobe};
+  \node[box, minimum width=26mm, fill=black!4, anchor=west] (ff) at ($(srv.east) + (14mm,-7.5mm)$) {FFmpeg\\\scriptsize ffprobe};
   \node[draw, dashed, rounded corners, fit=(srv)(oll)(db)(ff), inner sep=10pt] (stack) {};
   \node[font=\scriptsize, anchor=south] at (stack.north) {User's computer (127.0.0.1:8000 only)};
 
   \node[box, fill=black!4, minimum width=46mm, anchor=north] (cloud) at ($(stack.south -| srv) + (0,-10mm)$) {Optional cloud LLM\\\scriptsize off by default, chosen in Settings};
 
-  \draw[arr] (ui.east) -- node[lab, above]{API calls} (ui.east -| srv.west);
-  \draw[arr] (rec.east) -- node[lab, above]{upload} (rec.east -| srv.west);
-  \draw[arr, <->] (srv) -- (oll);
+  \draw[arr] (ui.east) -- node[lab, above=2pt]{API calls} (ui.east -| srv.west);
+  \draw[arr] (rec.east) -- node[lab, above=2pt]{upload} (rec.east -| srv.west);
+  \draw[arr, <->] (oll.west -| srv.east) -- (oll.west);
   \draw[arr, <->] (srv) -- (db);
-  \draw[arr] (srv.south east) -- (ff.north west);
+  \draw[arr] (ff.west -| srv.east) -- (ff.west);
   \draw[dasharr] (stack.south -| srv) -- (cloud.north);
 \end{tikzpicture}}
 \caption{System architecture}
@@ -59,7 +60,7 @@ reads by polling every two seconds.
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=5mm, st/.style={box, minimum width=20mm, minimum height=13mm, fill=accent!8}]
+\begin{tikzpicture}[node distance=5mm, st/.style={box, minimum width=20mm, minimum height=22mm, fill=accent!8}]
   \node[st, fill=black!4] (u) {Upload\\\scriptsize validate};
   \node[st, right=of u] (c) {Convert\\\scriptsize FFmpeg\\\scriptsize 16 kHz WAV};
   \node[st, right=of c] (t) {Transcribe\\\scriptsize whisper.cpp\\\scriptsize + VAD};
@@ -118,8 +119,8 @@ replaced by ``The meeting does not say.''
   \node[box, anchor=west] (llm) at ($(full.east |- fit.center) + (11mm,0)$) {LLM answer\\citing [mm:ss]};
   \node[box, right=of llm] (chk) {Check citations\\and overlap};
   \draw[arr] (q) -- (fit);
-  \draw[arr] (fit.east) -- node[lab]{yes} (full.west);
-  \draw[arr] (fit.east) -- node[lab]{no} (fts.west);
+  \draw[arr] (fit.east) -- node[lab, pos=.5, sloped, above=1pt]{yes} (full.west);
+  \draw[arr] (fit.east) -- node[lab, pos=.5, sloped, below=1pt]{no} (fts.west);
   \draw[arr] (full.east) -- (llm.west);
   \draw[arr] (fts.east) -- (llm.west);
   \draw[arr] (llm) -- (chk);
@@ -180,8 +181,8 @@ a separate JSON file written atomically, and per-device preferences such as the 
      id (PK)\\ meeting\_id (FK)\\ question, answer\\ status, created};
   \node[ent, below=8mm of m] (t) {\textbf{\small NOTE\_TEMPLATE}\nodepart{two}
      id (PK), name, description\\ instructions, created};
-  \draw[thick] (m.east) ++(0,0.9) -- node[lab, above]{1 : N} (s.west);
-  \draw[thick] (m.east) ++(0,-0.6) -- node[lab, above]{1 : N} (q.west);
+  \draw[thick] (s.west -| m.east) -- node[lab, above=1pt]{1 : N} (s.west);
+  \draw[thick] (q.west -| m.east) -- node[lab, above=1pt]{1 : N} (q.west);
   \draw[thick, dashed] (t.north) -- node[lab, right=2pt]{\scriptsize templates} (m.south);
 \end{tikzpicture}
 \caption{Entity relationship diagram}
