@@ -16,7 +16,7 @@
 set -eu
 
 REPO="kashish1809/PrivMeet"
-FALLBACK_TAG="v0.1.2"
+FALLBACK_TAG="v0.1.3"
 
 say() { printf '\033[1;35m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
