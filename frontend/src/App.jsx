@@ -76,8 +76,18 @@ export default function App() {
   const [error, setError] = useState("");
 
   // One call on load: reports the tier and, on the same response, sets the CSRF cookie.
+  // Settings sends "pm:system" with a fresh answer after a save, so the sidebar card and the
+  // top bar's AI pill follow a switch to a cloud provider (or back) without a reload.
   useEffect(() => {
     getSystem().then(setSystem).catch((e) => setError(e.message));
+    const onSystem = (e) => {
+      if (e.detail) {
+        setSystem(e.detail);
+        setError("");
+      }
+    };
+    window.addEventListener("pm:system", onSystem);
+    return () => window.removeEventListener("pm:system", onSystem);
   }, []);
 
   const page = path.replace(/^\/+|\/+$/g, "");
