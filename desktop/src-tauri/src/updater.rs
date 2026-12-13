@@ -235,7 +235,7 @@ async fn install(_kind: &Kind, file: &Path) -> Result<(), String> {
         exe = q(&exe),
     );
     std::process::Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &script])
+        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
         .creation_flags_detached()
         .spawn()
         .map(|_| ())
@@ -287,7 +287,11 @@ async fn install(_kind: &Kind, _file: &Path) -> Result<(), String> {
     Err("Updating from inside the app is not supported on this computer.".to_string())
 }
 
-/// Windows: a child that outlives this process and opens no console.
+/// Windows: a child that outlives this process and opens no window.
+///
+/// Not DETACHED_PROCESS: PowerShell started without a console quits at once and silently, so
+/// 0.1.1 and 0.1.2 downloaded the update, closed, and never ran the installer. CREATE_NO_WINDOW
+/// gives it a console nobody sees; a child process on Windows outlives its parent either way.
 #[cfg(windows)]
 trait Detached {
     fn creation_flags_detached(&mut self) -> &mut Self;
@@ -297,8 +301,8 @@ trait Detached {
 impl Detached for std::process::Command {
     fn creation_flags_detached(&mut self) -> &mut Self {
         use std::os::windows::process::CommandExt;
-        // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
-        self.creation_flags(0x0000_0008 | 0x0000_0200 | 0x0800_0000)
+        // CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
+        self.creation_flags(0x0000_0200 | 0x0800_0000)
     }
 }
 
