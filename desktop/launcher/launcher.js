@@ -41,6 +41,7 @@ const el = {
   update: document.getElementById("update"),
   updateText: document.getElementById("update-text"),
   updateOpen: document.getElementById("update-open"),
+  updateInstall: document.getElementById("update-install"),
   autostart: document.getElementById("autostart"),
   gpu: document.getElementById("gpu"),
   pinned: document.getElementById("pinned"),
@@ -359,7 +360,7 @@ async function openApp() {
   if (abandoned) return;
   setTitle("Opening");
   setStatus("Opening PrivMeet…", "done");
-  window.location.replace(APP_URL);
+  window.location.replace(appUrl());
 }
 
 /** `accepted`: the user read the warnings and chose to go on. */
@@ -632,12 +633,14 @@ async function help(button, busy, action) {
 
 // --- update check ---------------------------------------------------------------
 // One request to the GitHub releases API, at launch (when the setting is on) or from Help.
-// It only says that a newer release exists; nothing is downloaded or installed.
+// It says that a newer release exists. "Update now" (here, or Settings → Updates in the app,
+// which opens this page with #update) downloads, checks and installs it through updater.rs.
 
 const RELEASES_API = "https://api.github.com/repos/kashish1809/PrivMeet/releases?per_page=30";
 const RELEASE_PAGE = "https://github.com/kashish1809/PrivMeet/releases/tag/";
 let appInfo = null;
 let updateUrl = "";
+let updateTag = "";
 
 const installedTag = () => appInfo?.tag || (appInfo ? `v${appInfo.version}` : "this version");
 
@@ -681,7 +684,9 @@ async function autoCheck() {
     const found = await checkForUpdate();
     if (!found) return;
     updateUrl = found.url;
+    updateTag = found.tag;
     el.updateText.textContent = `PrivMeet ${found.tag} is out (you have ${installedTag()}).`;
+    el.updateInstall.hidden = !(await invoke("update_supported"));
     el.update.hidden = false;
     await invoke("set_update", { tag: found.tag });
   } catch (err) {
@@ -772,6 +777,9 @@ el.checkUpdates.addEventListener("click", () =>
     return `${found.tag} is out. Its page is open in your browser.`;
   }),
 );
+el.updateInstall.addEventListener("click", () => {
+  if (updateTag) installUpdate({ tag: updateTag, url: updateUrl });
+});
 el.updateOpen.addEventListener("click", () => {
   if (updateUrl && invoke) invoke("open_link", { url: updateUrl }).catch((err) => appendLog(String(err)));
 });
@@ -792,10 +800,70 @@ listen?.("pull-progress", ({ payload }) => {
   setStatus(`Downloading ${payload.done} of ${payload.total} parts`);
 });
 
+/** The app page, told it runs in the desktop app: its version, and this page's address so
+ *  Settings → Updates can send the window back here with #update. */
+function appUrl() {
+  if (!invoke) return APP_URL;
+  const back = window.location.origin + window.location.pathname;
+  const tag = appInfo ? installedTag() : "";
+  return `${APP_URL}/?desktop=${encodeURIComponent(tag)}&launcher=${encodeURIComponent(back)}`;
+}
+
+listen?.("update-progress", ({ payload }) => setStatus(payload.text));
+
+/** Download, check and install `found`, then the app restarts by itself. On failure explain,
+ *  and offer to open PrivMeet as it is. */
+async function installUpdate(found) {
+  hidePanel();
+  el.update.hidden = true;
+  setTitle("Updating");
+  setStatus(`Updating to ${found.tag}…`);
+  if (!(await invoke("update_supported"))) {
+    await invoke("open_link", { url: found.url }).catch(() => {});
+    fail({
+      title: "Update from the release page",
+      text: `This install cannot update itself. ${found.tag}'s page is open in your browser: download the installer for your system there.`,
+      action: { label: "Open PrivMeet", run: () => run() },
+    });
+    return;
+  }
+  try {
+    await invoke("install_update", { tag: found.tag });
+    setTitle("Restarting");
+    setStatus(`Installing ${found.tag}. PrivMeet opens again by itself.`, "done");
+  } catch (err) {
+    setTitle("Needs attention");
+    fail({
+      title: "The update did not finish",
+      text: String(err?.message || err),
+      items: ["PrivMeet is unchanged and still works", `Or download ${found.tag} from its release page`],
+      action: { label: "Open PrivMeet", run: () => run() },
+    });
+  }
+}
+
+/** Settings → Updates → Update now lands here with #update. */
+async function updateFromApp() {
+  setTitle("Updating");
+  setStatus("Asking GitHub for the newest release…");
+  try {
+    const found = await checkForUpdate();
+    if (found) return installUpdate(found);
+    setStatus(`You have the newest release (${installedTag()}).`, "done");
+  } catch (err) {
+    appendLog(`Update check failed: ${err?.message || err}`);
+    setStatus("Could not reach GitHub. Opening PrivMeet as it is.");
+  }
+  history.replaceState(null, "", window.location.pathname);
+  run();
+}
+
 /** The tray opens this page with #settings: show the panel, and start nothing until it is closed. */
 async function begin() {
+  if (invoke) appInfo = await invoke("app_info").catch(() => null);
   loadAppInfo();
   loadSettings();
+  if (window.location.hash === "#update" && invoke) return updateFromApp();
   if (invoke) autoCheck();
   if (window.location.hash === "#settings") {
     openSettings();
