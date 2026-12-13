@@ -27,6 +27,7 @@ const el = {
   panelText: document.getElementById("panel-text"),
   panelList: document.getElementById("panel-list"),
   docs: document.getElementById("docs"),
+  panelAction: document.getElementById("panel-action"),
   retry: document.getElementById("retry"),
   goOn: document.getElementById("go-on"),
   toggleLogs: document.getElementById("toggle-logs"),
@@ -77,6 +78,8 @@ let running = false; // guards against a second Retry while a start is in flight
 let problem = ""; // what the failure panel says, for the diagnostics
 let abandoned = false; // the data was deleted while a start was waiting for the server
 let currentStep = ""; // the step in flight, so a thrown error can mark the right one failed
+let panelAction = null; // what the panel's action button does, when it shows one
+const DOCKER_START_MS = 3 * 60 * 1000; // Docker Desktop's first start after an install is slow
 
 /** The window title follows this page, so say which step the launcher is on. */
 function setTitle(text) {
@@ -137,9 +140,12 @@ function hidePanel() {
   el.panel.hidden = true;
   el.retry.hidden = true;
   el.goOn.hidden = true;
+  el.panelAction.hidden = true;
+  panelAction = null;
 }
 
-function fail({ title, text, items = [], docs = "", logs = false }) {
+/** `action`: an optional {label, run} for a button in the panel, such as "Install Docker". */
+function fail({ title, text, items = [], docs = "", logs = false, action = null }) {
   // Docker problems are not in the container logs; start-up problems are.
   if (logs) showLogs(true);
   problem = `${title}: ${text}`;
@@ -159,6 +165,10 @@ function fail({ title, text, items = [], docs = "", logs = false }) {
   setTitle("Needs attention");
   docsUrl = docs;
   el.docs.hidden = !docs;
+  panelAction = action;
+  el.panelAction.hidden = !action;
+  el.panelAction.disabled = false;
+  if (action) el.panelAction.textContent = action.label;
   el.retry.hidden = false;
   setStatus(title, "error");
 }
@@ -176,9 +186,10 @@ function dockerHelp(kind) {
     if (isWindows()) {
       return {
         title: "Docker Desktop is not installed",
-        text: "PrivMeet runs its stack in Docker. Install Docker Desktop, start it, then press Retry.",
-        items: ["winget install -e --id Docker.DockerDesktop", "Start Docker Desktop from the Start menu"],
+        text: "PrivMeet runs its stack in Docker. Press Install Docker Desktop and allow it when Windows asks; PrivMeet starts once Docker is up.",
+        items: ["Or by hand: winget install -e --id Docker.DockerDesktop", "Windows may ask for a restart after the first install"],
         docs: "https://docs.docker.com/desktop/setup/install/windows-install/",
+        action: { label: "Install Docker Desktop", run: installDocker },
       };
     }
     if (isMac()) {
@@ -191,8 +202,10 @@ function dockerHelp(kind) {
     }
     return {
       title: "Docker is not installed",
-      text: "PrivMeet runs its stack in Docker. Install it with your package manager, then press Retry.",
+      text: "PrivMeet runs its stack in Docker. Press Install Docker and enter your password when asked; PrivMeet starts once Docker is up.",
+      action: { label: "Install Docker", run: installDocker },
       items: [
+        "Or in a terminal: curl -fsSL https://kashish1809.github.io/PrivMeet/install.sh | sh -s -- --docker-only",
         "Arch / CachyOS: sudo pacman -S docker docker-compose",
         "Debian / Ubuntu: sudo apt install docker.io docker-compose-v2",
         "Fedora: sudo dnf install docker docker-compose",
@@ -206,8 +219,9 @@ function dockerHelp(kind) {
       text: "Start the Docker service, wait for it to report ready, then press Retry.",
       items: isWindows() || isMac()
         ? ["Open Docker Desktop and wait until it says it is running"]
-        : ["sudo systemctl start docker", "Check with: docker info"],
+        : ["Or in a terminal: sudo systemctl start docker", "Check with: docker info"],
       docs: "https://docs.docker.com/engine/daemon/start/",
+      action: isWindows() || isMac() ? null : { label: "Start Docker", run: startDocker },
     };
   }
   return {
@@ -217,6 +231,8 @@ function dockerHelp(kind) {
       "Update Docker, or install the compose plugin for your distribution",
       "Check with: docker compose version",
     ],
+    // On Linux the installer adds the compose plugin from the distribution's packages.
+    action: isWindows() || isMac() ? null : { label: "Install Docker Compose", run: installDocker },
     docs: "https://docs.docker.com/compose/install/",
   };
 }
@@ -256,6 +272,51 @@ function warnings(check) {
     );
   }
   return lines;
+}
+
+/** Poll check_docker until the daemon answers or the deadline passes; returns the last report. */
+async function waitForDocker(deadline) {
+  const started = Date.now();
+  for (;;) {
+    const report = await invoke("check_docker");
+    if (report.running || Date.now() > deadline) return report;
+    setStatus(`Waiting for Docker to start · ${Math.round((Date.now() - started) / 1000)}s`);
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+}
+
+/** The panel's "Install Docker": install, start it where that needs no password, then go on. */
+async function installDocker() {
+  el.panelAction.disabled = true;
+  el.retry.disabled = true;
+  setStatus(isWindows() ? "Installing Docker Desktop… allow it when Windows asks" : "Installing Docker… enter your password when asked");
+  try {
+    appendLog(await invoke("install_docker"));
+    if (isWindows() || isMac()) appendLog(await invoke("start_docker"));
+    await waitForDocker(Date.now() + DOCKER_START_MS);
+    el.retry.disabled = false;
+    run();
+  } catch (err) {
+    el.retry.disabled = false;
+    const help = dockerHelp("missing");
+    fail({ ...help, text: String(err && err.message ? err.message : err) });
+  }
+}
+
+/** The panel's "Start Docker" (Linux): ask for the password, wait for the daemon, go on. */
+async function startDocker() {
+  el.panelAction.disabled = true;
+  el.retry.disabled = true;
+  setStatus("Starting Docker… enter your password when asked");
+  try {
+    appendLog(await invoke("start_docker"));
+    await waitForDocker(Date.now() + DOCKER_START_MS);
+    el.retry.disabled = false;
+    run();
+  } catch (err) {
+    el.retry.disabled = false;
+    fail({ ...dockerHelp("stopped"), text: String(err && err.message ? err.message : err) });
+  }
 }
 
 /** Wait until /api/system/ answers, printing how long it has been trying. */
@@ -325,7 +386,16 @@ async function run({ accepted = false } = {}) {
       return;
     }
 
-    const docker = await invoke("check_docker");
+    let docker = await invoke("check_docker");
+    // Docker Desktop installed but not started: start it and wait, instead of asking the user.
+    if (docker.installed && !docker.running && (isWindows() || isMac())) {
+      try {
+        appendLog(await invoke("start_docker"));
+        docker = await waitForDocker(Date.now() + DOCKER_START_MS);
+      } catch (err) {
+        appendLog(String(err));
+      }
+    }
     if (!docker.installed) {
       setStep("docker", "failed");
       fail(dockerHelp("missing"));
@@ -633,6 +703,7 @@ async function loadAppInfo() {
 // --- wiring ---------------------------------------------------------------------
 
 el.retry.addEventListener("click", () => run());
+el.panelAction.addEventListener("click", () => panelAction?.run());
 el.goOn.addEventListener("click", () => {
   try {
     localStorage.setItem(MEMORY_KEY, "1");
