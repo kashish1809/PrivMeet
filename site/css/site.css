@@ -358,6 +358,11 @@ html[data-theme="slate"] .bench b { color: var(--p700); }
 .bench span { font-size: 13px; color: var(--muted); }
 
 /* Download */
+.install { display: grid; grid-template-columns: 1fr 1.3fr; gap: 24px; align-items: center; margin-bottom: 22px; }
+@media (max-width: 900px) { .install { grid-template-columns: 1fr; } }
+.install h3 { font-size: 18px; margin-bottom: 8px; }
+.install p { color: var(--muted); font-size: 14px; margin: 0; }
+.install pre { white-space: pre-wrap; word-break: break-all; }
 .dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 @media (max-width: 900px) { .dl { grid-template-columns: 1fr; } }
 .dl .card { display: flex; flex-direction: column; gap: 12px; }
