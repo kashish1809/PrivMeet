@@ -1058,7 +1058,14 @@ export default function Settings() {
 
   const saved = (s) => {
     setSettings(s);
-    api("/api/system/").then(setSystem).catch(() => {});
+    api("/api/system/")
+      .then((sys) => {
+        setSystem(sys);
+        // The shell read /api/system/ once on load; hand it this answer so its privacy card is
+        // never the one still saying "Self-hosted" after a cloud provider was picked.
+        window.dispatchEvent(new CustomEvent("pm:system", { detail: sys }));
+      })
+      .catch(() => {});
   };
 
   return (
