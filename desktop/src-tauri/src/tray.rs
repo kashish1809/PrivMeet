@@ -116,6 +116,11 @@ pub fn quit(app: &AppHandle) {
     if QUITTING.swap(true, Ordering::SeqCst) {
         return; // a second click while `docker compose down` is still running
     }
+    // The window goes at once; stopping the containers finishes out of sight, and the app
+    // exits when it is done. A second launch meanwhile just shows the window again.
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+    }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         if !backend::keep_running(&app) {

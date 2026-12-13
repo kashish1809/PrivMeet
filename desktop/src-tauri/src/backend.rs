@@ -358,7 +358,8 @@ pub async fn stop_backend(app: AppHandle, dir: Option<String>) -> Result<String,
 
 /// The body of `stop_backend`, reusable from the window-close handler.
 pub async fn stop_stack(app: &AppHandle, dir: Option<String>) -> Result<String, String> {
-    down(app, dir, &["down", "--remove-orphans"]).await?;
+    // A container that ignores the stop gets 5 s, not Docker's default grace period.
+    down(app, dir, &["down", "--remove-orphans", "--timeout", "5"]).await?;
     Ok("Stack stopped.".to_string())
 }
 
