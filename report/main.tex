@@ -95,9 +95,9 @@
 \renewcommand{\cfttoctitlefont}{\hfill\fontsize{16}{20}\selectfont\bfseries}
 \renewcommand{\cftaftertoctitle}{\hfill}
 \renewcommand{\cftloftitlefont}{\hfill\fontsize{16}{20}\selectfont\bfseries}
-\renewcommand{\cftafterloftitle}{\hfill\par\vspace{10pt}\noindent\textbf{Figure No.}\hspace{2.6em}\textbf{Figure Name}\hfill\textbf{Page No.}}
+\renewcommand{\cftafterloftitle}{\hfill}
 \renewcommand{\cftlottitlefont}{\hfill\fontsize{16}{20}\selectfont\bfseries}
-\renewcommand{\cftafterlottitle}{\hfill\par\vspace{10pt}\noindent\textbf{Table No.}\hspace{3em}\textbf{Table Name}\hfill\textbf{Page No.}}
+\renewcommand{\cftafterlottitle}{\hfill}
 \setlength{\cftbeforetoctitleskip}{-10pt}
 \setlength{\cftbeforeloftitleskip}{-10pt}
 \setlength{\cftbeforelottitleskip}{-10pt}
@@ -136,6 +136,8 @@
   lab/.style={font=\scriptsize, fill=white, inner sep=1.5pt}}
 
 \begin{document}
+\addtocontents{lof}{\protect\noindent\textbf{Figure No.}\hspace{2.2em}\textbf{Figure Name}\hfill\textbf{Page No.}\protect\par\protect\vspace{6pt}}
+\addtocontents{lot}{\protect\noindent\textbf{Table No.}\hspace{2.6em}\textbf{Table Name}\hfill\textbf{Page No.}\protect\par\protect\vspace{6pt}}
 
 % ---------------------------------------------------------------- front pages (bordered, no numbers)
 \pageborderstrue

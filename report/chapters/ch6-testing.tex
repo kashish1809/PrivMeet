@@ -1,0 +1,133 @@
+% Chapter 6: testing strategy and results of each test level.
+\chapter{TESTING}
+
+\section{Testing Strategy}
+Testing was planned at four levels, and the final day of the schedule was reserved for testing only, after
+every feature task had been merged:
+\begin{enumerate}
+  \item \textbf{Unit tests} of the server's logic, run by \texttt{cargo test} in CI on every pull request;
+  \item \textbf{API tests} that drive the real router in-process with a temporary data folder;
+  \item \textbf{User interface tests}: every route, theme and screen width checked automatically in a headless
+        browser, plus manual checks of each feature;
+  \item \textbf{End-to-end and resource tests}: real recordings processed by the real pipeline while memory
+        and time were measured, and the desktop app and installers tested on Windows and Linux.
+\end{enumerate}
+
+\section{Unit Tests}
+The server contains 68 automated tests (Table~\ref{tab:unit}), and the desktop app 18 more. A smoke test runs
+the real Whisper \emph{base} model on a short sample and checks the expected words; it is skipped when the
+sample is absent.
+
+\begin{table}[H]
+\centering
+\caption{Unit test coverage}
+\label{tab:unit}
+\small
+\begin{tabularx}{\textwidth}{@{}p{4cm}X@{}}
+\toprule
+\textbf{Area} & \textbf{What is tested}\\
+\midrule
+Hardware tiers & tier choice by RAM and GPU, environment and settings overrides, small-GPU model choice\\
+Diarization & longest overlap wins, no overlap gives no speaker, merging strays, renumbering\\
+LLM parsing & bad JSON, missing keys, wrong types, title and speaker keys, invented owners removed\\
+Text splitting & chunk sizes and overlap\\
+Q\&A & full transcript versus retrieval excerpts, citation handling\\
+Settings & unknown keys and wrong types rejected\\
+Exports & SRT and VTT timing, HTML escaping, Office files, calendar due dates\\
+Backup and restore & round trip, and rejection of \texttt{../}, absolute and compressed members\\
+Templates & create, read, update, delete; built-ins read-only\\
+Speech to text & real Whisper base on a sample WAV\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{API Tests}
+Nine tests drive the HTTP router exactly as a browser would, without starting the pipeline thread
+(Table~\ref{tab:apitests}). All pass.
+
+\begin{table}[H]
+\centering
+\caption{API test cases}
+\label{tab:apitests}
+\small
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+\textbf{No.} & \textbf{Test case} & \textbf{Result}\\
+\midrule
+1 & Foreign Host header and a write without CSRF token are refused & Pass\\
+2 & Valid audio upload accepted and queued & Pass\\
+3 & Unsupported extension rejected with 400 & Pass\\
+4 & File without an audio stream rejected with 400 & Pass\\
+5 & File over the size limit rejected with 413 & Pass\\
+6 & List and \texttt{?q=} search return the meeting & Pass\\
+7 & PATCH validation and DELETE removes the file & Pass\\
+8 & Audio Range request returns 206, invalid range 416 & Pass\\
+9 & Question rejected until the meeting is done; Markdown export & Pass\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{User Interface Tests}
+With demo meetings loaded, 13 routes were opened in 4 themes at 3 widths (1280, 900 and 390 pixels), 156 page
+loads in all, in headless Chrome. Every load was checked for page errors, controls without an accessible
+name, sideways scrolling, and a visible focus ring on every element reached by 30 presses of Tab. After fixing
+the problems found (a filled sidebar pill, a cut-off sidebar card and a missing page heading), all 156 loads
+had zero errors, zero unnamed controls and no sideways scrolling. Every feature behind a flag was also
+checked by hand in Chrome.
+
+\section{End-to-End Tests}
+One 57-second two-person meeting was encoded four ways and processed on the low tier with diarization on
+(Table~\ref{tab:e2e}). All four reached \emph{done}, with the language detected as English, a summary naming
+the launch date, the bug, the release notes and the budget, and action items with their due dates.
+
+\begin{table}[H]
+\centering
+\caption{End-to-end processing results (low tier)}
+\label{tab:e2e}
+\small
+\begin{tabularx}{\textwidth}{@{}lXrrrr@{}}
+\toprule
+\textbf{File} & \textbf{Format} & \textbf{Size} & \textbf{Time} & \textbf{Server peak} & \textbf{Ollama peak}\\
+\midrule
+MP3 & MP3 64 kb/s & 455 KB & 63.5 s & 392 MB & 759 MB\\
+WAV & 16 kHz mono PCM & 1.8 MB & 65.0 s & 392 MB & 759 MB\\
+MP4 & H.264 video + AAC & 449 KB & 59.7 s & 391 MB & 760 MB\\
+WebM & Opus 32 kb/s (browser recording) & 183 KB & 58.7 s & 392 MB & 760 MB\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+On the finished meetings the features were checked as listed in Table~\ref{tab:features}.
+
+\begin{table}[H]
+\centering
+\caption{Feature checks on processed meetings}
+\label{tab:features}
+\small
+\begin{tabularx}{\textwidth}{@{}p{5.2cm}Xl@{}}
+\toprule
+\textbf{Check} & \textbf{Observed} & \textbf{Result}\\
+\midrule
+Search ``login crash'' & all four meetings, with the matching line & Pass\\
+Ask ``Who fixes the login crash and by when?'' & answered in 4 s citing [00:11] and [00:17] & Pass\\
+Export md, srt, docx, ics, mp3 & all returned files & Pass\\
+Retry with Ollama unreachable & failed with a clear message & Pass\\
+Retry with Ollama back & done, new summary & Pass\\
+Delete & meeting removed (404) & Pass\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Desktop and Release Tests}
+The Windows release build of the desktop app was tested for the Docker-missing start, the single-instance
+lock, closing with ``keep running'' on and off, settings surviving a restart, the About dialog and copying
+diagnostics; the app window itself used 381~MB including the WebView2 runtime. A full launch was also
+simulated stage by stage, including a cancelled Docker installation, a busy port and the Linux path, and two
+display bugs found this way were fixed. A release dry run with test tags confirmed that all workflows publish
+the installers and Docker images; the same process produced the 0.1.0 release.
+
+\section{Issues Found}
+Testing found three quality issues in the language model output on the 1.5~B model (a wrong owner, an
+invented task and duplicate items), which were fixed in the parsing and grounding step, and one open issue:
+on some MP3 files diarization finds one speaker too many (the MP3 row of the end-to-end test reported 3
+speakers for a two-person meeting).
