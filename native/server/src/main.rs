@@ -68,8 +68,28 @@ async fn main() {
         }
     };
     eprintln!("privmeet-server listening on http://{addr}");
+    // Ctrl+C, and SIGTERM, which `docker stop` and `docker compose down` send. Without the
+    // second the server ignored the stop, Docker waited out its grace period and killed it
+    // (exit 137), and closing the desktop app sat on that wait every time.
     let shutdown = async {
+        #[cfg(unix)]
+        {
+            use tokio::signal::unix::{signal, SignalKind};
+            match signal(SignalKind::terminate()) {
+                Ok(mut term) => {
+                    tokio::select! {
+                        _ = tokio::signal::ctrl_c() => {}
+                        _ = term.recv() => {}
+                    }
+                }
+                Err(_) => {
+                    let _ = tokio::signal::ctrl_c().await;
+                }
+            }
+        }
+        #[cfg(not(unix))]
         let _ = tokio::signal::ctrl_c().await;
+        eprintln!("privmeet-server: stopping");
     };
     if let Err(e) = axum::serve(listener, app).with_graceful_shutdown(shutdown).await {
         eprintln!("privmeet-server: {e}");
