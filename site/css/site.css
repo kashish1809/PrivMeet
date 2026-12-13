@@ -514,9 +514,11 @@ html[data-theme="slate"] .notes-body h3, html[data-theme="slate"] .notes-body h4
 .notes-body li::marker { color: var(--p400); }
 .notes-body strong { color: var(--text); font-weight: 400; text-decoration: underline; text-decoration-color: var(--p600); text-underline-offset: 3px; }
 .notes-body a, .release-gh { color: var(--link); }
-.release-files { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.release-files { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .release-files h4 { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
-.release-files .btn { justify-content: space-between; height: auto; min-height: 40px; padding-top: 6px; padding-bottom: 8px; flex-wrap: wrap; text-align: left; }
-.release-files .btn small { opacity: 0.75; font-size: 11px; overflow-wrap: anywhere; }
+.release-files .btn { min-width: 0; white-space: normal; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; height: auto; min-height: 48px; padding-top: 8px; padding-bottom: 10px; text-align: left; }
+.release-files .btn small { opacity: 0.75; font-size: 11px; max-width: 100%; overflow-wrap: anywhere; }
 .release-gh { display: inline-block; margin-top: 16px; font-size: 12px; }
-@media (max-width: 640px) { .release-files { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .release-files { grid-template-columns: minmax(0, 1fr); } }
+#releases, .release, .notes-body { min-width: 0; }
+.notes-body code { overflow-wrap: anywhere; }
