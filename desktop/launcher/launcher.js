@@ -288,7 +288,10 @@ async function waitForDocker(deadline) {
 
 /** The panel's "Install Docker": install, start it where that needs no password, then go on. */
 async function installDocker() {
-  el.panelAction.disabled = true;
+  // A second try from the panel: clear the old failure, so it does not sit beside the new attempt.
+  hidePanel();
+  setStep("docker", "active");
+  setTitle("Installing Docker");
   el.retry.disabled = true;
   setStatus(isWindows() ? "Installing Docker Desktop… allow it when Windows asks" : "Installing Docker… enter your password when asked");
   try {
@@ -307,7 +310,9 @@ async function installDocker() {
 
 /** The panel's "Start Docker" (Linux): ask for the password, wait for the daemon, go on. */
 async function startDocker() {
-  el.panelAction.disabled = true;
+  hidePanel();
+  setStep("docker", "active");
+  setTitle("Starting Docker");
   el.retry.disabled = true;
   setStatus("Starting Docker… enter your password when asked");
   try {
