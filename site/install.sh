@@ -135,9 +135,15 @@ ensure_docker() {
 # --- PrivMeet -----------------------------------------------------------------------------
 
 latest_tag() {
-  # /releases lists pre-releases too, newest first; /releases/latest would skip them.
-  tag=$(fetch_text "https://api.github.com/repos/$REPO/releases?per_page=1" 2>/dev/null \
+  # The newest stable release. /releases/latest skips pre-releases, so a test build such as
+  # 0.1.1-rc1 is never installed over 0.1.0. It answers 404 while no stable release exists;
+  # only then take the newest pre-release.
+  tag=$(fetch_text "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null \
     | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1) || true
+  if [ -z "${tag:-}" ]; then
+    tag=$(fetch_text "https://api.github.com/repos/$REPO/releases?per_page=1" 2>/dev/null \
+      | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1) || true
+  fi
   echo "${tag:-$FALLBACK_TAG}"
 }
 
