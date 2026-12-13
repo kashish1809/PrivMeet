@@ -18,21 +18,23 @@ Docker, the server and Ollama run as two containers, and only port 8000 on 127.0
   \node[draw, dashed, rounded corners, fit=(ui)(rec), inner sep=7pt] (client) {};
   \node[font=\scriptsize, anchor=south] at (client.north) {Browser or desktop app};
 
-  \node[box, minimum width=46mm, right=22mm of ui, yshift=-8.5mm] (srv) {\textbf{privmeet-server} (Rust)\\\scriptsize JSON API, CSRF, web app\\\scriptsize pipeline thread, one job at a time};
+  % Tall enough to face both client boxes and centred between them, so both arrows run straight in.
+  \node[box, minimum width=46mm, minimum height=30mm, anchor=west] (srv) at ($($(ui.east)!.5!(rec.east)$) + (26mm,0)$)
+    {\textbf{privmeet-server} (Rust)\\\scriptsize JSON API, CSRF, web app\\\scriptsize pipeline thread, one job at a time};
   \node[box, minimum width=26mm, right=12mm of srv] (oll) {Ollama\\\scriptsize Qwen2.5 model};
   \node[store, minimum width=30mm, below=12mm of srv] (db) {SQLite + FTS5\\\scriptsize uploads, models};
   \node[box, minimum width=26mm, fill=black!4, below=12mm of oll] (ff) {FFmpeg\\\scriptsize ffprobe};
-  \node[draw, dashed, rounded corners, fit=(srv)(oll)(db)(ff), inner sep=7pt] (stack) {};
+  \node[draw, dashed, rounded corners, fit=(srv)(oll)(db)(ff), inner sep=10pt] (stack) {};
   \node[font=\scriptsize, anchor=south] at (stack.north) {User's computer (127.0.0.1:8000 only)};
 
-  \node[box, fill=black!4, minimum width=46mm, below=10mm of stack.south west, anchor=north west] (cloud) {Optional cloud LLM\\\scriptsize off by default, chosen in Settings};
+  \node[box, fill=black!4, minimum width=46mm, anchor=north] (cloud) at ($(stack.south -| srv) + (0,-10mm)$) {Optional cloud LLM\\\scriptsize off by default, chosen in Settings};
 
-  \draw[arr] (ui.east) -- node[lab, above]{API calls} ++(22mm,0) |- (srv.170);
-  \draw[arr] (rec.east) -- node[lab, below]{upload} ++(22mm,0) |- (srv.190);
+  \draw[arr] (ui.east) -- node[lab, above]{API calls} (ui.east -| srv.west);
+  \draw[arr] (rec.east) -- node[lab, above]{upload} (rec.east -| srv.west);
   \draw[arr, <->] (srv) -- (oll);
   \draw[arr, <->] (srv) -- (db);
   \draw[arr] (srv.south east) -- (ff.north west);
-  \draw[dasharr] (stack.south -| cloud.north) -- (cloud.north);
+  \draw[dasharr] (stack.south -| srv) -- (cloud.north);
 \end{tikzpicture}}
 \caption{System architecture}
 \label{fig:arch}
