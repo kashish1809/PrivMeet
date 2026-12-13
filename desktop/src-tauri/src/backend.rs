@@ -59,8 +59,37 @@ pub struct Logs(Mutex<Option<Child>>);
 pub fn command(program: &str) -> Command {
     let mut cmd = Command::new(program);
     #[cfg(windows)]
-    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    {
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        if let Some(path) = path_with_docker(
+            std::env::var_os("PATH").unwrap_or_default(),
+            ["ProgramFiles", "ProgramW6432"].iter().filter_map(std::env::var_os).map(PathBuf::from),
+        ) {
+            cmd.env("PATH", path);
+        }
+    }
     cmd
+}
+
+/// Windows never passes a PATH change to a program that is already running, so when the
+/// launcher installs Docker Desktop on first start, `docker` (and the credential helper it runs
+/// to pull images) stay out of reach until the app is restarted. Put Docker Desktop's bin folder
+/// at the front of the PATH a child gets, when it exists and is not there yet. `bases` are the
+/// Program Files folders; None means the PATH needs no change.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn path_with_docker(path: std::ffi::OsString, bases: impl IntoIterator<Item = PathBuf>) -> Option<std::ffi::OsString> {
+    let dirs: Vec<PathBuf> = std::env::split_paths(&path).collect();
+    for base in bases {
+        let bin = base.join("Docker").join("Docker").join("resources").join("bin");
+        if !bin.join("docker.exe").is_file() {
+            continue;
+        }
+        if dirs.iter().any(|d| d == &bin) {
+            return None;
+        }
+        return std::env::join_paths(std::iter::once(bin).chain(dirs)).ok();
+    }
+    None
 }
 
 /// Run docker with `args` and return trimmed stdout, or the trimmed stderr as the error.
@@ -585,6 +614,26 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn docker_bin_goes_first_on_path_once() {
+        let base = std::env::temp_dir().join(format!("pm-path-{}", std::process::id()));
+        let bin = base.join("Docker").join("Docker").join("resources").join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let other = std::env::temp_dir().join("pm-other");
+        let path = std::env::join_paths([other.clone()]).unwrap();
+
+        // No docker.exe yet: nothing to change.
+        assert_eq!(path_with_docker(path.clone(), [base.clone()]), None);
+
+        std::fs::write(bin.join("docker.exe"), b"").unwrap();
+        let fixed = path_with_docker(path, [PathBuf::from("missing"), base.clone()]).unwrap();
+        let dirs: Vec<PathBuf> = std::env::split_paths(&fixed).collect();
+        assert_eq!(dirs, vec![bin.clone(), other]);
+        // Already on the PATH: left alone.
+        assert_eq!(path_with_docker(fixed, [base.clone()]), None);
+        std::fs::remove_dir_all(&base).unwrap();
+    }
 
     #[test]
     fn reads_the_three_docker_info_fields() {
