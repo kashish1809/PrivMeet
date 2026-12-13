@@ -110,12 +110,20 @@ memory cut the summary from 74.3~s to 29.6~s, making the high tier 2.9 times fas
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}
-  \foreach \y/\lab/\v/\c in {3/{large-v3-turbo float16, beam 5}/255.8/black!35, 2/{large-v3-turbo float16, beam 1}/222.1/black!35, 1/{large-v3-turbo int8\_float16, beam 5}/62.2/accent!80, 0/{small int8\_float16, beam 5}/24.4/accent!50} {
-    \node[anchor=east, font=\small] at (-0.1,\y*0.8) {\lab};
-    \fill[\c] (0,\y*0.8-0.25) rectangle (\v/30,\y*0.8+0.25);
-    \node[anchor=west, font=\small] at (\v/30+0.1,\y*0.8) {\v~s};
+  % Gridlines every 50 s, with a seconds axis.
+  \foreach \t in {0,50,...,250} {
+    \draw[groupdraw!60, line width=.4pt] (\t/30,-0.45) -- (\t/30,2.85);
+    \node[font=\scriptsize, text=black!65, anchor=north] at (\t/30,-0.45) {\t};
   }
-  \draw (0,-0.45) -- (0,2.85);
+  \node[font=\scriptsize, text=black!65, anchor=north] at (125/30,-0.85) {seconds};
+  \foreach \y/\lab/\v/\c/\d in {3/{large-v3-turbo float16, beam 5}/255.8/datafill!60!black!30/datadraw, 2/{large-v3-turbo float16, beam 1}/222.1/datafill!60!black!30/datadraw, 1/{large-v3-turbo int8\_float16, beam 5}/62.2/accent!75/coredraw, 0/{small int8\_float16, beam 5}/24.4/accent!40/coredraw} {
+    \node[anchor=east, font=\small] at (-0.1,\y*0.8) {\lab};
+    \draw[draw=\d, fill=\c, line width=.5pt, rounded corners=1.5pt, shade] (0,\y*0.8-0.25) rectangle (\v/30,\y*0.8+0.25);
+    \node[anchor=west, font=\small, fill=white, inner sep=1.5pt] at (\v/30+0.08,\y*0.8) {\v~s};
+  }
+  \draw[line width=.7pt] (0,-0.45) -- (0,2.85);
+  % The change that mattered: the same model in int8_float16, 4.1 times faster than the first bar.
+  \node[anchor=west, font=\scriptsize\bfseries, text=okdraw, fill=white, inner sep=1.5pt] at (62.2/30+1.25,0.8) {\textleftarrow\ 4.1\texttimes\ faster than float16};
 \end{tikzpicture}
 \caption{Whisper on a 4 GB GPU, 10-minute meeting}
 \label{fig:gpu}

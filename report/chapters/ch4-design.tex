@@ -35,10 +35,17 @@ Docker, the server and Ollama run as two containers, and only port 8000 on 127.0
 
   \draw[arr] (ui.east) -- node[lab, above=2pt]{API calls} (ui.east -| srv.west);
   \draw[arr] (rec.east) -- node[lab, above=2pt]{upload} (rec.east -| srv.west);
-  \draw[arr, <->] (oll.west -| srv.east) -- (oll.west);
-  \draw[arr, <->] (srv) -- (db);
-  \draw[arr] (ff.west -| srv.east) -- (ff.west);
-  \draw[dasharr] (stack.south -| srv) -- (cloud.north);
+  \draw[arr, <->] (oll.west -| srv.east) -- node[lab, above=2pt]{HTTP} (oll.west);
+  \draw[arr, <->] (srv) -- node[lab, right=2pt]{SQL} (db);
+  \draw[arr] (ff.west -| srv.east) -- node[lab, below=2pt]{subprocess} (ff.west);
+  \draw[dasharr] (stack.south -| srv) -- node[lab, right=2pt]{HTTPS, opt-in} (cloud.north);
+  % What each colour stands for.
+  \matrix[ampersand replacement=\&, anchor=north west, column sep=2.5mm, row sep=1.6mm, font=\scriptsize] at ($(client.south west) + (0,-8mm)$) {
+    \node[client, minimum width=5mm, minimum height=3.2mm, inner sep=0pt] {}; \& \node[anchor=west]{user's side}; \\
+    \node[core, minimum width=5mm, minimum height=3.2mm, inner sep=0pt] {}; \& \node[anchor=west]{PrivMeet}; \\
+    \node[data, minimum width=5mm, minimum height=3.2mm, inner sep=0pt] {}; \& \node[anchor=west]{storage and tools}; \\
+    \node[ext, dashed, minimum width=5mm, minimum height=3.2mm, inner sep=0pt] {}; \& \node[anchor=west]{optional, off by default}; \\
+  };
 \end{tikzpicture}}
 \caption{System architecture}
 \label{fig:arch}
@@ -72,6 +79,11 @@ reads by polling every two seconds.
   \node[ok, st, right=of s] (ok) {\textbf{Done}};
   % Step numbers on each stage's top-left corner.
   \foreach \x/\n in {u/1,c/2,t/3,d/4,s/5} \node[badge] at (\x.north west) {\n};
+  % Steps 2 to 5 run on the single pipeline thread, one after another.
+  \begin{scope}[on background layer]
+    \node[group, fit=(c)(t)(d)(s), inner xsep=3mm, inner ysep=3.5mm, yshift=2.5mm] (lane) {};
+  \end{scope}
+  \node[grouplabel, anchor=south] at (lane.north) {pipeline thread \textperiodcentered\ one heavy model in memory at a time};
   % Any stage can fail: each drops to one shared line, which leads into Failed, so no lines cross.
   \coordinate (bus) at ($(c.south) + (0,-5mm)$);
   \node[fail, st, minimum height=13mm] (f) at ($($(t.south)!.5!(d.south)$) + (0,-20mm)$) {\textbf{Failed}\\\scriptsize error kept};
@@ -181,15 +193,22 @@ a separate JSON file written atomically, and per-device preferences such as the 
 \centering
 \begin{tikzpicture}[ent/.style={draw=coredraw, line width=.6pt, rectangle split, rectangle split parts=2, align=left, font=\scriptsize, rectangle split part fill={corefill,white}, inner sep=3pt, text width=44mm}]
   \node[ent] (m) {\textbf{\small MEETING}\nodepart{two}
-     id (uuid, PK)\\ title, file, duration, language\\ status, progress, error\\ summary, decisions (json)\\ action\_items (json)\\ speaker\_names, speaker\_suggestions\\ notes, tags, template\\ language\_hint, translate\\ cancel\_requested, has\_audio\\ tier\_used, created, heartbeat};
-  \node[ent, right=18mm of m, yshift=12mm] (s) {\textbf{\small SEGMENT}\nodepart{two}
-     id (PK)\\ meeting\_id (FK)\\ start, end (seconds)\\ speaker (nullable)\\ text (FTS5 index)};
-  \node[ent, right=18mm of m, yshift=-16mm] (q) {\textbf{\small QUESTION}\nodepart{two}
-     id (PK)\\ meeting\_id (FK)\\ question, answer\\ status, created};
+     \textbf{id} (uuid, PK)\\ title, file, duration, language\\ status, progress, error\\ summary, decisions (json)\\ action\_items (json)\\ speaker\_names, speaker\_suggestions\\ notes, tags, template\\ language\_hint, translate\\ cancel\_requested, has\_audio\\ tier\_used, created, heartbeat};
+  \node[ent, right=30mm of m, yshift=12mm] (s) {\textbf{\small SEGMENT}\nodepart{two}
+     \textbf{id} (PK)\\ \textit{meeting\_id} (FK)\\ start, end (seconds)\\ speaker (nullable)\\ text (FTS5 index)};
+  \node[ent, right=30mm of m, yshift=-16mm] (q) {\textbf{\small QUESTION}\nodepart{two}
+     \textbf{id} (PK)\\ \textit{meeting\_id} (FK)\\ question, answer\\ status, created};
   \node[ent, below=8mm of m] (t) {\textbf{\small NOTE\_TEMPLATE}\nodepart{two}
-     id (PK), name, description\\ instructions, created};
-  \draw[line width=.75pt, draw=arrowcol] (s.west -| m.east) -- node[lab, above=1pt]{1 : N} (s.west);
-  \draw[line width=.75pt, draw=arrowcol] (q.west -| m.east) -- node[lab, above=1pt]{1 : N} (q.west);
+     \textbf{id} (PK), name, description\\ instructions, created};
+  % Crow's foot notation: two bars = exactly one meeting; bar and three-pronged foot = one or many.
+  \foreach \e/\name in {s/has segments, q/has questions} {
+    \draw[line width=.75pt, draw=arrowcol] (\e.west -| m.east) -- node[lab, above=1pt]{\name} (\e.west);
+    \draw[line width=.75pt, draw=arrowcol] ($(\e.west -| m.east) + (1.6mm,-1.6mm)$) -- ++(0,3.2mm)
+                                          ($(\e.west -| m.east) + (2.8mm,-1.6mm)$) -- ++(0,3.2mm);
+    \draw[line width=.75pt, draw=arrowcol] ($(\e.west) + (-3.2mm,0)$) -- ($(\e.west) + (0,1.8mm)$)
+                                          ($(\e.west) + (-3.2mm,0)$) -- ($(\e.west) + (0,-1.8mm)$)
+                                          ($(\e.west) + (-4.4mm,-1.6mm)$) -- ++(0,3.2mm);
+  }
   \draw[line width=.75pt, draw=arrowcol, dashed] (t.north) -- node[lab, right=2pt]{\scriptsize templates} (m.south);
 \end{tikzpicture}
 \caption{Entity relationship diagram}
