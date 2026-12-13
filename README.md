@@ -35,10 +35,6 @@ docker compose up -d                    # .env is optional; see .env.example
 
 Open **http://127.0.0.1:8000**.
 
-> **Before 0.1.0 is out** only release candidates are published, and `latest` does not exist
-> yet. Pin one in `.env`, for example `PRIVMEET_VERSION=0.1.0-rc4`, or `docker compose up`
-> cannot pull the server image. The desktop app does this for you.
-
 The launcher scripts do the same in one step. They add the GPU override when an NVIDIA GPU answers, wait for the server and open the browser:
 
 ```bash
