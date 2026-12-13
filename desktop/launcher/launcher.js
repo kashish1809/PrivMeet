@@ -299,6 +299,7 @@ async function installDocker() {
     run();
   } catch (err) {
     el.retry.disabled = false;
+    setStep("docker", "failed");
     const help = dockerHelp("missing");
     fail({ ...help, text: String(err && err.message ? err.message : err) });
   }
@@ -316,6 +317,7 @@ async function startDocker() {
     run();
   } catch (err) {
     el.retry.disabled = false;
+    setStep("docker", "failed");
     fail({ ...dockerHelp("stopped"), text: String(err && err.message ? err.message : err) });
   }
 }
