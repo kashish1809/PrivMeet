@@ -163,10 +163,10 @@
     document.getElementById("status-line").textContent = on ? "Transcript text goes to OpenAI." : "Your data. Your server.";
   });
 
-  // ---- Copy the Docker commands ----
-  var copy = document.getElementById("copy-docker");
-  if (copy) copy.addEventListener("click", function () {
-    var text = document.getElementById("docker-cmd").textContent
+  // ---- Copy a terminal block: its "$ " lines, without the prompt ----
+  Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (copy) {
+   copy.addEventListener("click", function () {
+    var text = document.getElementById(copy.getAttribute("data-copy")).textContent
       .split("\n").filter(function (l) { return l.indexOf("$ ") === 0; })
       .map(function (l) { return l.slice(2); }).join("\n");
     var done = function () { copy.textContent = "Copied"; setTimeout(function () { copy.textContent = "Copy"; }, 2000); };
@@ -177,6 +177,7 @@
       try { document.execCommand("copy"); done(); } catch (e) {}
       ta.remove();
     }
+   });
   });
 
   // ---- Hero: the last line types itself once ----

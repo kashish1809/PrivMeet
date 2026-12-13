@@ -34,7 +34,7 @@ async fn output(mut cmd: tokio::process::Command) -> String {
 }
 
 async fn docker(args: &[&str]) -> String {
-    let mut cmd = tokio::process::Command::new("docker");
+    let mut cmd = backend::command("docker");
     cmd.args(args);
     output(cmd).await
 }

@@ -7,6 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>PrivMeet</title>
+    <link rel="preload" href="fonts/monocraft.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="launcher.css" />
   </head>
   <body>
@@ -60,6 +61,8 @@
         <h2 id="panel-title">What to do</h2>
         <p class="panel-text" id="panel-text"></p>
         <ul class="panel-list" id="panel-list"></ul>
+        <!-- Install or start Docker for the user, when the panel offers it. -->
+        <button type="button" class="button" id="panel-action" hidden></button>
         <button type="button" class="link" id="docs">Open the install guide</button>
       </section>
 

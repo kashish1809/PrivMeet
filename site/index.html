@@ -293,10 +293,20 @@
       <span class="kicker reveal">Download</span>
       <h2 id="dl-title" class="reveal">Get PrivMeet</h2>
       <p class="intro reveal">The desktop app checks Docker, starts PrivMeet, opens it in its own window and stops it when you quit. It runs the server version it was released with. Release <b style="font-weight:400">v0.1.0-rc4</b> is the final release candidate for 0.1.0.</p>
+      <div class="install reveal" id="install-linux">
+        <div>
+          <h3>Linux in one command</h3>
+          <p>Installs Docker if it is missing, then PrivMeet: the .deb on Debian and Ubuntu, the pacman package on Arch, the AppImage elsewhere. It asks for your password once. <a href="install.sh">Read the script</a> first if you like.</p>
+        </div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span style="margin-left:8px">terminal</span><button class="btn btn-sm" type="button" data-copy="linux-cmd">Copy</button></div>
+<pre id="linux-cmd"><span class="p">$ </span>curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh</pre>
+        </div>
+      </div>
       <div class="dl">
         <div class="card reveal">
           <h3><span class="tile"><svg aria-hidden="true"><use href="#i-windows"/></svg></span>Windows 10 / 11</h3>
-          <p>Installer or MSI package. Needs Docker Desktop.</p>
+          <p>Installer or MSI package. Without Docker Desktop, the app installs it on first launch (Windows asks for permission).</p>
           <div class="files">
             <a class="btn btn-primary" data-asset="PrivMeet_0.1.0_x64-setup.exe" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_x64-setup.exe"><span>Installer (.exe)</span><small>x64</small></a>
             <a class="btn" data-asset="PrivMeet_0.1.0_x64_en-US.msi" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_x64_en-US.msi"><span>MSI package</span><small>x64</small></a>
@@ -304,7 +314,7 @@
         </div>
         <div class="card reveal" style="--d:.06s">
           <h3><span class="tile"><svg aria-hidden="true"><use href="#i-linux"/></svg></span>Linux</h3>
-          <p>Debian and Ubuntu package, or an AppImage for other distributions.</p>
+          <p>Debian and Ubuntu package, or an AppImage for other distributions. The app installs Docker on first launch when it is missing (it asks for your password), or use the commands below.</p>
           <div class="files">
             <a class="btn btn-primary" data-asset="PrivMeet_0.1.0_amd64.deb" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_amd64.deb"><span>Debian / Ubuntu (.deb)</span><small>amd64</small></a>
             <a class="btn" data-asset="PrivMeet_0.1.0_amd64.AppImage" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_amd64.AppImage"><span>AppImage</span><small>amd64</small></a>
@@ -312,11 +322,32 @@
         </div>
         <div class="card reveal" style="--d:.12s">
           <h3><span class="tile"><svg aria-hidden="true"><use href="#i-box"/></svg></span>Arch Linux</h3>
-          <p>For Arch, CachyOS, Manjaro and EndeavourOS: <code>sudo pacman -U privmeet-bin-*.pkg.tar.zst</code></p>
+          <p>For Arch, CachyOS, Manjaro and EndeavourOS.</p>
           <div class="files">
             <a class="btn btn-primary" data-asset="privmeet-bin-0.1.0-2-x86_64.pkg.tar.zst" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/privmeet-bin-0.1.0-2-x86_64.pkg.tar.zst"><span>Arch package</span><small>x86_64</small></a>
             <a class="btn" href="https://github.com/kashish1809/PrivMeet/releases"><span>All releases</span><small>GitHub</small></a>
           </div>
+        </div>
+      </div>
+
+      <div class="cmds reveal" aria-label="Install from a terminal">
+        <div class="term cmd">
+          <div class="term-bar"><span>Debian / Ubuntu</span><button class="btn btn-sm" type="button" data-copy="deb-cmd">Copy</button></div>
+<pre id="deb-cmd"><span class="p">$ </span>curl -LO https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_amd64.deb
+<span class="p">$ </span>sudo apt install ./PrivMeet_0.1.0_amd64.deb</pre>
+        </div>
+        <div class="term cmd">
+          <div class="term-bar"><span>AppImage</span><button class="btn btn-sm" type="button" data-copy="appimage-cmd">Copy</button></div>
+<pre id="appimage-cmd"><span class="p">$ </span>curl -LO https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/PrivMeet_0.1.0_amd64.AppImage
+<span class="p">$ </span>chmod +x PrivMeet_0.1.0_amd64.AppImage
+<span class="p">$ </span>./PrivMeet_0.1.0_amd64.AppImage</pre>
+        </div>
+        <div class="term cmd">
+          <div class="term-bar"><span>Arch / CachyOS</span><button class="btn btn-sm" type="button" data-copy="arch-cmd">Copy</button></div>
+<pre id="arch-cmd"><span class="p">$ </span>curl -LO https://github.com/kashish1809/PrivMeet/releases/download/v0.1.0-rc4/privmeet-bin-0.1.0-2-x86_64.pkg.tar.zst
+<span class="p">$ </span>sudo pacman -S --needed docker docker-compose
+<span class="p">$ </span>sudo pacman -U privmeet-bin-0.1.0-2-x86_64.pkg.tar.zst
+<span class="p">$ </span>sudo systemctl enable --now docker</pre>
         </div>
       </div>
 
@@ -332,7 +363,7 @@
           </ul>
         </div>
         <div class="term reveal" style="--d:.08s">
-          <div class="term-bar"><i></i><i></i><i></i><span style="margin-left:8px">terminal</span><button class="btn btn-sm" type="button" id="copy-docker">Copy</button></div>
+          <div class="term-bar"><i></i><i></i><i></i><span style="margin-left:8px">terminal</span><button class="btn btn-sm" type="button" data-copy="docker-cmd">Copy</button></div>
 <pre id="docker-cmd"><span class="p">$ </span>git clone https://github.com/kashish1809/PrivMeet.git
 <span class="p">$ </span>cd PrivMeet
 <span class="p">$ </span>echo "PRIVMEET_VERSION=0.1.0-rc4" &gt; .env

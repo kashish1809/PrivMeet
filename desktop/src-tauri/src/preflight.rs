@@ -9,8 +9,6 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 use tokio::net::{TcpListener, TcpStream};
-#[cfg(unix)]
-use tokio::process::Command;
 
 use crate::backend::{self, API_HOST, API_PORT, PROJECT};
 
@@ -28,16 +26,14 @@ pub struct Preflight {
 
 #[tauri::command]
 pub async fn preflight(app: AppHandle) -> Result<Preflight, String> {
-    Ok(Preflight {
-        port: port_state().await,
-        first_run: images_missing(&app).await?,
-        free_bytes: free_space(&app).await,
-        docker_memory: docker_memory().await,
-    })
+    // Independent checks, run together: this used to be a row of docker calls one after another.
+    let (port, first_run, free_bytes, docker_memory) =
+        tokio::join!(port_state(), images_missing(&app), free_space(&app), docker_memory());
+    Ok(Preflight { port, first_run: first_run?, free_bytes, docker_memory })
 }
 
 async fn docker_memory() -> Option<u64> {
-    backend::docker_capture(&["info", "--format", "{{.MemTotal}}"]).await.ok()?.parse().ok()
+    backend::docker_info().await.ok()?.mem_total
 }
 
 /// Who has port 8000. An answer from PrivMeet wins; then anything that accepts a connection or
@@ -81,18 +77,21 @@ async fn images_missing(app: &AppHandle) -> Result<bool, String> {
     if !out.status.success() {
         return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
     }
-    for image in String::from_utf8_lossy(&out.stdout).lines().map(str::trim).filter(|l| !l.is_empty()) {
-        if backend::docker_capture(&["image", "inspect", "--format", "{{.Id}}", image]).await.is_err() {
-            return Ok(true);
-        }
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let images: Vec<&str> = stdout.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    if images.is_empty() {
+        return Ok(false);
     }
-    Ok(false)
+    // One inspect for all of them: it fails when any one is missing.
+    let mut args = vec!["image", "inspect", "--format", "{{.Id}}"];
+    args.extend(images);
+    Ok(backend::docker_capture(&args).await.is_err())
 }
 
 /// Free space on Docker's own disk where this machine can see it, else on the app's. With
 /// Docker Desktop the images are inside a virtual disk, which lives on the app's disk.
 async fn free_space(app: &AppHandle) -> Option<u64> {
-    let root = backend::docker_capture(&["info", "--format", "{{.DockerRootDir}}"]).await.unwrap_or_default();
+    let root = backend::docker_info().await.map(|info| info.root_dir).unwrap_or_default();
     if !root.is_empty() {
         if let Some(free) = free_at(Path::new(&root)).await {
             return Some(free);
@@ -104,7 +103,7 @@ async fn free_space(app: &AppHandle) -> Option<u64> {
 
 #[cfg(unix)]
 async fn free_at(path: &Path) -> Option<u64> {
-    let out = Command::new("df").arg("-Pk").arg(path).output().await.ok()?;
+    let out = backend::command("df").arg("-Pk").arg(path).output().await.ok()?;
     if !out.status.success() {
         return None;
     }

@@ -9,6 +9,7 @@
 
 mod backend;
 mod diagnostics;
+mod docker_setup;
 mod media;
 mod preflight;
 mod tray;
@@ -59,6 +60,8 @@ pub fn run() {
         // Backend-manager commands, called from the launcher with invoke(...).
         .invoke_handler(tauri::generate_handler![
             backend::check_docker,
+            docker_setup::install_docker,
+            docker_setup::start_docker,
             backend::has_nvidia,
             backend::pull_backend,
             backend::start_backend,

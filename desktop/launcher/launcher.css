@@ -1,5 +1,13 @@
 /* Launcher page styles. Plain CSS on purpose: no React, no build step, no UI kit. */
 
+/* Monocraft, the web app's pixel font (OFL, fonts/MONOCRAFT-OFL.txt), bundled so the very
+   first screen already looks like the app. Preloaded in index.html, so no fallback flash. */
+@font-face {
+  font-family: "Monocraft";
+  src: url("fonts/monocraft.woff2") format("woff2");
+  font-display: block;
+}
+
 /* The Indigo theme of the web app ("UI v2 spec" in docs/TASKS.md); Slate on a light desktop. */
 :root {
   --bg: #080c1a;
@@ -47,7 +55,7 @@ body {
   padding: 32px;
   background: radial-gradient(60rem 30rem at 50% -10rem, var(--glow), transparent) var(--bg);
   color: var(--text);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Monocraft", ui-monospace, "Cascadia Code", monospace;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -257,7 +265,7 @@ h1 {
   padding: 1px 4px;
   border-radius: 4px;
   background: var(--field);
-  font-family: ui-monospace, "JetBrains Mono", monospace;
+  font-family: "Monocraft", ui-monospace, monospace;
   font-size: 11px;
 }
 
@@ -333,7 +341,7 @@ h1 {
   border-radius: 8px;
   background: var(--field);
   color: var(--muted);
-  font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
+  font-family: "Monocraft", ui-monospace, Consolas, monospace;
   font-size: 11px;
   line-height: 1.45;
   white-space: pre-wrap;
