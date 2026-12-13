@@ -7,7 +7,7 @@
  */
 
 const APP_URL = "http://127.0.0.1:8000";
-const POLL_MS = 2000;
+const POLL_MS = 500; // a refused connection answers at once, so polling fast costs nothing
 const FIRST_RUN_MS = 15 * 60 * 1000; // pulling the image plus model downloads on a slow line
 
 // First-run checks (R2.18).
@@ -283,6 +283,16 @@ async function startLogStream() {
   }
 }
 
+/** Hand the window to the app, once no settings or help panel is open over the launcher. */
+async function openApp() {
+  if (el.settingsDialog.open || el.helpDialog.open) setStatus("PrivMeet is ready. Close this panel to open it.", "done");
+  await panelsClosed();
+  if (abandoned) return;
+  setTitle("Opening");
+  setStatus("Opening PrivMeet…", "done");
+  window.location.replace(APP_URL);
+}
+
 /** `accepted`: the user read the warnings and chose to go on. */
 async function run({ accepted = false } = {}) {
   if (running) return;
@@ -306,6 +316,15 @@ async function run({ accepted = false } = {}) {
   setStep("docker", "active");
 
   try {
+    // Fast path: PrivMeet already answers (kept running, or started from the tray), so the
+    // Docker checks have nothing to add. Open it at once.
+    const up = await invoke("backend_status");
+    if (up.running && up.system && "tier" in up.system) {
+      for (const step of ["docker", "start", "wait"]) setStep(step, "done");
+      await openApp();
+      return;
+    }
+
     const docker = await invoke("check_docker");
     if (!docker.installed) {
       setStep("docker", "failed");
@@ -384,12 +403,7 @@ async function run({ accepted = false } = {}) {
     }
 
     setStep("wait", "done");
-    if (el.settingsDialog.open || el.helpDialog.open) setStatus("PrivMeet is ready. Close this panel to open it.", "done");
-    await panelsClosed();
-    if (abandoned) return;
-    setTitle("Opening");
-    setStatus("Opening PrivMeet…", "done");
-    window.location.replace(APP_URL);
+    await openApp();
   } catch (err) {
     if (currentStep) setStep(currentStep, "failed");
     setStatus("PrivMeet could not start", "error");
