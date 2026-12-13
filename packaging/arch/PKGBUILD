@@ -24,7 +24,7 @@ conflicts=('privmeet')
 options=('!strip' '!debug')
 source=("PrivMeet_${pkgver}_amd64.deb")
 # the v0.1.0 release's .deb; CI replaces it with updpkgsums for the .deb it just built
-sha256sums=('de904e7895cac0679e3238da6c7dcd31d55483e96d2d5f41d4ceb8b0a1dda41c')
+sha256sums=('19aa4736d96bd2e87ca5056c771ce28d0e517ba0ecd64dee137abce1b38fed04')
 
 package() {
   # makepkg unpacks the .deb (an ar archive) into $srcdir, and data.tar.* is the
