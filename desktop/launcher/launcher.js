@@ -79,6 +79,7 @@ let problem = ""; // what the failure panel says, for the diagnostics
 let abandoned = false; // the data was deleted while a start was waiting for the server
 let currentStep = ""; // the step in flight, so a thrown error can mark the right one failed
 let panelAction = null; // what the panel's action button does, when it shows one
+let autoDockerTried = false; // install / start Docker by itself once per launch, then ask
 const DOCKER_START_MS = 3 * 60 * 1000; // Docker Desktop's first start after an install is slow
 
 /** The window title follows this page, so say which step the launcher is on. */
@@ -396,19 +397,20 @@ async function run({ accepted = false } = {}) {
         appendLog(String(err));
       }
     }
-    if (!docker.installed) {
+    // Docker missing, stopped (Linux) or without compose: fix it once on our own, so a first
+    // launch goes straight on to PrivMeet. The system still asks for permission or a password.
+    // If that fails or is cancelled, the panel explains and offers the same button again.
+    const kind = !docker.installed ? "missing" : !docker.running ? "stopped" : !docker.compose ? "compose" : "";
+    if (kind) {
+      const help = dockerHelp(kind);
+      if (help.action && !autoDockerTried) {
+        autoDockerTried = true;
+        setTitle(kind === "missing" ? "Installing Docker" : "Starting Docker");
+        help.action.run(); // calls run() again once Docker is up; `finally` below frees the guard
+        return;
+      }
       setStep("docker", "failed");
-      fail(dockerHelp("missing"));
-      return;
-    }
-    if (!docker.running) {
-      setStep("docker", "failed");
-      fail(dockerHelp("stopped"));
-      return;
-    }
-    if (!docker.compose) {
-      setStep("docker", "failed");
-      fail(dockerHelp("compose"));
+      fail(help);
       return;
     }
     appendLog(`Docker: ${docker.version || "running"}`);
