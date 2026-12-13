@@ -5,6 +5,12 @@
 #   docs/screenshots/*.png             -> assets/screenshots/
 #   docs/ui/logo.svg                   -> assets/logo.svg
 #   frontend/src/ui/fonts/monocraft.woff2 (+ its OFL licence) -> assets/
+#   the GitHub releases (API JSON)    -> assets/releases.json
+# releases.html reads the releases live from the GitHub API; assets/releases.json is its
+# fallback when the API cannot be reached. The site redeploys when "Build installers" finishes,
+# which is the workflow that publishes a release, so that copy is never older than the newest
+# release. (A release event would run on the tag, and the github-pages environment deploys only
+# from main; workflow_run runs on main.)
 #
 # One-time setup: Settings -> Pages -> Source "GitHub Actions".
 
@@ -19,6 +25,9 @@ on:
       - "docs/ui/logo.svg"
       - "frontend/src/ui/fonts/**"
       - ".github/workflows/pages.yml"
+  workflow_run:
+    workflows: ["Build installers"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -37,6 +46,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Assemble the site
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p _site/assets/screenshots
           cp -r site/. _site/
@@ -44,9 +55,13 @@ jobs:
           cp docs/ui/logo.svg _site/assets/logo.svg
           cp frontend/src/ui/fonts/monocraft.woff2 frontend/src/ui/fonts/MONOCRAFT-OFL.txt _site/assets/
           touch _site/.nojekyll
+          # the releases as the API gives them, for releases.html when the API cannot be reached
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/releases?per_page=30" -o _site/assets/releases.json
+          jq -e 'type == "array"' _site/assets/releases.json > /dev/null
           # every asset the page names must exist
           missing=0
-          for f in $(grep -ohE 'assets/[A-Za-z0-9_./-]+' _site/index.html _site/css/*.css _site/js/*.js | sed 's#^\.\./##' | sort -u); do
+          for f in $(grep -ohE 'assets/[A-Za-z0-9_./-]+' _site/*.html _site/css/*.css _site/js/*.js | sed 's#^\.\./##' | sort -u); do
             if [ ! -f "_site/$f" ] && [ ! -d "_site/$f" ]; then echo "missing: $f"; missing=1; fi
           done
           exit $missing
