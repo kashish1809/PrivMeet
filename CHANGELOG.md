@@ -6,6 +6,21 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-13
+The first release of PrivMeet: self-hosted meeting notes. Upload or record a meeting and get a transcript, speaker labels, a summary, key points, action items, search and questions with timestamped answers. Everything runs on your own computer, about 6 GB of RAM is enough, and an NVIDIA GPU is used when there is one.
+
+This is release candidate 4 with the changes below. Docker users no longer need to pin a version: `docker compose up` uses the `latest` image, which is now published.
+
+### Added
+- **Docker is installed for you.** When the desktop app starts on a computer without Docker, it installs it: Docker Desktop through winget on Windows (Windows asks for permission once), Docker from your distribution on Linux (one password prompt). If Docker is installed but stopped, the app starts it. When something goes wrong it says why and offers to try again.
+- **One-line Linux install** from the project site, https://privmeet.olittechnologies.co.in:
+  `curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh` installs Docker if it is missing, then PrivMeet (the .deb on Debian and Ubuntu, the pacman package on Arch, the AppImage elsewhere).
+- **The project site**, with downloads for every platform, copyable Linux commands, screenshots and a theme switch.
+
+### Changed
+- **The desktop app starts faster.** Its checks run at the same time instead of one after another, Docker is asked once instead of three times, no console windows flash on Windows, and a PrivMeet that is already running opens straight away.
+- The app icon, the tray icon and the Windows installers use the PrivMeet speech-bubble logo, and the start-up screen uses the same pixel font as the app.
+
 ## [0.1.0-rc4] - 2026-12-09
 The final release candidate for PrivMeet 0.1.0: if no release-blocking bug turns up, 0.1.0 is this build. Please install it and report anything that goes wrong.
 
