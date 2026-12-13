@@ -71,7 +71,11 @@
 % An unnumbered front-matter page (Acknowledgement, Abstract, lists): its title centred.
 \newcommand{\frontchapter}[1]{%
   \chapter*{\centering\fontsize{16}{20}\selectfont\MakeUppercase{#1}}%
-  \addcontentsline{toc}{section}{\protect\numberline{}#1}}
+  \frontcontents{#1}}
+% Its row in the contents: no number slot, so it lines up with the chapter titles, as in the template.
+\newcommand{\frontcontents}[1]{%
+  \addtocontents{toc}{\protect\addvspace{6pt}}%
+  \addcontentsline{toc}{frontentry}{#1}}
 
 % ---------------------------------------------------------------- header and footer
 \pagestyle{empty}
@@ -114,7 +118,12 @@
 \renewcommand{\cftchappagefont}{\bfseries}
 \renewcommand{\cftchapleader}{\bfseries\cftdotfill{\cftdotsep}}
 \setlength{\cftbeforechapskip}{8pt}
-\cftsetindents{section}{7em}{2.6em}
+\cftsetindents{section}{7.4em}{2.4em}  % "1.1" just inside the chapter-title column
+% Front-page rows (Acknowledgement, lists): a level of their own, starting at the chapter-title column.
+\newlistentry{frontentry}{toc}{0}
+\cftsetindents{frontentry}{7em}{0em}
+% Tight dot leaders, as in the template (".........." rather than ". . . . .").
+\renewcommand{\cftdotsep}{1}
 \cftsetindents{figure}{1em}{5.5em}
 \cftsetindents{table}{1em}{5.5em}
 \renewcommand{\cftfigaftersnum}{}
@@ -163,11 +172,11 @@
 \tableofcontents
 \thispagestyle{frontnumbers}
 \clearpage
-\addcontentsline{toc}{section}{\protect\numberline{}List of Figures}
+\frontcontents{List of Figures}
 \listoffigures
 \thispagestyle{frontnumbers}
 \clearpage
-\addcontentsline{toc}{section}{\protect\numberline{}List of Tables}
+\frontcontents{List of Tables}
 \listoftables
 \thispagestyle{frontnumbers}
 \include{frontmatter/abbreviations}
