@@ -7,7 +7,7 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 ## [Unreleased]
 
 ## [0.1.2] - 2026-12-13
-**Closing PrivMeet is instant.** A small fix release on top of 0.1.1.
+**Closing PrivMeet is instant, and a new version starts even before its GPU image is out.** A small fix release on top of 0.1.1.
 
 ### Install
 - **From 0.1.1:** Settings → Updates → **Update to v0.1.2**, or the **Update now** button on the start screen. Meetings and settings are kept.
@@ -19,6 +19,7 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 
 ### Fixed
 - **Closing the app took several seconds.** The window stayed open while PrivMeet stopped, and the server ignored the stop request, so Docker waited out a timeout and then forced it to quit. The server now stops at once when asked (about 0.25 s instead of a timeout), and the window closes the moment you click close while PrivMeet finishes stopping behind it.
+- **"Failed to resolve ...-gpu: not found" right after a release.** On a computer with an NVIDIA GPU, a new version could not start until its GPU server image was published, which comes well after the rest of a release. PrivMeet now runs on the CPU server image in the meantime, and uses the GPU image from the next start once it is there.
 
 ## [0.1.1] - 2026-12-13
 **A fix release for 0.1.0, and PrivMeet can now update itself.** Everyone on 0.1.0 should install it: on most computers 0.1.0's server stopped as soon as a meeting reached the transcription step.
