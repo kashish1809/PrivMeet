@@ -205,7 +205,7 @@ function dockerHelp(kind) {
       text: "PrivMeet runs its stack in Docker. Press Install Docker and enter your password when asked; PrivMeet starts once Docker is up.",
       action: { label: "Install Docker", run: installDocker },
       items: [
-        "Or in a terminal: curl -fsSL https://kashish1809.github.io/PrivMeet/install.sh | sh -s -- --docker-only",
+        "Or in a terminal: curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh -s -- --docker-only",
         "Arch / CachyOS: sudo pacman -S docker docker-compose",
         "Debian / Ubuntu: sudo apt install docker.io docker-compose-v2",
         "Fedora: sudo dnf install docker docker-compose",

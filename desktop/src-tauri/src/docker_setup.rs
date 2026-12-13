@@ -19,7 +19,7 @@ const INSTALL_SH: &str = include_str!("../../../site/install.sh");
 /// The same installer for a terminal, named in error messages.
 #[cfg(target_os = "linux")]
 const INSTALL_ONE_LINER: &str =
-    "curl -fsSL https://kashish1809.github.io/PrivMeet/install.sh | sh -s -- --docker-only";
+    "curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh -s -- --docker-only";
 
 /// The last lines a failed installer printed, for the launcher's panel.
 fn tail(out: &Output) -> String {

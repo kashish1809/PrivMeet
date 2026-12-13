@@ -1,7 +1,7 @@
 #!/bin/sh
 # PrivMeet installer for Linux: installs Docker when it is missing, then the PrivMeet desktop app.
 #
-#   curl -fsSL https://kashish1809.github.io/PrivMeet/install.sh | sh
+#   curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh
 #
 # Options:
 #   --version vX.Y.Z   install that release instead of the newest one
