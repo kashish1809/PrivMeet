@@ -1,0 +1,182 @@
+% !TEX program = xelatex
+% PrivMeet mini project report (BCI586), in the department's format:
+% Times New Roman 12 pt, 1.5 spacing, justified, 1.5 in left margin (bound), 1 in elsewhere,
+% roman page numbers from the Acknowledgement, header and footer from Chapter 1 on.
+% Build: xelatex main, three times (for the contents and references). See README.md.
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------------------------------------------------------------- details to fill in
+\newcommand{\projecttitle}{PrivMeet: A Self-Hosted AI Meeting Notes System}
+\newcommand{\headertitle}{PrivMeet: A Self-Hosted AI Meeting Notes System}
+\newcommand{\guidename}{Mrs. Deeptha Hegde}
+\newcommand{\guidedesignation}{Assistant Professor}
+\newcommand{\academicyear}{2026-27}
+
+% ---------------------------------------------------------------- page and type
+\usepackage[a4paper,top=1in,bottom=1in,left=1.5in,right=1in,headheight=15pt,headsep=18pt,footskip=30pt]{geometry}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\setmonofont{Latin Modern Mono}[Scale=0.95]
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\emergencystretch}{3em}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\graphicspath{{images/}{../docs/screenshots/}}
+\usepackage{booktabs,tabularx,longtable,array,multirow}
+\usepackage{float}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{eso-pic}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.misc,shapes.multipart,fit,calc,backgrounds}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[titles]{tocloft}
+\usepackage[labelsep=colon,font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{codebg}{HTML}{F5F5F7}
+\definecolor{codekw}{HTML}{1F3A93}
+\definecolor{codecm}{HTML}{5A6270}
+\definecolor{accent}{HTML}{4942E3}
+
+% ---------------------------------------------------------------- captions: Fig 1.1 / Table 1.1
+\renewcommand{\figurename}{Fig}
+\renewcommand{\tablename}{Table}
+
+% ---------------------------------------------------------------- headings
+% Chapters: "CHAPTER 1" on the left, the title centred under it, both 16 pt bold.
+\titleformat{\chapter}[display]{\normalfont\bfseries}
+  {\fontsize{16}{20}\selectfont\MakeUppercase{\chaptertitlename}\ \thechapter}
+  {10pt}{\centering\fontsize{16}{20}\selectfont\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-10pt}{24pt}
+% Sections 14 pt bold; subsections 12 pt bold.
+\titleformat{\section}{\normalfont\bfseries\fontsize{14}{18}\selectfont}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\bfseries\fontsize{12}{16}\selectfont}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+
+% An unnumbered front-matter page (Acknowledgement, Abstract, lists): its title centred.
+\newcommand{\frontchapter}[1]{%
+  \chapter*{\centering\fontsize{16}{20}\selectfont\MakeUppercase{#1}}%
+  \addcontentsline{toc}{section}{\protect\numberline{}#1}}
+
+% ---------------------------------------------------------------- header and footer
+\pagestyle{empty}
+\fancypagestyle{report}{%
+  \fancyhf{}%
+  \fancyhead[R]{\itshape\small\headertitle}%
+  \fancyfoot[L]{\small AY \academicyear}%
+  \fancyfoot[C]{\small Dept. of CSE (AI\&ML)}%
+  \fancyfoot[R]{\small Page \thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0.4pt}}
+\fancypagestyle{frontnumbers}{%
+  \fancyhf{}\fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{0pt}}
+
+% ---------------------------------------------------------------- page border on the front pages
+\newif\ifpageborders
+\AddToShipoutPictureBG{\ifpageborders
+  \AtPageLowerLeft{\begin{tikzpicture}[remember picture,overlay]
+    \draw[line width=1.5pt] ($(current page.south west)+(28pt,28pt)$) rectangle ($(current page.north east)+(-28pt,-28pt)$);
+  \end{tikzpicture}}\fi}
+
+% ---------------------------------------------------------------- contents and lists
+\renewcommand{\contentsname}{TABLE OF CONTENTS}
+\renewcommand{\listfigurename}{LIST OF FIGURES}
+\renewcommand{\listtablename}{LIST OF TABLES}
+\renewcommand{\cfttoctitlefont}{\hfill\fontsize{16}{20}\selectfont\bfseries}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftloftitlefont}{\hfill\fontsize{16}{20}\selectfont\bfseries}
+\renewcommand{\cftafterloftitle}{\hfill\par\vspace{10pt}\noindent\textbf{Figure No.}\hspace{2.6em}\textbf{Figure Name}\hfill\textbf{Page No.}}
+\renewcommand{\cftlottitlefont}{\hfill\fontsize{16}{20}\selectfont\bfseries}
+\renewcommand{\cftafterlottitle}{\hfill\par\vspace{10pt}\noindent\textbf{Table No.}\hspace{3em}\textbf{Table Name}\hfill\textbf{Page No.}}
+\setlength{\cftbeforetoctitleskip}{-10pt}
+\setlength{\cftbeforeloftitleskip}{-10pt}
+\setlength{\cftbeforelottitleskip}{-10pt}
+% Chapter rows: "CHAPTER 1   INTRODUCTION ........ 1"
+\renewcommand{\cftchappresnum}{CHAPTER~}
+\setlength{\cftchapnumwidth}{7em}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+\renewcommand{\cftchapleader}{\bfseries\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforechapskip}{8pt}
+\cftsetindents{section}{7em}{2.6em}
+\cftsetindents{figure}{1em}{5.5em}
+\cftsetindents{table}{1em}{5.5em}
+\renewcommand{\cftfigaftersnum}{}
+\renewcommand{\cfttabaftersnum}{}
+
+% ---------------------------------------------------------------- code listings
+\lstdefinelanguage{Rust}{
+  keywords={fn,let,mut,pub,if,else,for,in,match,return,break,struct,impl,use,mod,const,Some,None,true,false,as,where,self},
+  sensitive=true, comment=[l]{//}, morecomment=[s]{/*}{*/}, string=[b]"}
+\lstset{
+  basicstyle=\ttfamily\footnotesize\singlespacing, keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape, backgroundcolor=\color{codebg}, frame=single,
+  rulecolor=\color{black!25}, framesep=4pt, xleftmargin=6pt, xrightmargin=6pt,
+  breaklines=true, columns=fullflexible, keepspaces=true, showstringspaces=false,
+  captionpos=b, numbers=none}
+\renewcommand{\lstlistingname}{Listing}
+
+% ---------------------------------------------------------------- diagram styles
+\tikzset{
+  box/.style={draw, rounded corners=3pt, align=center, font=\small, minimum height=9mm, inner sep=5pt, fill=white},
+  soft/.style={box, fill=accent!8},
+  store/.style={draw, cylinder, shape border rotate=90, aspect=0.25, align=center, font=\small, fill=black!4, minimum height=12mm},
+  arr/.style={-{Stealth[length=2.4mm]}, thick},
+  dasharr/.style={-{Stealth[length=2.4mm]}, thick, dashed},
+  lab/.style={font=\scriptsize, fill=white, inner sep=1.5pt}}
+
+\begin{document}
+
+% ---------------------------------------------------------------- front pages (bordered, no numbers)
+\pageborderstrue
+\pagenumbering{gobble}
+\include{frontmatter/cover}
+\include{frontmatter/certificate}
+\include{frontmatter/declaration}
+
+% roman numbers start at the Acknowledgement
+\pagenumbering{roman}
+\pagestyle{frontnumbers}
+\include{frontmatter/acknowledgement}
+\include{frontmatter/abstract}
+\pagebordersfalse
+
+\cleardoublepage
+\tableofcontents
+\thispagestyle{frontnumbers}
+\clearpage
+\addcontentsline{toc}{section}{\protect\numberline{}List of Figures}
+\listoffigures
+\thispagestyle{frontnumbers}
+\clearpage
+\addcontentsline{toc}{section}{\protect\numberline{}List of Tables}
+\listoftables
+\thispagestyle{frontnumbers}
+\include{frontmatter/abbreviations}
+
+% ---------------------------------------------------------------- chapters: arabic, header and footer
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{report}
+\fancypagestyle{plain}{\pagestyle{report}}
+\include{chapters/ch1-introduction}
+\include{chapters/ch2-literature}
+\include{chapters/ch3-requirements}
+\include{chapters/ch4-design}
+\include{chapters/ch5-implementation}
+\include{chapters/ch6-testing}
+\include{chapters/ch7-results}
+\include{chapters/ch8-conclusion}
+\include{chapters/references}
+
+\end{document}
