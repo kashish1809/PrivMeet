@@ -1,0 +1,92 @@
+% Chapter 1: background, motivation, problem, objectives, scope, limits, organization.
+\chapter{INTRODUCTION}
+
+\section{Background}
+Meetings are where teams make decisions, divide work and agree on deadlines. Whether they happen in a
+conference room or over Google Meet, Zoom or Microsoft Teams, most of what is said is lost unless someone
+writes it down, and hand-written notes are usually partial: the note taker cannot listen, speak and write at
+the same time. A recording keeps everything, but an hour of audio is slow to search and nobody listens to it
+again from start to end.
+
+Recent progress in speech and language models has changed what is possible. Automatic speech recognition (ASR)
+models such as OpenAI's Whisper~\cite{whisper} transcribe many languages with high accuracy, speaker diarization
+models can tell who spoke when~\cite{pyannote}, and large language models (LLMs) can condense a transcript into
+a summary, a list of decisions and a set of action items~\cite{qwen25}. Commercial meeting assistants combine
+these models into products that join a call, record it and send the notes afterwards.
+
+These products run in the vendor's cloud. The recording, which may contain salaries, customer names, health
+details or unreleased plans, is uploaded to a third party and processed on hardware the organisation does not
+control. At the same time, open-source runtimes such as whisper.cpp~\cite{whispercpp}, ONNX Runtime with
+sherpa-onnx~\cite{sherpaonnx} and Ollama~\cite{ollama} now make it possible to run the same kinds of model on
+an ordinary laptop. This project, \textbf{PrivMeet}, uses them to build a meeting notes system that keeps the
+recording and everything derived from it on the user's own computer.
+
+\section{Motivation}
+Three observations motivated the project.
+\begin{itemize}
+  \item \textbf{Privacy.} Meeting audio is among the most sensitive data an organisation produces. A tool that
+        never sends it anywhere removes the question of who else can read it, and suits students, small teams,
+        clinics, law offices and companies with strict data rules.
+  \item \textbf{Cost and access.} Cloud assistants charge per user per month and need a stable internet
+        connection. A local tool has no running cost and works offline once its models are downloaded.
+  \item \textbf{Ordinary hardware.} Most of the people who would benefit do not own a workstation with a
+        graphics card. A useful local tool must therefore run on a laptop with about 6~GB of RAM and no GPU,
+        and use a GPU only when one is present.
+\end{itemize}
+
+\section{Problem Statement}
+To design and implement a self-hosted application that accepts an uploaded or browser-recorded meeting and
+produces, without sending audio or text to any external service by default:
+a timestamped transcript with speaker labels; a summary, key points and action items with owners and due
+dates; search across all meetings; and answers to questions about a meeting that cite the moment in the
+recording where the answer was said. The application must run within the memory of a low-end laptop
+(about 6~GB of RAM, CPU only), make use of an NVIDIA GPU when available, and be installable by a
+non-technical user on Windows and Linux.
+
+\section{Project Objectives}
+\begin{enumerate}
+  \item Build a processing pipeline that converts any common audio or video file to a transcript with
+        Whisper, labels speakers with a lightweight diarization model, and writes structured notes with a
+        local LLM.
+  \item Keep only one heavy model in memory at a time, and choose model sizes from the detected hardware
+        (a \emph{hardware tier}), so that the whole system fits a 6~GB laptop.
+  \item Provide full-text search across meetings and question answering whose answers cite \texttt{[mm:ss]}
+        timestamps that jump to the audio.
+  \item Provide a web interface for uploading, recording (including the audio of a shared browser tab, so an
+        online meeting can be captured), reviewing and editing transcripts and notes, and exporting them in
+        common formats.
+  \item Package the system as Docker images and as a desktop application for Windows and Linux, built and
+        released automatically.
+  \item Measure memory, speed and accuracy on low-end hardware and compare design alternatives.
+\end{enumerate}
+
+\section{Scope of Implementation}
+The project covers the complete path from a recording to usable notes:
+\begin{itemize}
+  \item input by upload (MP3, WAV, M4A, MP4, WebM, OGG, Opus, FLAC, MKV, MOV) or by recording in the browser;
+  \item transcription in the spoken language or translation to English, speaker diarization, summaries steered by
+        note templates, action items and automatic titles;
+  \item a meetings list with search, filters and bulk actions, a meeting page with a synchronised audio player,
+        transcript editing, speaker renaming and merging, and question answering;
+  \item exports to PDF, Word, OpenDocument, Markdown, text, JSON, SRT, VTT, CSV, iCalendar and a self-contained
+        HTML page, plus backup and restore;
+  \item model management, storage reporting, eleven visual themes and a desktop app with a system tray;
+  \item an optional, clearly marked cloud mode for users who prefer a hosted LLM.
+\end{itemize}
+User accounts, multi-user access and real-time transcription during a call are outside the scope.
+
+\section{Boundaries of the Result Claims}
+The results reported in Chapter~\ref{ch:results} were measured on two machines: a 5.7~GB laptop with an AMD
+integrated GPU (treated as CPU-only) and a desktop with a Ryzen~5~5600 and a 4~GB GTX~1650. Accuracy figures
+use short test meetings (57~s and 150~s) recorded or synthesised for this purpose, not a public benchmark
+corpus, so they show that the system works and how its configurations compare, not how it ranks against
+published systems. The Docker Compose deployment was not measured on the low-end laptop itself; the pipeline
+measurements were taken on the same binaries without Docker.
+
+\section{Report Organization}
+Chapter~2 surveys speech recognition, diarization, summarization and local inference, and the existing meeting
+tools. Chapter~3 lists the functional and non-functional requirements and the hardware and software used.
+Chapter~4 presents the system design: architecture, pipeline, resource strategy, data model and interfaces.
+Chapter~5 describes the implementation of the server, the web interface, the desktop app and the release
+process. Chapter~6 covers testing, Chapter~7 the results with screenshots and measurements, and Chapter~8
+concludes with the limitations and future work.
