@@ -63,11 +63,15 @@ reads by polling every two seconds.
   \node[st, right=of c] (t) {Transcribe\\\scriptsize whisper.cpp\\\scriptsize + VAD};
   \node[st, right=of t] (d) {Diarize\\\scriptsize sherpa-onnx};
   \node[st, right=of d] (s) {Summarize\\\scriptsize LLM\\\scriptsize map-reduce};
-  \node[st, fill=green!10, below=9mm of s] (ok) {Done};
-  \node[st, fill=red!8, below=9mm of c] (f) {Failed\\\scriptsize error kept};
+  \node[st, fill=green!10, right=of s] (ok) {Done};
+  % Any stage can fail: each drops to one shared line, which leads into Failed, so no lines cross.
+  \coordinate (bus) at ($(c.south) + (0,-5mm)$);
+  \node[st, fill=red!8] (f) at ($($(t.south)!.5!(d.south)$) + (0,-20mm)$) {Failed\\\scriptsize error kept};
   \foreach \a/\b in {u/c,c/t,t/d,d/s} \draw[arr] (\a) -- (\b);
   \draw[arr] (s) -- (ok);
-  \foreach \x in {c,t,d,s} \draw[dasharr, black!50] (\x.south) -- ++(0,-0.35) -| (f.north);
+  \foreach \x in {c,t,d,s} \draw[thick, dashed, black!50] (\x.south) -- (\x.south |- bus);
+  \draw[thick, dashed, black!50] (c.south |- bus) -- (s.south |- bus);
+  \draw[dasharr, black!50] ($(t.south |- bus)!.5!(d.south |- bus)$) -- (f.north);
   \draw[arr, black!60] (f.west) -| node[lab, pos=0.75]{Retry} (u.south);
 \end{tikzpicture}
 \caption{Processing pipeline stages}

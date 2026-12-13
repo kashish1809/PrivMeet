@@ -7,20 +7,21 @@ accounts. Figure~\ref{fig:usecase} shows the main use cases.
 
 \begin{figure}[H]
 \centering
-\resizebox{\textwidth}{!}{\begin{tikzpicture}[uc/.style={draw, ellipse, align=center, font=\small, minimum width=40mm, minimum height=9mm, fill=accent!6}]
-  \node[draw, minimum width=86mm, minimum height=104mm, label={[font=\small\bfseries]above:PrivMeet}] (sys) at (2.2,0) {};
-  \node[uc] (u1) at (2.2, 4.4) {Upload a recording};
-  \node[uc] (u2) at (2.2, 3.2) {Record a meeting\\(mic + shared tab)};
-  \node[uc] (u3) at (2.2, 1.9) {Review transcript\\and speakers};
-  \node[uc] (u4) at (2.2, 0.7) {Read and edit notes};
-  \node[uc] (u5) at (2.2,-0.5) {Ask a question};
-  \node[uc] (u6) at (2.2,-1.7) {Search meetings};
-  \node[uc] (u7) at (2.2,-2.9) {Export or share};
-  \node[uc] (u8) at (2.2,-4.1) {Manage models\\and settings};
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[uc/.style={draw, ellipse, align=center, font=\small, minimum width=40mm, minimum height=10mm, inner sep=1pt, fill=accent!6}]
+  % 1.65 cm apart: two-line ovals are about 14 mm tall, so closer ones touch.
+  \node[draw, minimum width=86mm, minimum height=140mm, label={[font=\small\bfseries]above:PrivMeet}] (sys) at (2.2,0) {};
+  \node[uc] (u1) at (2.2, 5.775) {Upload a recording};
+  \node[uc] (u2) at (2.2, 4.125) {Record a meeting\\(mic + shared tab)};
+  \node[uc] (u3) at (2.2, 2.475) {Review transcript\\and speakers};
+  \node[uc] (u4) at (2.2, 0.825) {Read and edit notes};
+  \node[uc] (u5) at (2.2,-0.825) {Ask a question};
+  \node[uc] (u6) at (2.2,-2.475) {Search meetings};
+  \node[uc] (u7) at (2.2,-4.125) {Export or share};
+  \node[uc] (u8) at (2.2,-5.775) {Manage models\\and settings};
   \node[font=\small, align=center] (user) at (-4.2,0) {\tikz{\draw (0,0.35) circle (0.18); \draw (0,0.17)--(0,-0.3) (-0.25,0)--(0.25,0) (0,-0.3)--(-0.2,-0.65) (0,-0.3)--(0.2,-0.65);}\\User};
   \foreach \u in {u1,u2,u3,u4,u5,u6,u7,u8} \draw (user) -- (\u.west);
-  \node[box, fill=black!4] (pipe) at (8.4,1.3) {Processing\\pipeline};
-  \node[box, fill=black!4] (llm) at (8.4,-1.1) {Local LLM\\(Ollama)};
+  \node[box, fill=black!4] (pipe) at (8.4,4.95) {Processing\\pipeline};
+  \node[box, fill=black!4] (llm) at (8.4,0) {Local LLM\\(Ollama)};
   \draw[dashed] (u1.east) -- (pipe); \draw[dashed] (u2.east) -- (pipe);
   \draw[dashed] (u5.east) -- (llm); \draw[dashed] (u4.east) -- (llm);
 \end{tikzpicture}}
