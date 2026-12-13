@@ -23,7 +23,8 @@ provides=('privmeet')
 conflicts=('privmeet')
 options=('!strip' '!debug')
 source=("PrivMeet_${pkgver}_amd64.deb")
-sha256sums=('SKIP') # put the release checksum here before publishing, see docs/RELEASING.md
+# the v0.1.0 release's .deb; CI replaces it with updpkgsums for the .deb it just built
+sha256sums=('be5deb04733d287fd6a959f8bb1de6a4f30f4ca8eff762baf82e58b0a79c0fa9')
 
 package() {
   # makepkg unpacks the .deb (an ar archive) into $srcdir, and data.tar.* is the
