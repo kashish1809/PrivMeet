@@ -6,6 +6,20 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-13
+**Update now installs the update.** In 0.1.1 and 0.1.2, Settings → Updates → **Update to vX** downloaded and checked the new version, then closed PrivMeet without installing it.
+
+### Install
+- **From 0.1.1 or 0.1.2, once by hand:** those versions cannot update themselves, so install 0.1.3 from the files below. Your meetings and settings are kept. From 0.1.3 on, **Update now** works.
+- **Windows 10 / 11:** `PrivMeet_0.1.3_x64-setup.exe` or `PrivMeet_0.1.3_x64_en-US.msi`.
+- **Linux, one command:** `curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh`.
+- **Debian / Ubuntu:** `sudo apt install ./PrivMeet_0.1.3_amd64.deb`. **Other distributions:** `PrivMeet_0.1.3_amd64.AppImage`.
+- **Arch, CachyOS, Manjaro, EndeavourOS:** `sudo pacman -U privmeet-bin-0.1.3-1-x86_64.pkg.tar.zst`.
+- **Docker only:** `docker compose pull && docker compose up -d`. Images: `ghcr.io/kashish1809/privmeet:0.1.3` (CPU) and `:0.1.3-gpu` (NVIDIA).
+
+### Fixed
+- **Update now closed PrivMeet but never installed the update (Windows).** The hidden helper that waits for PrivMeet to close, runs the installer and opens the new version was started in a way that made it quit at once. It now runs: the installer runs silently and PrivMeet opens again on the new version, then starts the matching server.
+
 ## [0.1.2] - 2026-12-13
 **Closing PrivMeet is instant, and a new version starts even before its GPU image is out.** A small fix release on top of 0.1.1.
 
