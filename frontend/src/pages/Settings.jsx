@@ -1,4 +1,4 @@
-// Settings: General, AI Model, Recording and Appearance, each a tab of its own.
+// Settings: General, AI Model, Recording, Appearance and Updates, each a tab of its own.
 
 import { useCallback, useEffect, useId, useState } from "react";
 import {
@@ -21,6 +21,7 @@ import {
   Palette,
   Pencil,
   PlugZap,
+  RefreshCw,
   Save,
   Settings as SettingsIcon,
   ShieldAlert,
@@ -63,6 +64,7 @@ const TABS = [
   { value: "ai", label: "AI Model" },
   { value: "recording", label: "Recording" },
   { value: "appearance", label: "Appearance" },
+  { value: "updates", label: "Updates" },
 ];
 
 // Where the notes are written. Ollama is the only one that keeps everything on this machine.
@@ -898,6 +900,158 @@ function Recording() {
   );
 }
 
+// ---------------------------------------------------------------- Updates
+
+const RELEASES_API = "https://api.github.com/repos/kashish1809/PrivMeet/releases?per_page=30";
+const RELEASES_PAGE = "https://github.com/kashish1809/PrivMeet/releases";
+/** The bundled launcher's addresses: the only places "Update now" may send the window. */
+const LAUNCHER_ORIGINS = ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"];
+
+/** The desktop app opens this page with ?desktop=<its tag>&launcher=<its own page>. Kept for
+ *  the session, so a reload or a typed address still knows. Anything else means a browser. */
+function desktopInfo() {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    if (q.has("desktop")) {
+      const launcher = q.get("launcher") || "";
+      const ok = LAUNCHER_ORIGINS.some((o) => launcher === o || launcher.startsWith(`${o}/`));
+      const info = { tag: q.get("desktop") || "", launcher: ok ? launcher : "" };
+      sessionStorage.setItem("pm.desktop", JSON.stringify(info));
+      return info;
+    }
+    return JSON.parse(sessionStorage.getItem("pm.desktop") || "null");
+  } catch {
+    return null;
+  }
+}
+
+/** "v0.1.0-rc3" -> {nums: [0, 1, 0], pre: "rc3"}, or null. Same order as the launcher's check. */
+function parseTag(tag) {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(tag || "").trim());
+  return m ? { nums: [+m[1], +m[2], +m[3]], pre: m[4] || "" } : null;
+}
+function compareTags(a, b) {
+  for (let i = 0; i < 3; i++) if (a.nums[i] !== b.nums[i]) return a.nums[i] - b.nums[i];
+  if (a.pre === b.pre) return 0;
+  if (!a.pre) return 1;
+  if (!b.pre) return -1;
+  return a.pre.localeCompare(b.pre, "en", { numeric: true });
+}
+
+/** Updates: the installed version, a check against GitHub (only when asked), and "Update now",
+ *  which hands the window to the desktop app's launcher to download, check and install it. */
+function Updates() {
+  const [desktop] = useState(desktopInfo);
+  const [state, setState] = useState({ status: "idle" });
+  const mine = parseTag(desktop?.tag);
+
+  async function check() {
+    setState({ status: "checking" });
+    try {
+      const res = await fetch(RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) throw new Error(`GitHub answered ${res.status}. Try again later.`);
+      let best = null;
+      for (const r of await res.json()) {
+        const tag = parseTag(r.tag_name);
+        if (!tag || r.draft) continue;
+        // Test builds only follow test builds; a browser compares against the newest stable one.
+        if (r.prerelease && !mine?.pre) continue;
+        if (!best || compareTags(tag, best.parsed) > 0) best = { parsed: tag, tag: r.tag_name, url: r.html_url };
+      }
+      if (!best) throw new Error("GitHub lists no release yet.");
+      const newer = mine ? compareTags(best.parsed, mine) > 0 : null;
+      setState({ status: "done", latest: best, newer });
+    } catch (err) {
+      setState({ status: "error", error: err.message || String(err) });
+    }
+  }
+
+  const updateNow = () => {
+    window.location.href = `${desktop.launcher}#update`;
+  };
+
+  const latest = state.latest;
+  return (
+    <Card>
+      <CardHeader title="Updates" icon={RefreshCw} />
+      <div className="flex flex-col gap-4 px-5 pt-3 pb-5 text-sm">
+        <p className="text-zinc-700 dark:text-zinc-300">
+          {desktop?.tag ? (
+            <>
+              You have PrivMeet <strong>{desktop.tag}</strong> (desktop app).
+            </>
+          ) : (
+            "PrivMeet is open in a browser. Updating changes the server it talks to."
+          )}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="secondary" icon={RefreshCw} onClick={check} disabled={state.status === "checking"}>
+            {state.status === "checking" ? "Checking…" : "Check for updates"}
+          </Button>
+          {state.status === "done" && latest && state.newer && desktop?.launcher && (
+            <Button icon={Download} onClick={updateNow}>
+              Update to {latest.tag}
+            </Button>
+          )}
+        </div>
+
+        <div role="status" aria-live="polite">
+          {state.status === "error" && <p className="text-red-600 dark:text-red-400">{state.error}</p>}
+          {state.status === "done" && latest && (
+            <div className="flex flex-col gap-2">
+              <p className="flex flex-wrap items-center gap-2 text-zinc-700 dark:text-zinc-300">
+                {state.newer === false ? (
+                  <>
+                    <Badge tone="green" dot>
+                      Up to date
+                    </Badge>
+                    {latest.tag} is the newest release.
+                  </>
+                ) : (
+                  <>
+                    <Badge tone="blue" dot>
+                      {latest.tag}
+                    </Badge>
+                    {state.newer ? "A newer version is available." : "is the newest release."}
+                  </>
+                )}
+                <a className={cx("text-primary-600 underline dark:text-primary-400", focusRing)} href={latest.url} target="_blank" rel="noreferrer">
+                  What's new
+                </a>
+              </p>
+              {state.newer && desktop?.launcher && (
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  PrivMeet downloads the installer from GitHub, checks it against GitHub's checksum, installs it and opens
+                  again, then starts the matching server. Meetings and settings are kept.
+                </p>
+              )}
+              {!desktop?.launcher && (
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <p>To update a Docker install, run in the PrivMeet folder:</p>
+                  <code className="mt-1 block rounded-lg bg-zinc-100 px-3 py-2 font-mono text-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
+                    docker compose pull &amp;&amp; docker compose up -d
+                  </code>
+                  <p className="mt-1">
+                    With the desktop app, open this page inside it to update in one click. All releases:{" "}
+                    <a className="underline" href={RELEASES_PAGE} target="_blank" rel="noreferrer">
+                      GitHub
+                    </a>
+                    .
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          Checking asks GitHub for the list of releases; nothing else is sent and nothing is checked until you press the button.
+        </p>
+      </div>
+    </Card>
+  );
+}
+
 // ---------------------------------------------------------------- Appearance
 
 /** The custom theme's swatches come from its own generated scales. */
@@ -1099,6 +1253,8 @@ export default function Settings() {
           <AiModel settings={settings} system={system} onSaved={saved} />
         ) : tab === "recording" ? (
           <Recording />
+        ) : tab === "updates" ? (
+          <Updates />
         ) : (
           <Appearance />
         )}

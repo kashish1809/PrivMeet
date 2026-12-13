@@ -32,10 +32,12 @@
         <span id="status-text">Checking Docker…</span>
       </p>
 
-      <!-- Filled in by the update check when a newer release is out; never downloads anything. -->
+      <!-- Filled in by the update check when a newer release is out. "Update now" downloads and
+           installs it (updater.rs); nothing is fetched before that click. -->
       <p class="update" id="update" hidden>
         <span id="update-text"></span>
         <button type="button" class="link" id="update-open">See what's new</button>
+        <button type="button" class="link" id="update-install" hidden>Update now</button>
       </p>
 
       <ol class="steps" id="steps">
