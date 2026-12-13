@@ -1,0 +1,174 @@
+% Chapter 5: implementation of the server, pipeline, web interface, desktop app and releases.
+\chapter{IMPLEMENTATION}
+
+\section{Development Approach}
+The project was built by four students over a planned six-day schedule followed by a feature track (``v2'')
+and a documentation track. Each task was defined in a shared task file with the files it may touch, the tasks
+it depends on and a ``done when'' condition, and was developed on its own Git branch and merged into
+\texttt{main} through a reviewed pull request on GitHub. A file-ownership table gave every file a single
+owner, so parallel work did not conflict, and the feature-flag contract (Section~4.5) let the backend and
+frontend halves land in any order. Table~\ref{tab:roles} shows the division of work.
+
+\begin{table}[H]
+\centering
+\caption{Division of work}
+\label{tab:roles}
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}X@{}}
+\toprule
+\textbf{Member} & \textbf{Responsibility}\\
+\midrule
+K Vinayak Kamath & Backend pipeline and AI (Rust server, Whisper, diarization, LLM, hardware tiers), design system, application shell, Home, Record, Settings, Templates and Models pages, benchmarks\\
+Kashish R Shetty & React meeting pages (list, upload, meeting detail, transcript tools, exports, sharing), API helpers, Tauri desktop app (launcher, tray, first-run checks, diagnostics), API tests\\
+HM Karthik & Docker image and Compose files, security review, summary, action item and Q\&A panels, CI workflows, installers and packaging, command-line launchers, README and architecture documents, end-to-end tests\\
+Harsha GP & Documentation index and glossary, user guide, screenshots, FAQ, code comment clean-up and file header comments\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The first version of the backend was written in Python with Django, Celery, Redis and PostgreSQL. After it
+worked end to end, it was rewritten as a single Rust program with SQLite, which reduced the idle memory of the
+backend from about 263~MB across five processes to about 20~MB in one process (Section~7.3), with the same API.
+The rest of this chapter describes the final Rust implementation.
+
+\section{Server}
+The server (\texttt{native/server}) is built on the axum web framework and the tokio asynchronous runtime.
+Its source is organised by responsibility:
+\begin{itemize}
+  \item \texttt{web.rs}: the router, the list of feature flags, the Host check and serving the built interface;
+  \item \texttt{csrf.rs}: the CSRF cookie and header check on every write;
+  \item \texttt{api.rs}, \texttt{templates.rs}, \texttt{models.rs}, \texttt{export.rs}, \texttt{backup.rs}: the
+        HTTP handlers;
+  \item \texttt{db.rs}, \texttt{meetings.rs}, \texttt{settings.rs}: storage, with the schema kept as an ordered
+        list of migrations applied at start-up;
+  \item \texttt{hw.rs}: hardware detection and tiers;
+  \item \texttt{pipeline.rs}, \texttt{audio.rs}, \texttt{stt.rs}, \texttt{diarize.rs}, \texttt{names.rs},
+        \texttt{llm.rs}, \texttt{providers.rs}: the pipeline and its stages;
+  \item \texttt{cli.rs}: the \texttt{seed-demo}, \texttt{import-django} and \texttt{process-file} commands.
+\end{itemize}
+
+Listing~\ref{lst:host} shows the middleware that protects the unauthenticated server from DNS rebinding:
+a web page on another site cannot make the browser send it requests with a foreign \texttt{Host} name.
+
+\begin{lstlisting}[language=Rust, caption={Host header check (web.rs)}, label={lst:host}]
+/// Refuse requests whose Host is not ours (ALLOWED_HOSTS): a web page on another
+/// site could otherwise reach this unauthenticated server through DNS rebinding.
+async fn allowed_host(State(app): State<AppState>, req: Request, next: Next) -> Response {
+    let host = req.headers().get(header::HOST)
+        .and_then(|h| h.to_str().ok())
+        .map(|h| h.rsplit_once(':').map_or(h, |(name, port)|
+            if port.chars().all(|c| c.is_ascii_digit()) { name } else { h }))
+        .unwrap_or("");
+    if !app.cfg.allowed_hosts.iter().any(|a| a.eq_ignore_ascii_case(host)) {
+        return error(StatusCode::BAD_REQUEST, "Invalid Host header.");
+    }
+    next.run(req).await
+}
+\end{lstlisting}
+
+\section{Hardware Tiers}
+Listing~\ref{lst:tier} shows how the tier is chosen. The 7.5~GB threshold is deliberate: an 8~GB machine
+reports about 7.6~GB of usable memory, and must still be treated as mid tier.
+
+\begin{lstlisting}[language=Rust, caption={Tier selection (hw.rs)}, label={lst:tier}]
+pub fn detect_tier(ram_gb: f64, cuda: bool) -> &'static str {
+    if cuda {
+        "high"
+    } else if ram_gb >= 7.5 {
+        "mid" // 8 GB sticks report ~7.6 GB usable
+    } else {
+        "low"
+    }
+}
+\end{lstlisting}
+
+\section{Pipeline Stages}
+\subsection{Transcription}
+Transcription uses whisper.cpp through the \texttt{whisper-rs} bindings. Models in ggml format, 8-bit
+quantised on the CPU tiers, are downloaded into the models folder on first use. The server reports progress
+through whisper.cpp's progress callback and stops through its abort callback when the user cancels. A
+language code can be given at upload, or Whisper detects the language; with ``Translate to English'' it
+outputs English text directly.
+
+\subsection{Speaker Assignment}
+sherpa-onnx returns speaker turns as \texttt{(start, end, speaker)} triples. Each transcript segment takes the
+speaker with the largest total overlap (Listing~\ref{lst:overlap}); single short segments that differ from
+both neighbours are merged into them, and speakers are renumbered in the order they first speak.
+
+\begin{lstlisting}[language=Rust, caption={Speaker assignment by overlap (diarize.rs)}, label={lst:overlap}]
+/// Give each transcript segment the speaker whose turns overlap it the most.
+pub fn assign_speakers(segs: &mut [Segment], turns: &[(f64, f64, i64)]) {
+    for s in segs.iter_mut() {
+        let mut overlap: HashMap<i64, f64> = HashMap::new();
+        for (a, b, k) in turns {
+            if *a >= s.end { break; }
+            let o = s.end.min(*b) - s.start.max(*a);
+            if o > 0.0 { *overlap.entry(*k).or_insert(0.0) += o; }
+        }
+        s.speaker = overlap.into_iter()
+            .max_by(|a, b| a.1.total_cmp(&b.1)).map(|(k, _)| k);
+    }
+    merge_strays(segs);
+    renumber(segs);
+}
+\end{lstlisting}
+
+\subsection{Summarization}
+The summary stage talks to Ollama's \texttt{/api/chat} endpoint, or to a cloud provider, over plain HTTP with
+the \texttt{reqwest} client; no LLM framework is used. The map chunk size of 1,500 tokens was found by testing:
+fed about 3,000 tokens, \texttt{qwen2.5:1.5b} kept the decisions of only one topic in five, while 1,500 tokens
+kept them all. The prompts forbid inventing facts, and the parser repairs loose JSON, keeps the tasks found in
+the map step, drops tasks that were only questions, and blanks any owner or due date not found in the
+transcript. The same call also proposes a title for an untitled upload and suggests names for speakers, kept
+only when the name was actually spoken; suggestions are never applied without the user's confirmation.
+
+\subsection{Search}
+Segments are indexed with SQLite FTS5, kept in step by triggers. A search matches meeting titles, notes and
+summaries as well as the transcript, and returns the matching lines with their timestamps, ranked by BM25.
+
+\section{Web Interface}
+The interface (\texttt{frontend/}) is written in React 19 with plain JSX and Tailwind CSS 4, built with Vite to
+static files that the server serves. To keep it small, no router library, state library or UI kit is used:
+routing uses the URL hash, shared components (buttons, cards, menus, dialogs, toasts, tabs and more) live in
+\texttt{src/ui}, and the only extra dependency is the \texttt{lucide-react} icon set. Every request goes
+through a small helper that adds the CSRF header and turns errors into messages. Features include:
+\begin{itemize}
+  \item a recorder that mixes microphone and shared-tab audio with the Web Audio API and records Opus in WebM;
+  \item an audio player synchronised with the transcript, which highlights and scrolls to the current line;
+  \item transcript filtering by speaker, search with match navigation, line editing and speaker changes;
+  \item processing steps with progress, queue position, cancel and a browser notification when done;
+  \item Share and Download menus, including CSV files built in the browser with protection against spreadsheet
+        formula injection, and a print view for PDF;
+  \item keyboard shortcuts, loading skeletons, an error boundary and a ``cannot reach PrivMeet'' banner;
+  \item eleven themes, including a custom theme generated from one accent colour, each with its own pixel-art
+        landscape, whose animations pause when the tab is hidden or idle.
+\end{itemize}
+
+\section{Desktop Application}
+The desktop app (\texttt{desktop/}) is built with Tauri~2, which uses the operating system's own web view
+instead of bundling a browser, so the app itself uses little memory. On launch, a small launcher page written
+in plain HTML and JavaScript:
+\begin{enumerate}
+  \item checks for Docker, and installs or starts it when it is missing or stopped (with winget on Windows,
+        through the distribution's package manager on Linux);
+  \item runs first-run checks for free disk space, the port, Docker's memory limit and missing images;
+  \item starts the bundled Compose file (adding the GPU file when \texttt{nvidia-smi} works), showing image
+        download progress as ``Downloading $n$ of $m$ parts'';
+  \item waits for \texttt{/api/system/} to answer and then opens \texttt{http://127.0.0.1:8000} in the window.
+\end{enumerate}
+The app also provides a single-instance lock, a system tray with start, stop and quit, desktop settings
+(keep running in the background, start on login, GPU, pinned version, data folders) and a diagnostics panel
+that copies only log lines of known shapes, so no meeting content is ever copied.
+
+\section{Packaging and Release}
+Three GitHub Actions workflows automate quality and delivery. \textbf{CI} builds the server and runs its
+tests, builds the interface and checks the desktop app on every pull request. \textbf{Docker image} builds and
+publishes CPU and GPU images to the GitHub Container Registry. \textbf{Build installers} produces the Windows
+installers (NSIS \texttt{.exe} and MSI) and the Linux packages (\texttt{.deb}, AppImage and an Arch Linux
+package), and attaches them to a GitHub release when a version tag is pushed, with the release notes taken
+from the changelog. A project website, published with GitHub Pages, offers the downloads and a one-line
+Linux install command:
+\begin{lstlisting}[language=bash, numbers=none]
+curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh
+\end{lstlisting}
+Version 0.1.0, the first release, was published on 13 December 2026 after four release candidates.

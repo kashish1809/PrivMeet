@@ -1,0 +1,194 @@
+% Chapter 7: results: screens of the working system and measured performance.
+\chapter{RESULTS AND DISCUSSION}
+\label{ch:results}
+
+\section{The Working System}
+The screenshots in this section were taken from the released application with its demo meetings, at
+1280$\times$800 pixels in the default Indigo theme.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{home-indigo.png}
+\caption{Home page with quick actions and recent meetings}
+\label{fig:home}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{new-meeting-indigo.png}
+\caption{New Meeting page: upload with template and language options}
+\label{fig:new}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{record-indigo.png}
+\caption{Record page: microphone and shared-tab capture}
+\label{fig:record}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{meeting-summary-indigo.png}
+\caption{Meeting page, Summary tab, with action items and participants}
+\label{fig:summary}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{meeting-transcript-indigo.png}
+\caption{Transcript tab with synchronised player, speakers and Q\&A}
+\label{fig:transcript}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{meeting-action-items-indigo.png}
+\caption{Action Items tab with owners and due dates}
+\label{fig:actions}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{meetings-indigo.png}
+\caption{Meetings list with search and filters}
+\label{fig:meetings}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{models-indigo.png}
+\caption{Models page: hardware, speech, summary and speaker models}
+\label{fig:models}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{@{}cc@{}}
+\includegraphics[width=0.48\textwidth]{home-teal.png} & \includegraphics[width=0.48\textwidth]{home-amber.png}\\
+\small (a) Teal & \small (b) Amber\\[4pt]
+\includegraphics[width=0.48\textwidth]{home-slate.png} & \includegraphics[width=0.48\textwidth]{settings-appearance-indigo.png}\\
+\small (c) Slate (light) & \small (d) Theme picker in Settings\\
+\end{tabular}
+\caption{Themes}
+\label{fig:themes}
+\end{figure}
+
+\section{Processing Speed and Memory}
+Table~\ref{tab:tierresults} gives the stage timings for a 10-minute meeting on each tier, measured with the
+first (Python) backend, whose model choices the final server keeps. The real-time factor (RTF) is processing
+time divided by audio length; below 1.0 the system is faster than real time.
+
+\begin{table}[H]
+\centering
+\caption{Processing a 10-minute meeting by tier}
+\label{tab:tierresults}
+\small
+\begin{tabularx}{\textwidth}{@{}llXrr@{}}
+\toprule
+\textbf{Tier} & \textbf{Stage} & \textbf{Model} & \textbf{Time (s)} & \textbf{RTF}\\
+\midrule
+Low & transcribe & base, CPU, 8-bit, beam 1 & 16.1 & 0.03\\
+Low & summarize & qwen2.5:1.5b, 4k context & 27.7 & \\
+Mid & transcribe & small, CPU, 8-bit, beam 5 & 69.4 & 0.12\\
+Mid & diarize & sherpa-onnx & 32.9 & \\
+Mid & summarize & qwen2.5:3b, 8k context & 41.9 & \\
+High & transcribe & large-v3-turbo, CUDA, int8\_float16 & 61.8 & 0.10\\
+High & diarize & sherpa-onnx & 32.9 & \\
+High & summarize & qwen2.5:3b (4 GB GPU) & 29.6 & \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Totals:} low 44 s, mid 144 s, high 125 s} & & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+On the 4~GB GTX~1650, choosing the \texttt{int8\_float16} compute type cut Whisper large-v3-turbo from 255.8~s
+to 62.2~s for the same file, and limiting the language model to the 3~B size so that it fits entirely in video
+memory cut the summary from 74.3~s to 29.6~s, making the high tier 2.9 times faster overall
+(Figure~\ref{fig:gpu}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  % Gridlines every 50 s, with a seconds axis.
+  \foreach \t in {0,50,...,250} {
+    \draw[groupdraw!60, line width=.4pt] (\t/30,-0.45) -- (\t/30,2.85);
+    \node[font=\scriptsize, text=black!65, anchor=north] at (\t/30,-0.45) {\t};
+  }
+  \node[font=\scriptsize, text=black!65, anchor=north] at (125/30,-0.85) {seconds};
+  \foreach \y/\lab/\v/\c/\d in {3/{large-v3-turbo float16, beam 5}/255.8/datafill!60!black!30/datadraw, 2/{large-v3-turbo float16, beam 1}/222.1/datafill!60!black!30/datadraw, 1/{large-v3-turbo int8\_float16, beam 5}/62.2/accent!75/coredraw, 0/{small int8\_float16, beam 5}/24.4/accent!40/coredraw} {
+    \node[anchor=east, font=\small] at (-0.1,\y*0.8) {\lab};
+    \draw[draw=\d, fill=\c, line width=.5pt, rounded corners=1.5pt, shade] (0,\y*0.8-0.25) rectangle (\v/30,\y*0.8+0.25);
+    \node[anchor=west, font=\small, fill=white, inner sep=1.5pt] at (\v/30+0.08,\y*0.8) {\v~s};
+  }
+  \draw[line width=.7pt] (0,-0.45) -- (0,2.85);
+  % The change that mattered: the same model in int8_float16, 4.1 times faster than the first bar.
+  \node[anchor=west, font=\scriptsize\bfseries, text=okdraw, fill=white, inner sep=1.5pt] at (62.2/30+1.25,0.8) {\textleftarrow\ 4.1\texttimes\ faster than float16};
+\end{tikzpicture}
+\caption{Whisper on a 4 GB GPU, 10-minute meeting}
+\label{fig:gpu}
+\end{figure}
+
+\section{Effect of the Rust Rewrite}
+Table~\ref{tab:rust} compares the final Rust server with the first Django backend on the same 5.7~GB laptop
+and the same 150-second test meeting.
+
+\begin{table}[H]
+\centering
+\caption{Django backend versus Rust server}
+\label{tab:rust}
+\small
+\begin{tabularx}{\textwidth}{@{}Xrr@{}}
+\toprule
+ & \textbf{Django stack} & \textbf{Rust server}\\
+\midrule
+Processes to run (besides Ollama) & 5 (plus Postgres, Redis) & 1\\
+Idle memory, production setup (RSS) & 263 MB & 20 MB\\
+Idle memory (PSS) & 170 MB & 11 MB\\
+Peak during a local run with diarization & 543--564 MB & 441--488 MB\\
+Peak after VAD and 8-bit Whisper & & 379--414 MB\\
+Transcript WER, cloud transcription & 3.8 \% & 3.8 \%\\
+Transcript WER, local Whisper base & & 5.8 \% (3.6 \% after tuning)\\
+Names recognised correctly & 17 of 17 & 17 of 17 (cloud)\\
+Speakers found (4 present) & 4 & 4\\
+Identical answers to 68 API requests & & yes\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The rewrite cut idle memory by more than 90 percent, which matters on a 6~GB laptop where the browser,
+the desktop and Ollama share the same memory. Its first version was slower than the Python pipeline (about
+105~s against 51~s for the test meeting); adding voice activity detection, 8-bit Whisper models and four
+diarization threads brought it to 54--61~s (Table~\ref{tab:speed}) while lowering both the word error rate
+and the peak memory.
+
+\begin{table}[H]
+\centering
+\caption{Pipeline speed-ups on the Rust server}
+\label{tab:speed}
+\small
+\begin{tabularx}{\textwidth}{@{}Xrrrrr@{}}
+\toprule
+\textbf{Change} & \textbf{Transcribe} & \textbf{Diarize} & \textbf{Total} & \textbf{WER} & \textbf{Peak}\\
+\midrule
+Before & 35--36 s & 46 s & 81 s & 3.3 \% & 441--489 MB\\
++ diarization on 4 threads & 37--41 s & 30--31 s & 66--72 s & 3.3 \% & 441--488 MB\\
++ 8-bit Whisper and Silero VAD & 25--30 s & 29--31 s & 54--61 s & 3.6 \% & 379--414 MB\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Idle Footprint of the Interface}
+The pixel-art scenes behind the interface were measured too. Pausing their animations when the tab is
+hidden or after 60 seconds without input brought the busiest theme from 18.7 percent of a CPU core to 1.4
+percent, while nothing changes while the user is active.
+
+\section{Discussion}
+The results meet the objectives set in Chapter~1. On the target 6~GB laptop, a meeting is processed faster
+than real time on the low tier, and the whole server never used more than about 0.5~GB, with the language
+model loaded only after the speech models were released. The same program uses an NVIDIA GPU automatically,
+and on a 4~GB card the tuned high tier processes a 10-minute meeting in about two minutes with the largest
+Whisper model. With the default settings nothing leaves the computer. The main weaknesses are that the
+1.5~B model on the low tier sometimes needs the grounding step to remove wrong owners or invented tasks,
+that diarization occasionally reports an extra speaker on compressed audio, and that keyword retrieval can
+miss a question phrased with words the meeting did not use.

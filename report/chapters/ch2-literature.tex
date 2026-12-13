@@ -1,0 +1,99 @@
+% Chapter 2: literature survey and the design basis taken from it.
+\chapter{LITERATURE SURVEY AND DESIGN BASIS}
+
+\section{Automatic Speech Recognition}
+Classical ASR systems combined an acoustic model, a pronunciation lexicon and an n-gram language model,
+each trained separately. End-to-end neural models replaced this chain with a single network that maps audio
+features directly to text. Whisper~\cite{whisper}, released by OpenAI in 2022, is an encoder--decoder
+Transformer trained on 680,000 hours of weakly supervised multilingual audio collected from the web. Its main
+result is robustness: without fine-tuning on a target dataset it approaches the accuracy of supervised models
+and degrades far less on accents, background noise and technical vocabulary. It supports about 99 languages,
+can translate speech in any of them to English, and is published in several sizes, from \emph{tiny} (39~M
+parameters) to \emph{large} (1.55~B parameters), which allows a trade-off between accuracy and the memory
+and time available. The \emph{large-v3-turbo} variant reduces the decoder to four layers for a much faster
+large model.
+
+Running Whisper with its reference PyTorch code needs a GPU for reasonable speed. Two projects made it
+practical on ordinary CPUs: faster-whisper, which runs the models on the CTranslate2 inference engine with
+8-bit weights, and whisper.cpp~\cite{whispercpp}, a dependency-free C/C++ port built on the ggml tensor library
+that supports quantised models, CPU vector instructions and optional CUDA. A voice activity detection (VAD)
+model such as Silero VAD~\cite{silero} can skip silent parts of a recording before decoding, which saves time
+and prevents the model from inventing text in silence.
+
+\section{Speaker Diarization}
+Diarization answers the question ``who spoke when''. Modern systems follow a modular pipeline: a
+\emph{segmentation} model detects speech and speaker changes in short windows, an \emph{embedding} model maps
+each speech turn to a vector that characterises the voice, and a clustering step groups turns with similar
+vectors into speakers. pyannote.audio~\cite{pyannote} provides open-source neural building blocks for this
+pipeline and pre-trained segmentation models. Speaker embedding networks such as CAM++~\cite{campp} reach
+strong verification accuracy with few parameters. The reference implementations run on PyTorch, whose
+runtime alone needs several hundred megabytes to gigabytes of memory; sherpa-onnx~\cite{sherpaonnx} exports
+the same kinds of model to ONNX and runs them with ONNX Runtime~\cite{onnxruntime}, so a complete diarization
+pipeline fits in about 35~MB of model files.
+
+To combine diarization with a transcript, each transcribed segment is given the speaker whose turns overlap
+it the most in time. This simple rule works well because Whisper segments are short and usually contain one
+speaker.
+
+\section{Summarization with Language Models}
+Large language models trained on instructions can produce abstractive summaries and extract structured
+information when asked to answer in JSON. Open-weight model families such as Qwen2.5~\cite{qwen25} are
+published in sizes from 0.5~B to 72~B parameters; the 1.5~B and 3~B models run on a CPU in about 1--2~GB of RAM
+when quantised to 4 bits, and Ollama~\cite{ollama} serves such models locally behind a simple HTTP API.
+
+Small models have two limits that shape the design. Their context window is short (a 4,096-token context
+holds about fifteen minutes of conversation), and their accuracy falls when the input is long. The usual
+answer is \emph{map-reduce} summarization~\cite{langchainsum}: the transcript is split into chunks that each
+fit the context, each chunk is condensed (map), and the partial results are combined in a final call
+(reduce). A second risk is \emph{hallucination}: a model may invent an owner or a deadline that nobody said.
+Checking every extracted name and date against the transcript text removes this class of error.
+
+\section{Question Answering over a Transcript}
+Retrieval-augmented generation~\cite{rag} answers a question by first retrieving the passages most likely to
+contain the answer and then asking the model to answer from those passages only. Retrieval can use dense
+vector embeddings or classical keyword ranking such as BM25. For a single meeting, keyword search over a
+full-text index is often enough, needs no embedding model in memory, and returns passages with their
+timestamps, which the answer can cite. SQLite's FTS5 extension~\cite{fts5} provides such an index with BM25
+ranking inside the database file itself.
+
+\section{Existing Meeting Assistants}
+Table~\ref{tab:existing} compares common approaches. Hosted assistants (Otter.ai, Fireflies.ai, and the
+assistants built into Zoom and Microsoft Teams) offer polished experiences but process recordings on the
+vendor's servers and require a subscription. Open-source command-line tools based on Whisper produce
+transcripts locally but leave diarization, summarization, search and a user interface to the user.
+
+\begin{table}[H]
+\centering
+\caption{Comparison of meeting transcription approaches}
+\label{tab:existing}
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.2cm}CCCC@{}}
+\toprule
+ & \textbf{Hosted assistants} & \textbf{Built into a call app} & \textbf{Whisper CLI tools} & \textbf{PrivMeet}\\
+\midrule
+Where audio is processed & Vendor cloud & Vendor cloud & Local & Local\\
+Speaker labels & Yes & Yes & Usually no & Yes\\
+Summary and action items & Yes & Yes & No & Yes\\
+Search and Q\&A & Yes & Partly & No & Yes, with citations\\
+Works offline & No & No & Yes & Yes\\
+Cost & Subscription & Licence add-on & Free & Free (MIT)\\
+Runs on 6 GB, no GPU & n/a & n/a & Small models & Yes\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Research Gap and Design Basis}
+The survey shows that each needed capability exists as an open model, but no freely available tool combines
+transcription, diarization, structured summaries, search and cited Q\&A in a local application that a
+non-technical user can install and that fits a low-end laptop. The design of PrivMeet is based on the
+following choices drawn from the literature:
+\begin{itemize}
+  \item Whisper through whisper.cpp with quantised models and Silero VAD, for accurate local transcription
+        on CPUs, with CUDA when available;
+  \item sherpa-onnx with a pyannote segmentation model and a CAM++-family embedding model, for diarization in
+        tens of megabytes instead of a PyTorch runtime;
+  \item Qwen2.5 models served by Ollama, with map-reduce summarization sized to the context window and a
+        repair step that rejects names and dates absent from the transcript;
+  \item keyword retrieval with SQLite FTS5 for search and question answering, with timestamp citations;
+  \item model sizes chosen per hardware tier, and strictly one heavy model in memory at a time.
+\end{itemize}

@@ -1,0 +1,42 @@
+% Chapter 8: conclusion, limitations and future work.
+\chapter{CONCLUSION AND FUTURE WORK}
+
+\section{Conclusion}
+This project designed, built and released PrivMeet, a self-hosted meeting notes system that turns an
+uploaded or browser-recorded meeting into a transcript with speaker labels, a summary, key points and action
+items, and lets the user search all meetings and ask questions answered with timestamped citations. Every
+model runs on the user's own computer: Whisper through whisper.cpp for speech recognition, sherpa-onnx for
+diarization and Qwen2.5 through Ollama for the notes. A hardware-tier design and a strict
+one-model-at-a-time pipeline let the system run on a laptop with about 6~GB of RAM and no GPU, and use an
+NVIDIA GPU when one is present. Rewriting the backend as a single Rust program reduced its idle memory from
+263~MB to 20~MB. The system is tested at the unit, API, interface and end-to-end levels, ships as Windows
+and Linux installers, Docker images and a one-line Linux install, and was published as version 0.1.0.
+
+The project also gave the team practical experience in applying speech and language models under tight
+resource limits, in systems programming with Rust, in building a web interface and a desktop application,
+and in working as a team with branches, reviews, automated tests and continuous delivery.
+
+\section{Limitations}
+\begin{itemize}
+  \item Transcription happens after a recording ends; there is no live transcript during a meeting.
+  \item Small models on the low tier occasionally produce a wrong owner or an extra task, which the grounding
+        step reduces but cannot always remove, and diarization can report an extra speaker on some MP3 files.
+  \item Question answering over long meetings uses keyword retrieval, so a question in different words from
+        the meeting can miss the relevant passage.
+  \item The system is single-user with no login, and is therefore limited to the local machine.
+  \item A failed meeting is reprocessed from the start; there is no resume from the failed stage.
+\end{itemize}
+
+\section{Future Work}
+\begin{itemize}
+  \item \textbf{Live transcript preview:} send short chunks of a recording to a small Whisper model while the
+        meeting runs, keeping the full pipeline for the final notes.
+  \item \textbf{Semantic search:} add a small embedding model so that questions match by meaning as well as
+        by keywords.
+  \item \textbf{Better diarization:} newer sherpa-onnx models and a speaker-count hint from the user.
+  \item \textbf{Multi-user mode:} accounts and permissions so a team can share one server on its own network.
+  \item \textbf{Calendar and meeting app integration:} attach notes to calendar events and import recordings
+        from meeting platforms automatically.
+  \item \textbf{Mobile capture:} a small companion app that records on a phone and sends the audio to the
+        user's own server.
+\end{itemize}

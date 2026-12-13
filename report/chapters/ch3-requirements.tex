@@ -1,0 +1,130 @@
+% Chapter 3: requirements analysis and the hardware and software used.
+\chapter{SYSTEM REQUIREMENTS AND ANALYSIS}
+
+\section{Stakeholders and Use Cases}
+PrivMeet is a single-user application: the person who installs it is the only user, and there are no
+accounts. Figure~\ref{fig:usecase} shows the main use cases.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[uc/.style={draw=coredraw, line width=.6pt, ellipse, align=center, font=\small, minimum width=40mm, minimum height=10mm, inner sep=1pt, fill=corefill, shade}]
+  % 1.65 cm apart: two-line ovals are about 14 mm tall, so closer ones touch.
+  \node[group, solid, minimum width=86mm, minimum height=140mm, label={[font=\small\bfseries]above:PrivMeet}] (sys) at (2.2,0) {};
+  \node[uc] (u1) at (2.2, 5.775) {Upload a recording};
+  \node[uc] (u2) at (2.2, 4.125) {Record a meeting\\(mic + shared tab)};
+  \node[uc] (u3) at (2.2, 2.475) {Review transcript\\and speakers};
+  \node[uc] (u4) at (2.2, 0.825) {Read and edit notes};
+  \node[uc] (u5) at (2.2,-0.825) {Ask a question};
+  \node[uc] (u6) at (2.2,-2.475) {Search meetings};
+  \node[uc] (u7) at (2.2,-4.125) {Export or share};
+  \node[uc] (u8) at (2.2,-5.775) {Manage models\\and settings};
+  \node[font=\small, align=center] (user) at (-4.2,0) {\tikz{\draw[draw=coredraw, fill=corefill, line width=.7pt] (0,0.36) circle (0.19);
+      \draw[draw=coredraw, line width=.9pt, line cap=round] (0,0.17)--(0,-0.3) (-0.27,0.02)--(0.27,0.02) (0,-0.3)--(-0.21,-0.66) (0,-0.3)--(0.21,-0.66);}\\\textbf{User}};
+  \foreach \u in {u1,u2,u3,u4,u5,u6,u7,u8} \draw[draw=arrowcol, line width=.6pt] (user) -- (\u.west);
+  \node[data] (pipe) at (8.4,4.95) {{\scriptsize\itshape\guillemotleft system\guillemotright}\\Processing\\pipeline};
+  \node[data] (llm) at (8.4,0) {{\scriptsize\itshape\guillemotleft system\guillemotright}\\Local LLM\\(Ollama)};
+  \draw[dashed, draw=arrowcol] (u1.east) -- node[lab, sloped, above=1pt, font=\scriptsize\itshape]{\guillemotleft uses\guillemotright} (pipe);
+  \draw[dashed, draw=arrowcol] (u2.east) -- (pipe);
+  \draw[dashed, draw=arrowcol] (u4.east) -- node[lab, sloped, above=1pt, font=\scriptsize\itshape]{\guillemotleft uses\guillemotright} (llm);
+  \draw[dashed, draw=arrowcol] (u5.east) -- (llm);
+\end{tikzpicture}}
+\caption{Use case diagram}
+\label{fig:usecase}
+\end{figure}
+
+\section{Functional Requirements}
+\begin{table}[H]
+\centering
+\caption{Functional requirements}
+\label{tab:fr}
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{ID} & \textbf{Requirement}\\
+\midrule
+FR1 & Accept audio and video uploads in common formats and reject files without an audio stream.\\
+FR2 & Record from the microphone and, optionally, the audio of a shared browser tab or window.\\
+FR3 & Transcribe speech with timestamps, in the detected or chosen language, or translated to English.\\
+FR4 & Label speakers and let the user rename or merge them.\\
+FR5 & Produce a summary, key points and action items (task, owner, due date) for each meeting.\\
+FR6 & Let the user choose a note template that steers the summary, and regenerate the summary.\\
+FR7 & Search titles, notes, summaries and transcripts across all meetings.\\
+FR8 & Answer a question about a meeting with \texttt{[mm:ss]} citations that seek the audio.\\
+FR9 & Show processing progress, allow cancelling and retrying, and keep the error of a failed run.\\
+FR10 & Export notes, transcripts, action items and audio in common formats; back up and restore all data.\\
+FR11 & Let the user pick, download and delete models, and see storage use.\\
+FR12 & Install as a desktop app that starts the backend by itself, on Windows and Linux.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Non-Functional Requirements}
+\begin{table}[H]
+\centering
+\caption{Non-functional requirements}
+\label{tab:nfr}
+\small
+\begin{tabularx}{\textwidth}{@{}lL{3cm}X@{}}
+\toprule
+\textbf{ID} & \textbf{Quality} & \textbf{Requirement}\\
+\midrule
+NFR1 & Privacy & No audio or text leaves the machine unless the user turns on a cloud provider.\\
+NFR2 & Memory & Peak memory of the whole system within a 6~GB laptop; one heavy model loaded at a time.\\
+NFR3 & Hardware use & Use an NVIDIA GPU when present; fall back to the CPU otherwise.\\
+NFR4 & Responsiveness & Leave CPU capacity for the desktop; UI updates within 2~s while processing.\\
+NFR5 & Security & Bind to 127.0.0.1 only; CSRF tokens on every write; validate every upload and setting.\\
+NFR6 & Usability & Usable without a mouse, on phone widths, and in light and dark themes.\\
+NFR7 & Portability & Run on Windows and Linux; install through installers, Docker or one shell command.\\
+NFR8 & Maintainability & Automated tests and builds on every change; feature flags between backend and UI.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Hardware Requirements}
+\begin{table}[H]
+\centering
+\caption{Hardware requirements}
+\label{tab:hw}
+\small
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+ & \textbf{Minimum (low tier)} & \textbf{Recommended}\\
+\midrule
+Processor & 4 threads, x86-64 & 8 or more threads\\
+Memory & 6 GB RAM & 8 GB or more (mid tier: speaker labels, 3 B model)\\
+GPU & None & NVIDIA with 4 GB+ VRAM (high tier)\\
+Disk & About 6 GB free for images and models & More for long recordings\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Software Requirements}
+\begin{table}[H]
+\centering
+\caption{Software used}
+\label{tab:sw}
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}X@{}}
+\toprule
+\textbf{Component} & \textbf{Software}\\
+\midrule
+Operating system & Windows 10/11 or Linux (Debian/Ubuntu, Arch and others)\\
+Backend language & Rust (stable), with axum, tokio, rusqlite, whisper-rs, sherpa-rs, reqwest, serde\\
+Speech recognition & whisper.cpp (OpenAI Whisper models in ggml format), Silero VAD\\
+Speaker diarization & sherpa-onnx with ONNX Runtime (pyannote segmentation, speaker embedding model)\\
+Language model & Ollama serving Qwen2.5 (1.5 B, 3 B, 7 B); optional OpenAI-compatible cloud APIs\\
+Database & SQLite with the FTS5 full-text extension\\
+Media & FFmpeg and ffprobe\\
+Frontend & React 19, Vite, Tailwind CSS 4, lucide-react icons\\
+Desktop app & Tauri 2 with the system webview (WebView2, WebKitGTK)\\
+Deployment & Docker and Docker Compose; GitHub Actions; GitHub Container Registry\\
+Tools & Git, GitHub, VS Code, Chrome DevTools\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Feasibility}
+\textbf{Technical:} every component is available as open-source software and was shown to run on the
+target laptop before integration. \textbf{Economic:} all tools and models are free; the only cost is the
+hardware the user already owns. \textbf{Operational:} the desktop app hides Docker and model downloads
+behind a launcher, and the web interface needs no training beyond the user guide.
