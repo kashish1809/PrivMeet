@@ -5,6 +5,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -278,11 +279,44 @@ fn image_version(pinned: &str, build_tag: &str) -> Option<String> {
 pub async fn compose(app: &AppHandle, dir: Option<String>) -> Result<Command, String> {
     let settings = load_settings(app);
     let dir = compose_dir(app, dir)?;
-    let mut cmd = compose_command(&dir, settings.gpu != "off" && has_nvidia().await);
+    let gpu = settings.gpu != "off" && !GPU_IMAGE_MISSING.load(Ordering::Relaxed) && has_nvidia().await;
+    let mut cmd = compose_command(&dir, gpu);
     if let Some(version) = image_version(&settings.version, option_env!("PRIVMEET_TAG").unwrap_or("")) {
         cmd.env("PRIVMEET_VERSION", version); // wins over the same name in .env
     }
     Ok(cmd)
+}
+
+/// Set when the registry has no GPU image for this version yet: the GPU image is built after
+/// the CPU one and takes far longer, so for a while after a release only the CPU image exists.
+/// From then on this run of the app uses the CPU image; the GPU setting is left as it is, so a
+/// later start takes the GPU image once it is there.
+static GPU_IMAGE_MISSING: AtomicBool = AtomicBool::new(false);
+
+const GPU_FALLBACK_NOTE: &str =
+    "The GPU image for this version is not published yet, so PrivMeet runs on the CPU image this time.";
+
+/// True when docker's error says a `-gpu` image does not exist in the registry.
+fn gpu_image_not_found(text: &str) -> bool {
+    let t = text.to_ascii_lowercase();
+    t.contains("-gpu") && (t.contains("not found") || t.contains("manifest unknown"))
+}
+
+/// Run `attempt`; when it fails because the GPU image is missing (and the CPU one was not
+/// tried yet), switch to the CPU image and run it once more. Ok carries a note for the log.
+async fn with_gpu_fallback<F, Fut, T>(attempt: F) -> Result<(T, Option<&'static str>), String>
+where
+    F: Fn() -> Fut,
+    Fut: std::future::Future<Output = Result<T, String>>,
+{
+    match attempt().await {
+        Ok(v) => Ok((v, None)),
+        Err(e) if gpu_image_not_found(&e) && !GPU_IMAGE_MISSING.swap(true, Ordering::Relaxed) => {
+            eprintln!("PrivMeet: {GPU_FALLBACK_NOTE} ({e})");
+            attempt().await.map(|v| (v, Some(GPU_FALLBACK_NOTE)))
+        }
+        Err(e) => Err(e),
+    }
 }
 
 /// How far a download is. Sent to the launcher as `pull-progress`.
@@ -294,9 +328,15 @@ struct PullProgress {
 
 /// Download the images, telling the launcher how many parts are here. Compose prints plain
 /// lines when its output is not a terminal; the launcher never sees them unless it fails.
+/// Returns a note for the log when it fell back to the CPU image, else an empty string.
 #[tauri::command]
-pub async fn pull_backend(app: AppHandle) -> Result<(), String> {
-    let mut child = compose(&app, None)
+pub async fn pull_backend(app: AppHandle) -> Result<String, String> {
+    let (_, note) = with_gpu_fallback(|| pull_once(&app)).await?;
+    Ok(note.unwrap_or_default().to_string())
+}
+
+async fn pull_once(app: &AppHandle) -> Result<(), String> {
+    let mut child = compose(app, None)
         .await?
         .arg("pull")
         .stdout(Stdio::null())
@@ -333,8 +373,17 @@ pub async fn start_backend(app: AppHandle, dir: Option<String>) -> Result<String
     start_stack(&app, dir).await
 }
 
-/// The body of `start_backend`, reusable from the tray.
+/// The body of `start_backend`, reusable from the tray. `up` pulls a missing image itself, so
+/// it falls back to the CPU image the same way `pull_backend` does.
 pub async fn start_stack(app: &AppHandle, dir: Option<String>) -> Result<String, String> {
+    let (out, note) = with_gpu_fallback(|| up_once(app, dir.clone())).await?;
+    Ok(match note {
+        Some(note) => format!("{note}\n{out}"),
+        None => out,
+    })
+}
+
+async fn up_once(app: &AppHandle, dir: Option<String>) -> Result<String, String> {
     let out = compose(app, dir)
         .await?
         .args(["up", "-d", "--remove-orphans"])
@@ -615,6 +664,40 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spots_a_missing_gpu_image() {
+        // As docker compose 2.x printed it for 0.1.1 before its GPU image was published.
+        let err = "Image ghcr.io/kashish1809/privmeet:0.1.1-gpu failed to resolve reference \
+                   \"ghcr.io/kashish1809/privmeet:0.1.1-gpu\": ghcr.io/kashish1809/privmeet:0.1.1-gpu: not found";
+        assert!(gpu_image_not_found(err));
+        assert!(gpu_image_not_found("manifest unknown: privmeet:0.2.0-gpu"));
+        assert!(!gpu_image_not_found("ghcr.io/kashish1809/privmeet:0.1.1: not found"));
+        assert!(!gpu_image_not_found("0.1.1-gpu: connection refused"));
+    }
+
+    #[test]
+    fn falls_back_once_and_only_for_a_missing_gpu_image() {
+        let rt = tokio::runtime::Builder::new_current_thread().build().unwrap();
+        let calls = std::sync::atomic::AtomicUsize::new(0);
+        GPU_IMAGE_MISSING.store(false, Ordering::Relaxed);
+        let got = rt.block_on(with_gpu_fallback(|| async {
+            if calls.fetch_add(1, Ordering::Relaxed) == 0 {
+                Err("privmeet:0.1.1-gpu: not found".to_string())
+            } else {
+                Ok(7)
+            }
+        }));
+        assert_eq!(got.unwrap(), (7, Some(GPU_FALLBACK_NOTE)));
+        assert_eq!(calls.load(Ordering::Relaxed), 2);
+        // Already on the CPU image: a second miss is an error, not another retry.
+        let again = rt.block_on(with_gpu_fallback(|| async { Err::<(), _>("x-gpu: not found".to_string()) }));
+        assert!(again.is_err());
+        GPU_IMAGE_MISSING.store(false, Ordering::Relaxed);
+        let other = rt.block_on(with_gpu_fallback(|| async { Err::<(), _>("disk full".to_string()) }));
+        assert_eq!(other.unwrap_err(), "disk full");
+        assert!(!GPU_IMAGE_MISSING.load(Ordering::Relaxed));
+    }
 
     #[test]
     fn docker_bin_goes_first_on_path_once() {

@@ -456,7 +456,8 @@ async function run({ accepted = false } = {}) {
       setTitle("Starting PrivMeet");
       if (check.first_run) {
         setStatus("Downloading PrivMeet (about 2 GB)…");
-        await invoke("pull_backend");
+        const note = await invoke("pull_backend");
+        if (note) appendLog(note); // the GPU image is not out yet: it runs on the CPU one
       }
       setStatus("Starting PrivMeet…");
       await startLogStream();
