@@ -13,6 +13,7 @@ mod docker_setup;
 mod media;
 mod preflight;
 mod tray;
+mod updater;
 mod window_title;
 
 use tauri::Manager;
@@ -81,6 +82,8 @@ pub fn run() {
             diagnostics::open_releases,
             tray::set_update,
             diagnostics::report_problem,
+            updater::update_supported,
+            updater::install_update,
             app_info,
         ])
         // The Record / Live screen needs the mic (and the camera, when it is on)
