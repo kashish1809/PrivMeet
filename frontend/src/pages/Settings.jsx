@@ -1252,12 +1252,15 @@ export default function Settings() {
 
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
         <SettingsIcon className="size-6 text-primary-600 dark:text-primary-400" aria-hidden="true" />
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">Settings</h1>
         {system && (
-          <Badge tone="primary" className="ml-auto">
-            {system.tier} tier · {system.llm_model || "no model"}
+          // A cloud model id ("openai/gpt-oss-120b") made this wider than a phone: shorten it.
+          <Badge tone="primary" className="ml-auto min-w-0 max-w-full">
+            <span className="truncate" title={`${system.tier} tier · ${system.llm_model || "no model"}`}>
+              {system.tier} tier · {system.llm_model || "no model"}
+            </span>
           </Badge>
         )}
       </div>
