@@ -28,6 +28,17 @@ export function extensionFor(type, video) {
   return ".webm";
 }
 
+/**
+ * WebKitGTK: the Linux desktop app's webview (and GNOME Web). Its getDisplayMedia goes
+ * through the desktop portal and PipeWire; when that link fails (seen on KDE Wayland:
+ * "Unable to open pipewire remote: Timeout"), WebKit aborts the whole page process, which
+ * freezes the window and loses the recording. A page cannot catch that, so Share is not
+ * offered there.
+ * shortcut: blanket off on WebKitGTK, re-enable once a WebKitGTK release captures reliably.
+ */
+const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+export const webkitGtk = /Linux/.test(ua) && /AppleWebKit/.test(ua) && !/Chrome|Chromium|Android/.test(ua);
+
 function defaultTitle(now = new Date()) {
   return formatTitle(readPrefs().titleFormat, now); // Settings -> General -> Default title
 }
