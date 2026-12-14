@@ -152,7 +152,7 @@ Quit stops the stack unless that setting is on.
 | Port 8000 | another program has it; PrivMeet is not started | `python3 -m http.server 8000`, then open the app |
 | Disk | an image is missing and under 6 GB is free where Docker keeps images | run with Docker's data on a small disk |
 | Docker memory | Docker may use under 4 GB | Docker Desktop, Settings, Resources, Memory |
-| Download | an image is missing: "Downloading n of m parts" | `docker image rm ghcr.io/kashish1809/privmeet:latest` |
+| Download | an image is missing: "Downloading <image> · n of m parts", and a log line as each image starts and finishes | `docker image rm ghcr.io/kashish1809/privmeet:latest` |
 
 A PrivMeet that already answers on port 8000, or whose container is still starting, is reused.
 
