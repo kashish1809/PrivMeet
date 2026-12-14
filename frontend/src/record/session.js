@@ -268,7 +268,10 @@ export async function toggleShare() {
     }));
     return;
   }
-  await getMixer().resume();
+  // No await before getDisplayMedia: WebKit allows it only inside the click itself, and
+  // waiting for the audio engine first (up to 1.5 s) used the click up, so Share was
+  // refused and took several clicks. The engine wakes in parallel.
+  const waking = getMixer().resume();
   try {
     // WebKitGTK shares no sound and answers any audio request after the user has picked a
     // screen with OverconstrainedError, and a second try is refused (it needs a fresh
@@ -284,6 +287,7 @@ export async function toggleShare() {
             selfBrowserSurface: "exclude", // do not offer this very tab
           },
     );
+    await waking;
     let hasAudio = getMixer().setShare(stream);
     let system = false;
     // WebKitGTK and Firefox on Linux share the picture only: record the computer's sound.
