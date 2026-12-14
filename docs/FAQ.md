@@ -51,8 +51,8 @@ it. [SECURITY.md](../SECURITY.md) has the threat model.
 
 ### Will it run on my laptop?
 
-Probably. The low tier needs about 6 GB of RAM, 4 CPU threads and about 6 GB of free disk for
-the images and the models. That tier transcribes with Whisper `base` on the CPU and turns
+Probably. The low tier needs about 6 GB of RAM, 4 CPU threads and about 12 GB of free disk for
+the images and the models (they take about 10.5 GB). That tier transcribes with Whisper `base` on the CPU and turns
 speaker labels off. A machine with 8 GB gets the mid tier: a larger Whisper model, a 3B summary
 model and speaker labels. The [README](../README.md#hardware-tiers) has the table.
 
@@ -67,7 +67,7 @@ server reports `"device": "cpu"` and carries on. See [Using an NVIDIA GPU](../RE
 
 In order of likelihood:
 
-1. **The first meeting downloads the models**, about 2 GB on the low tier. It waits at
+1. **The first meeting downloads the models**, about 1 GB on the low tier. It waits at
    "Writing the notes" while the summary model arrives; later meetings are fast.
 2. **A large model on a small machine.** The tier's recommended models are chosen to fit. A
    bigger Whisper model hears better and takes longer; a bigger summary model needs more RAM.
