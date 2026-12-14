@@ -25,6 +25,14 @@ next to the web UI.
    compose v2 / client version. Anything missing turns the step red and shows
    per-OS instructions plus a link to the official install guide, opened by the
    Rust `open_link` command through `tauri-plugin-opener` (http and https only).
+
+   **Linux, "permission denied":** the daemon runs but the user is not allowed on
+   `/var/run/docker.sock`. `check_docker` reports `denied`, and `in_group` when the
+   system already lists the user in the `docker` group (`id -nG <name>`). Not in the
+   group: the panel shows `sudo usermod -aG docker $USER` and an "Add me to the docker
+   group" button (`join_docker_group`, `pkexec usermod`), never pressed on its own. In
+   the group: only "log out and back in", which is the state right after the app
+   installs Docker, because a new group counts from the next login.
 2. **Starting PrivMeet.** If `/api/system/` already answers, the running stack is
    reused. Otherwise `docker compose -p privmeet -f compose.yml [-f compose.gpu.yml]
    up -d` runs with the compose files copied out of the bundle into

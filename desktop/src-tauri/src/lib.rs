@@ -63,6 +63,7 @@ pub fn run() {
             backend::check_docker,
             docker_setup::install_docker,
             docker_setup::start_docker,
+            docker_setup::join_docker_group,
             backend::has_nvidia,
             backend::pull_backend,
             backend::start_backend,
