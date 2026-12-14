@@ -49,22 +49,15 @@ fn read(resp: Result<reqwest::blocking::Response, reqwest::Error>) -> Result<Val
     let status = resp.status();
     let text = resp.text().unwrap_or_default();
     if !status.is_success() {
-        let detail: String = text.chars().take(300).collect();
-        let msg = serde_json::from_str::<Value>(&detail)
-            .ok()
-            .and_then(|v| match &v["error"] {
-                Value::Object(o) => o.get("message").and_then(Value::as_str).map(String::from),
-                Value::String(s) => Some(s.clone()),
-                _ => None,
-            })
-            .unwrap_or(detail);
-        return Err(format!("{} from the provider: {msg}", status.as_u16()));
+        return Err(format!("{} from the provider: {}", status.as_u16(), error_message(&text)));
     }
     serde_json::from_str(&text).map_err(|_| "The provider sent a reply PrivMeet could not read.".into())
 }
 
 /// How many times a cloud call is tried again after a temporary failure.
-const RETRIES: u32 = 3;
+/// Five, over about two minutes: a per-minute rate limit (Groq's free tier allows 8000
+/// tokens a minute) can need most of a minute to clear.
+const RETRIES: u32 = 5;
 
 /// How long to wait before trying a cloud call again, or None when another try cannot help:
 /// only a dropped connection, a rate limit (429) or a server error (5xx) is temporary. The
@@ -74,7 +67,7 @@ fn retry_wait(status: Option<u16>, retry_after: Option<&str>, attempt: u32) -> O
     if !temporary || attempt >= RETRIES {
         return None;
     }
-    let backoff = [2u64, 6, 15][attempt as usize];
+    let backoff = [2u64, 6, 15, 30, 60][attempt as usize];
     let hinted = retry_after.and_then(|v| v.trim().parse::<f64>().ok()).filter(|s| s.is_finite() && *s >= 0.0).map(|s| s.ceil() as u64);
     Some(Duration::from_secs(hinted.unwrap_or(backoff).clamp(1, 60)))
 }
@@ -101,6 +94,29 @@ fn send(make: &dyn Fn() -> Result<reqwest::blocking::RequestBuilder, String>) ->
             _ => return read(resp),
         }
     }
+}
+
+/// A provider's error body as one short line: its "error.message" (or "error") when the
+/// body is JSON, else the text itself. The whole body is parsed before anything is cut:
+/// cutting first broke the JSON, so the raw reply (with the account's organisation id)
+/// was shown on the meeting page.
+fn error_message(text: &str) -> String {
+    let msg = serde_json::from_str::<Value>(text)
+        .ok()
+        .and_then(|v| match &v["error"] {
+            Value::Object(o) => o.get("message").and_then(Value::as_str).map(String::from),
+            Value::String(s) => Some(s.clone()),
+            _ => None,
+        })
+        .unwrap_or_else(|| text.to_string());
+    let mut msg = msg.split_whitespace().collect::<Vec<_>>().join(" ");
+    // Groq names the account ("in organization `org_01…`"): not something to show on a page.
+    while let Some(i) = msg.find(" in organization `") {
+        let rest = &msg[i + " in organization `".len()..];
+        let end = rest.find('`').map_or(msg.len(), |j| i + " in organization `".len() + j + 1);
+        msg.replace_range(i..end, "");
+    }
+    if msg.chars().count() > 300 { msg.chars().take(299).collect::<String>() + "…" } else { msg }
 }
 
 /// GET a path of the provider's API as JSON ("/models", "/key"), errors as one line.
@@ -254,10 +270,26 @@ mod tests {
         assert_eq!(s(retry_wait(Some(429), Some("12"), 0)), Some(12)); // the provider's hint wins
         assert_eq!(s(retry_wait(Some(429), Some("900"), 0)), Some(60)); // capped
         assert_eq!(s(retry_wait(Some(429), Some("soon"), 2)), Some(15));
+        assert_eq!(s(retry_wait(Some(429), None, 4)), Some(60));
         assert_eq!(retry_wait(Some(429), None, RETRIES), None); // gave up
         for permanent in [400, 401, 403, 404, 413, 422] {
             assert_eq!(retry_wait(Some(permanent), None, 0), None, "{permanent}");
         }
+    }
+
+    #[test]
+    fn long_json_errors_show_only_the_message() {
+        let long = format!(
+            r#"{{"error":{{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01abc` service tier `on_demand` on tokens per minute (TPM): Limit 8000. Please try again in 2.4s.","type":"tokens","code":"rate_limit_exceeded","org":"{}"}}}}"#,
+            "x".repeat(400)
+        );
+        let m = error_message(&long);
+        assert!(m.starts_with("Rate limit reached"), "{m}");
+        assert!(!m.contains("rate_limit_exceeded") && !m.contains('{') && !m.contains("org_01abc"), "{m}");
+        assert!(m.contains("service tier"), "only the organisation is cut: {m}");
+        assert_eq!(error_message(r#"{"error":"bad key"}"#), "bad key");
+        assert_eq!(error_message("Bad Gateway\n"), "Bad Gateway");
+        assert!(error_message(&"y".repeat(1000)).chars().count() <= 300);
     }
 
     #[test]
