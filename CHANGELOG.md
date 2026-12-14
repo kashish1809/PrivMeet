@@ -7,7 +7,7 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 ## [Unreleased]
 
 ## [0.1.7] - 2026-12-15
-**Share opens on the first click in the Linux desktop app.** A one-fix release on top of 0.1.6.
+**Sharing a window in the Linux desktop app no longer dead-ends.** A small fix release on top of 0.1.6.
 
 ### Install
 - **From 0.1.3 or later:** Settings → Updates → **Update to v0.1.7**, or the **Update now** button on the start screen. Meetings and settings are kept.
@@ -18,7 +18,8 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 - **Docker only:** `docker compose pull && docker compose up -d`. Images: `ghcr.io/kashish1809/privmeet:0.1.7` (CPU) and `:0.1.7-gpu` (NVIDIA).
 
 ### Fixed
-- **Share needed several clicks in the Linux desktop app.** The recorder waited for its audio engine before asking for the screen, and WebKit only allows screen sharing straight from the click, so the first clicks were refused. It now asks first.
+- **Sharing a window failed with "No screen sharing was found"** in the Linux desktop app, then worked after a few tries: KDE's sharing service and the app's webview sometimes miss each other when a single window is picked. The message now says so, with a **Share again** button, and suggests Full screen, which does not have the problem; the meeting's sound is recorded either way.
+- Share asks for the screen straight from the click instead of waiting for the audio engine first, which WebKit can refuse.
 
 ## [0.1.6] - 2026-12-15
 **Share with sound and a working camera in the Linux desktop app, steadier processing, and many small fixes.** Tested on the release build with Groq: all ten file formats, ten uploads at once, five 5-minute recordings, over 40,000 requests under load with no errors, every meeting feature, cancel, backup and restore, and the recorder (camera, Share with sound) in the Linux desktop app's engine.
