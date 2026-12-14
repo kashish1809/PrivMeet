@@ -5,7 +5,7 @@
 # run `makepkg -si`. Or install the ready privmeet-bin-*.pkg.tar.zst from the
 # release: build-installers.yml makes it with this file. docs/RELEASING.md has the steps.
 pkgname=privmeet-bin
-pkgver=0.1.4
+pkgver=0.1.6
 pkgrel=1
 pkgdesc="Self-hosted AI meeting notes: transcript, speakers, summary and search, all on your machine"
 arch=('x86_64')
