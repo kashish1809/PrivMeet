@@ -94,6 +94,39 @@ async fn install(_app: &AppHandle) -> Result<String, String> {
     Err("Install Docker Desktop from the install guide, then press Retry.".to_string())
 }
 
+/// Add this user to the docker group, for the launcher's "can't use Docker" panel. The system
+/// asks for the password; the change counts from the next login, which the launcher then says.
+#[tauri::command]
+pub async fn join_docker_group() -> Result<String, String> {
+    join().await
+}
+
+#[cfg(target_os = "linux")]
+async fn join() -> Result<String, String> {
+    let out = backend::command("id").arg("-un").output().await.map_err(|e| format!("Could not run id: {e}"))?;
+    let user = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    // The name goes to usermod as one argument; still, only a plain login name is passed on.
+    let plain = !user.is_empty() && user.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
+    if !plain || user == "root" || user.starts_with('-') {
+        return Err("Could not tell which user to add. In a terminal, run: sudo usermod -aG docker $USER".to_string());
+    }
+    let out = backend::command("pkexec")
+        .args(["usermod", "-aG", "docker", &user])
+        .output()
+        .await
+        .map_err(|e| format!("Could not run pkexec ({e}). In a terminal, run: sudo usermod -aG docker $USER"))?;
+    match out.status.code() {
+        Some(0) => Ok(format!("{user} was added to the docker group.")),
+        Some(126) | Some(127) => Err("Nothing was changed: the password prompt was cancelled.".to_string()),
+        _ => Err(format!("Could not add {user} to the docker group. {}", tail(&out))),
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+async fn join() -> Result<String, String> {
+    Err("Only Linux has a docker group to join.".to_string())
+}
+
 /// Start Docker when it is installed but stopped. Returns once it was asked to start; the
 /// launcher then waits for `docker info` to answer.
 #[tauri::command]
