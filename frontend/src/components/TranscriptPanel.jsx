@@ -7,6 +7,7 @@ import { Copy, FileText, SearchX } from "lucide-react";
 import { meetingAudioUrl } from "../api";
 import { duration, isProcessing } from "../format";
 import { Button, EmptyState, SearchInput, toast, Toggle } from "../ui";
+import { mediaLength, mediaTime, seekMedia } from "./mediaClock";
 import Player from "./Player";
 import QABox from "./QABox";
 import { copyText } from "./ShareMenu";
@@ -63,7 +64,7 @@ export default function TranscriptPanel({ meeting, startAt = 0, onEditLine }) {
   const seek = useCallback((seconds) => {
     const el = audio.current;
     if (!el) return;
-    el.currentTime = Math.max(0, seconds);
+    seekMedia(el, seconds);
     setTime(Math.max(0, seconds));
     el.play().catch(() => {}); // autoplay may be blocked until the user interacts
   }, []);
@@ -73,8 +74,10 @@ export default function TranscriptPanel({ meeting, startAt = 0, onEditLine }) {
     const el = audio.current;
     if (!el || !startAt) return;
     const jump = () => {
-      el.currentTime = Math.min(startAt, el.duration || startAt);
-      setTime(el.currentTime);
+      // Capped by the real length: WebKitGTK's own guess can be a few seconds for a recording.
+      const at = Math.min(startAt, mediaLength(el.duration, meeting.duration) || startAt);
+      seekMedia(el, at);
+      setTime(at);
     };
     if (el.readyState >= 1) jump();
     else el.addEventListener("loadedmetadata", jump, { once: true });
@@ -96,9 +99,10 @@ export default function TranscriptPanel({ meeting, startAt = 0, onEditLine }) {
   function skip(by) {
     const el = audio.current;
     if (!el) return;
-    const end = Number.isFinite(el.duration) ? el.duration : meeting.duration || Infinity;
-    el.currentTime = Math.min(Math.max(0, el.currentTime + by), end);
-    setTime(el.currentTime);
+    const end = mediaLength(el.duration, meeting.duration) || Infinity;
+    const at = Math.min(Math.max(0, mediaTime(el) + by), end);
+    seekMedia(el, at);
+    setTime(at);
   }
 
   // Keep the playing line in view, but never yank the list while the user scrolls it.
