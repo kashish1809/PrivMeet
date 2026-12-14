@@ -55,7 +55,7 @@ function LivePanel({ s }) {
         ) : (
           <>
             <div className="rounded-xl bg-zinc-50 px-3 py-2 dark:bg-zinc-950">
-              <Waveform analyser={analyser} paused={s.phase !== "recording"} />
+              <Waveform analyser={analyser} paused={s.phase === "paused" || s.phase === "stopped"} />
             </div>
             <p className="text-sm text-zinc-600 dark:text-zinc-300">
               {s.phase === "recording"
