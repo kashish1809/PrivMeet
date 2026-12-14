@@ -1,6 +1,6 @@
 [package]
 name = "privmeet"
-version = "0.1.3"
+version = "0.1.4"
 description = "PrivMeet desktop shell"
 authors = ["Kashish R Shetty", "K Vinayak Kamath", "HM Karthik"]
 license = "MIT"
