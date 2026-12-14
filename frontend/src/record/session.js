@@ -53,7 +53,7 @@ function initial() {
     mic: { status: "off", error: "", deviceId: prefs.mic, devices: [] }, // off | asking | on | error
     muted: false,
     camera: { on: false, stream: null, error: "", wanted: prefs.camera },
-    share: { stream: null, hasAudio: false, error: "", supported: !!navigator.mediaDevices?.getDisplayMedia },
+    share: { stream: null, hasAudio: false, error: "", supported: !!navigator.mediaDevices?.getDisplayMedia && !webkitGtk },
     systemAudio: prefs.systemAudio,
     videoRecorded: false, // decided at Start: camera on then = a video file
     direct: false, // true when the audio engine would not start and the mic is recorded as is
