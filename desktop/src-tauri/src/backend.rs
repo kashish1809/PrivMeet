@@ -63,6 +63,7 @@ pub struct Logs(Mutex<Option<Child>>);
 /// A program to run with no console window. On Windows every `docker` call would otherwise
 /// open (and flash) a console of its own, which also slows each launcher check down.
 pub fn command(program: &str) -> Command {
+    #[cfg_attr(not(windows), allow(unused_mut))] // changed only on Windows
     let mut cmd = Command::new(program);
     #[cfg(windows)]
     {
