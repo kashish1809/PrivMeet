@@ -39,6 +39,11 @@ pub struct DockerReport {
     pub running: bool,
     pub compose: bool,
     pub version: String,
+    /// Linux: the daemon answered "permission denied", so it runs but this user may not use it.
+    pub denied: bool,
+    /// With `denied`: the user is in the docker group on the system, but this login session
+    /// started before that, so logging out and back in is all that is left.
+    pub in_group: bool,
 }
 
 /// What `backend_status` reports to the launcher.
@@ -160,12 +165,42 @@ pub async fn check_docker() -> DockerReport {
     );
     let version = version.unwrap_or_default();
     let installed = !version.is_empty();
+    let denied = installed && cfg!(target_os = "linux") && info.as_ref().is_err_and(|e| is_permission_denied(e));
     DockerReport {
         installed,
         running: installed && info.is_ok(),
         compose: installed && compose.map(|v| !v.is_empty()).unwrap_or(false),
         version,
+        denied,
+        in_group: denied && in_docker_group().await,
     }
+}
+
+/// `docker info` failing because the socket belongs to root and the docker group, not because
+/// the daemon is down. Every Docker client release words it this way.
+fn is_permission_denied(error: &str) -> bool {
+    error.to_lowercase().contains("permission denied")
+}
+
+/// Whether the system lists this user in the docker group. `id -nG <name>` reads the group
+/// database, not the groups this process started with, so it sees a change made after login.
+async fn in_docker_group() -> bool {
+    let Ok(user) = id(&["-un"]).await else { return false };
+    id(&["-nG", &user]).await.is_ok_and(|groups| has_group(&groups, "docker"))
+}
+
+/// `id` with these arguments, trimmed stdout.
+async fn id(args: &[&str]) -> Result<String, ()> {
+    let out = command("id").args(args).output().await.map_err(|_| ())?;
+    if !out.status.success() {
+        return Err(());
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+/// Whether a space-separated group list holds this group, as a whole word.
+fn has_group(groups: &str, name: &str) -> bool {
+    groups.split_whitespace().any(|g| g == name)
 }
 
 /// True when `nvidia-smi` succeeds, which is the signal for the compose GPU override.
@@ -664,6 +699,22 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tells_permission_denied_from_a_stopped_daemon() {
+        let denied = "permission denied while trying to connect to the docker API at unix:///var/run/docker.sock";
+        assert!(is_permission_denied(denied));
+        assert!(is_permission_denied("Got Permission Denied while trying to connect to the Docker daemon socket"));
+        let stopped = "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?";
+        assert!(!is_permission_denied(stopped));
+    }
+
+    #[test]
+    fn finds_the_docker_group_as_a_whole_word() {
+        assert!(has_group("kashish wheel audio docker", "docker"));
+        assert!(!has_group("kashish wheel dockerusers audio", "docker"));
+        assert!(!has_group("", "docker"));
+    }
 
     #[test]
     fn spots_a_missing_gpu_image() {
