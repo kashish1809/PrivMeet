@@ -214,7 +214,7 @@ mod tests {
 
     #[test]
     fn names_the_image_being_downloaded() {
-        let event = |l: &str| image_event(l).map(|(n, s)| (n, s));
+        let event = image_event;
         assert_eq!(event(" Image ollama/ollama Pulling "), Some(("ollama/ollama".into(), ImageState::Started)));
         assert_eq!(event(" Image ghcr.io/kashish1809/privmeet:0.1.4 Pulled "), Some(("ghcr.io/kashish1809/privmeet:0.1.4".into(), ImageState::Done)));
         assert_eq!(event(" ollama Pulling "), Some(("ollama".into(), ImageState::Started)));
