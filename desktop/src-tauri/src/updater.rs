@@ -22,6 +22,7 @@ const REPO: &str = "kashish1809/PrivMeet";
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))] // the Linux kinds
 enum Kind {
     /// The NSIS setup .exe (the Windows install the site and the release offer first).
+    #[cfg_attr(not(windows), allow(dead_code))] // made only on Windows; the tests use it everywhere
     WindowsSetup,
     /// A single AppImage file, replaced in place.
     AppImage(PathBuf),

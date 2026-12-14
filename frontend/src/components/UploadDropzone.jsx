@@ -88,6 +88,8 @@ export default function UploadDropzone({ onSelect, disabled, compact }) {
       className="sr-only"
       tabIndex={-1}
       aria-hidden="true"
+      // Reached through the drop-zone button; the name is for checkers that look at it alone.
+      aria-label="Choose audio or video files"
       onChange={(e) => {
         pick(e.target.files);
         e.target.value = ""; // picking the same file twice must still fire onChange
