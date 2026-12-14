@@ -7,6 +7,7 @@ export const KEYS = {
   systemAudio: "record.systemAudio", // "1" = ask for tab/system audio when sharing
   camera: "record.camera", // "1" = camera on when the recorder opens
   titleFormat: "record.titleFormat", // one of TITLE_FORMATS' ids
+  noise: "record.noise", // "0" = no noise reduction on the microphone
 };
 
 /** Default titles for a new recording; {date} {time} {weekday} are filled in. Settings -> General. */
@@ -39,6 +40,7 @@ export function readPrefs() {
     systemAudio: read(KEYS.systemAudio) !== "0", // on unless switched off: it is how online meetings get recorded
     camera: read(KEYS.camera) === "1",
     titleFormat: read(KEYS.titleFormat) || "recording",
+    noise: read(KEYS.noise) !== "0", // on unless switched off
   };
 }
 

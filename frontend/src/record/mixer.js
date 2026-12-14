@@ -2,9 +2,11 @@
  * Web Audio graph for the recorder:
  *
  *   mic ──► micAnalyser (level meter, before mute)
- *     └──► micGain (0 when muted) ──┬──► destination ──► MediaRecorder
- *   shared tab/system audio ────────┤
- *                                   └──► mixAnalyser (waveform)
+ *     └──► highpass 90 Hz ──► lowpass 7.5 kHz ──► gate ──► micGain (0 when muted) ──┐
+ *                                    └──► gateAnalyser (drives the gate)              │
+ *                                                                                     ├──► destination ──► MediaRecorder
+ *   shared tab / system audio ───────────────────────────────────────────────────────┤
+ *                                                                                     └──► mixAnalyser (waveform)
  *
  * The destination's stream never changes, so the mic device can be swapped and sharing
  * started or stopped in the middle of a recording without restarting MediaRecorder.
@@ -25,8 +27,54 @@ export function createMixer() {
   micGain.connect(destination);
   micGain.connect(mixAnalyser);
 
+  // Simple noise reduction for the microphone. The filters cut hum and rumble below speech
+  // and hiss above it (Whisper reads up to 8 kHz). The gate turns the mic down to 10 % while
+  // nobody speaks, so the steady room noise between sentences, where Whisper tends to
+  // invent words, is not recorded at full level. Browsers' own noiseSuppression is often a
+  // no-op (WebKitGTK), so this does not rely on it.
+  const highpass = ctx.createBiquadFilter();
+  highpass.type = "highpass";
+  highpass.frequency.value = 90;
+  const lowpass = ctx.createBiquadFilter();
+  lowpass.type = "lowpass";
+  lowpass.frequency.value = 7500;
+  const gate = ctx.createGain();
+  const gateAnalyser = ctx.createAnalyser();
+  gateAnalyser.fftSize = 1024;
+  highpass.connect(lowpass);
+  lowpass.connect(gate);
+  lowpass.connect(gateAnalyser);
+  gate.connect(micGain);
+
   let micSource = null;
   let shareSource = null;
+  let reduceNoise = true;
+  const GATE_CLOSED = 0.1; // not 0: a quiet word under the threshold stays audible
+  let floor = 0.01; // the room's noise level (RMS), learned while recording
+  let open = true;
+  let holdUntil = 0;
+  const buf = new Float32Array(gateAnalyser.fftSize);
+  // 20 checks a second on the main thread: cheap, and no AudioWorklet file to serve.
+  const gateTimer = setInterval(() => {
+    if (!micSource || !reduceNoise || ctx.state !== "running") return;
+    gateAnalyser.getFloatTimeDomainData(buf);
+    let sum = 0;
+    for (let i = 0; i < buf.length; i += 1) sum += buf[i] * buf[i];
+    const rms = Math.sqrt(sum / buf.length);
+    // The floor follows quiet stretches quickly and loud ones very slowly, so speech does
+    // not raise it but a fan switched on does, within a few seconds.
+    floor = rms < floor ? floor * 0.7 + rms * 0.3 : floor * 0.995 + rms * 0.005;
+    floor = Math.min(Math.max(floor, 0.0005), 0.05);
+    const speaking = rms > Math.max(floor * 3, 0.004);
+    const now = ctx.currentTime;
+    if (speaking) holdUntil = now + 0.35; // keep the ends of words
+    const want = speaking || now < holdUntil;
+    if (want !== open) {
+      open = want;
+      // fast open (10 ms) so first syllables survive, slow close (120 ms) so it never clicks
+      gate.gain.setTargetAtTime(open ? 1 : GATE_CLOSED, now, open ? 0.01 : 0.12);
+    }
+  }, 50);
 
   return {
     ctx,
@@ -41,7 +89,7 @@ export function createMixer() {
       if (!stream) return;
       micSource = ctx.createMediaStreamSource(stream);
       micSource.connect(micAnalyser);
-      micSource.connect(micGain);
+      micSource.connect(highpass);
     },
 
     /** Plug in the audio of a getDisplayMedia stream, if it has any. Returns true when it did. */
@@ -54,6 +102,15 @@ export function createMixer() {
       shareSource.connect(destination);
       shareSource.connect(mixAnalyser);
       return true;
+    },
+
+    /** Turn the filters and the gate on or off (More -> Reduce background noise). */
+    setNoiseReduction(on) {
+      reduceNoise = on;
+      highpass.frequency.value = on ? 90 : 10;
+      lowpass.frequency.value = on ? 7500 : 20000;
+      open = true;
+      gate.gain.setTargetAtTime(1, ctx.currentTime, 0.01);
     },
 
     setMuted(muted) {
@@ -80,6 +137,7 @@ export function createMixer() {
     },
 
     close() {
+      clearInterval(gateTimer);
       micSource?.disconnect();
       shareSource?.disconnect();
       ctx.close().catch(() => {});

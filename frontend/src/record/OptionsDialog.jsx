@@ -10,7 +10,7 @@ import { Button, ConfirmDialog, Modal, Select, Toggle } from "../ui";
  * "More": the input device picker, the tab/system audio switch and, once there is audio to
  * lose, Download and Discard. Device and audio choices are remembered in this browser.
  */
-export default function OptionsDialog({ open, onClose, s, onDevice, onSystemAudio, onDownload, onDiscard }) {
+export default function OptionsDialog({ open, onClose, s, onDevice, onSystemAudio, onNoise, onDownload, onDiscard }) {
   const [confirm, setConfirm] = useState(false);
   const devices = s.mic.devices.length ? s.mic.devices : [{ value: "", label: "Default microphone" }];
   const hasAudio = s.phase !== "idle";
@@ -26,6 +26,12 @@ export default function OptionsDialog({ open, onClose, s, onDevice, onSystemAudi
             options={devices}
             hint={s.mic.devices.length ? "Switching works during a recording too." : "Allow the microphone to see your devices."}
           />
+          <div className="flex flex-col gap-1">
+            <Toggle checked={s.noise} onChange={onNoise} label="Reduce background noise" />
+            <p className="pl-12 text-xs text-zinc-500 dark:text-zinc-400">
+              Cuts hum, hiss and the room noise between sentences from the microphone. Works during a recording too.
+            </p>
+          </div>
           <div className="flex flex-col gap-1">
             <Toggle checked={s.systemAudio} onChange={onSystemAudio} label="Include tab or system audio when sharing" />
             <p className="pl-12 text-xs text-zinc-500 dark:text-zinc-400">

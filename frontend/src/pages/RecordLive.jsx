@@ -196,11 +196,16 @@ export default function RecordLive() {
         </Notice>
       )}
       {s.share.error && <Notice tone={s.share.stream ? "info" : "error"}>{s.share.error}</Notice>}
+      {s.share.stream && s.share.system && (
+        <Notice tone="info">
+          Recording this computer&apos;s sound with the shared window: everything it plays, such as the meeting, is
+          recorded. Mute other apps while you record.
+        </Notice>
+      )}
       {!s.share.supported && (
         <Notice tone="info">
-          {rec.webkitGtk
-            ? "Sharing a tab or window is turned off in the Linux desktop app: its webview crashes while sharing on some desktops. The microphone still records. To record a call's sound, open PrivMeet in Chrome or Edge at http://127.0.0.1:8000 and use Share there, or pick your speakers' “Monitor” under More → Microphone if it is listed."
-            : "Sharing a tab or window is not available in this browser or app window, so meeting audio from another tab cannot be added. The microphone still records."}
+          Sharing a tab or window is not available in this browser or app window, so meeting audio from another tab
+          cannot be added. The microphone still records.
         </Notice>
       )}
       {s.camera.error && <Notice>{s.camera.error}</Notice>}
@@ -266,6 +271,7 @@ export default function RecordLive() {
         s={s}
         onDevice={rec.setMicDevice}
         onSystemAudio={rec.setSystemAudio}
+        onNoise={rec.setNoise}
         onDownload={rec.downloadBlob}
         onDiscard={() => {
           rec.reset();
