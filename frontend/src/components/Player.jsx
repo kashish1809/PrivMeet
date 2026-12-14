@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 
 import { duration as clock } from "../format";
-import { cx, focusRing, IconButton } from "../ui";
+import { cx, Dropdown, focusRing, IconButton } from "../ui";
 import { guessingLength, mediaLength, mediaTime, resetClock, seekMedia } from "./mediaClock";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
@@ -301,7 +301,7 @@ export default function Player({
       <label className="sr-only" htmlFor={`${volumeId}-speed`}>
         Playback speed
       </label>
-      <select
+      <Dropdown
         id={`${volumeId}-speed`}
         value={speed}
         title="Playback speed"
@@ -310,17 +310,13 @@ export default function Player({
           setSpeed(next);
           remember(SPEED_KEY, next);
         }}
-        className={cx(
+        options={SPEEDS.map((s) => ({ value: s, label: `${s}×` }))}
+        buttonClassName={cx(
           "rounded-lg border border-zinc-200 bg-white px-1.5 py-1 text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200",
           focusRing,
         )}
-      >
-        {SPEEDS.map((s) => (
-          <option key={s} value={s}>
-            {s}×
-          </option>
-        ))}
-      </select>
+        listClassName="text-xs"
+      />
 
       <div className="flex items-center gap-1.5">
         <IconButton
