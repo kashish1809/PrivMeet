@@ -59,6 +59,16 @@ pub fn clean(segments: Vec<Seg>) -> Vec<Seg> {
     kept
 }
 
+/// A cloud transcript line that is Whisper hearing words in silence. Cloud providers run no
+/// voice activity detection, so two minutes of silence came back from Groq as four
+/// 30-second lines of "you". Whisper's own rule (no speech likely and low confidence), plus:
+/// a filler line the provider thinks may be silence, or one far too long to be spoken.
+fn cloud_silence(text: &str, seconds: f64, no_speech: Option<f64>, avg_logprob: Option<f64>) -> bool {
+    let nsp = no_speech.unwrap_or(0.0);
+    let low_confidence = avg_logprob.is_some_and(|l| l < -1.0);
+    (nsp > 0.6 && low_confidence) || (is_filler(text) && (nsp > 0.3 || seconds > 8.0))
+}
+
 /// The cloud model when the account offers no choice.
 pub fn asr_model(p: &Profile) -> String {
     p.cloud_transcribe_model.clone().filter(|m| !m.is_empty()).unwrap_or_else(|| match p.llm_provider.as_str() {
@@ -359,6 +369,9 @@ pub fn cloud(wav: &Path, p: &Profile, prompt: &str, lang: Lang, on_progress: &(d
         for s in segs {
             let (Some(a), Some(b)) = (s["start"].as_f64(), s["end"].as_f64()) else { continue };
             let text = s["text"].as_str().unwrap_or("").trim().to_string();
+            if cloud_silence(&text, b - a, s["no_speech_prob"].as_f64(), s["avg_logprob"].as_f64()) {
+                continue;
+            }
             if !text.is_empty() {
                 let (start, stop) = (offset + a, offset + b);
                 out.push(Seg { start, end: stop.max(start), text });
@@ -410,6 +423,16 @@ mod tests {
         assert!((in_second.0 - 39.8).abs() < 0.01 && (in_second.1 - 40.8).abs() < 0.01);
         let regions = sp.regions();
         assert!(regions.len() == 2 && (regions[1].0 - 39.8).abs() < 0.01 && (regions[1].1 - 41.2).abs() < 0.01);
+    }
+
+    #[test]
+    fn cloud_silence_lines_are_dropped() {
+        assert!(cloud_silence("you", 30.0, None, None)); // Groq on two minutes of silence
+        assert!(cloud_silence(" Thank you.", 1.5, Some(0.45), Some(-0.4)));
+        assert!(cloud_silence("Let's ship it on Friday.", 4.0, Some(0.9), Some(-1.4)));
+        assert!(!cloud_silence("Thank you.", 1.2, Some(0.05), Some(-0.3)), "a real thank-you stays");
+        assert!(!cloud_silence("Let's ship it on Friday.", 4.0, Some(0.7), Some(-0.5)), "confident speech stays");
+        assert!(!cloud_silence("We agreed on the budget.", 12.0, None, None), "a long real line stays");
     }
 
     #[test]
