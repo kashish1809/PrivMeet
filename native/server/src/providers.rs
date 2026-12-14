@@ -63,6 +63,46 @@ fn read(resp: Result<reqwest::blocking::Response, reqwest::Error>) -> Result<Val
     serde_json::from_str(&text).map_err(|_| "The provider sent a reply PrivMeet could not read.".into())
 }
 
+/// How many times a cloud call is tried again after a temporary failure.
+const RETRIES: u32 = 3;
+
+/// How long to wait before trying a cloud call again, or None when another try cannot help:
+/// only a dropped connection, a rate limit (429) or a server error (5xx) is temporary. The
+/// provider's Retry-After wins over the backoff; both are capped at a minute.
+fn retry_wait(status: Option<u16>, retry_after: Option<&str>, attempt: u32) -> Option<Duration> {
+    let temporary = matches!(status, None | Some(429) | Some(500..=599));
+    if !temporary || attempt >= RETRIES {
+        return None;
+    }
+    let backoff = [2u64, 6, 15][attempt as usize];
+    let hinted = retry_after.and_then(|v| v.trim().parse::<f64>().ok()).filter(|s| s.is_finite() && *s >= 0.0).map(|s| s.ceil() as u64);
+    Some(Duration::from_secs(hinted.unwrap_or(backoff).clamp(1, 60)))
+}
+
+/// Send a cloud request, trying again on a temporary failure, and read the reply as `read`
+/// does. `make` builds the request afresh each time (a multipart body cannot be sent twice).
+/// Without this, one Wi-Fi blip or one 429 on any piece of a long recording failed the
+/// whole meeting.
+fn send(make: &dyn Fn() -> Result<reqwest::blocking::RequestBuilder, String>) -> Result<Value, String> {
+    let mut attempt = 0;
+    loop {
+        let resp = make()?.send();
+        let (status, after) = match &resp {
+            Ok(r) if r.status().is_success() => return read(resp),
+            Ok(r) => (Some(r.status().as_u16()), r.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(String::from)),
+            Err(_) => (None, None),
+        };
+        match retry_wait(status, after.as_deref(), attempt) {
+            Some(wait) if !crate::pipeline::cancelled() => {
+                eprintln!("cloud call failed ({}), trying again in {} s", status.map_or("no connection".into(), |s| s.to_string()), wait.as_secs());
+                std::thread::sleep(wait);
+                attempt += 1;
+            }
+            _ => return read(resp),
+        }
+    }
+}
+
 /// GET a path of the provider's API as JSON ("/models", "/key"), errors as one line.
 pub fn get(p: &Profile, path: &str, timeout: Duration) -> Result<Value, String> {
     let url = base_url(p)? + path;
@@ -85,7 +125,7 @@ pub fn chat(p: &Profile, system: &str, user: &str, json_mode: bool, num_predict:
             "system": format!("{system}{}", if json_mode { "\nReply with JSON only." } else { "" }),
             "messages": [{"role": "user", "content": user}],
         });
-        let data = read(with_headers(p, http.post(format!("{url}/messages"))).json(&body).send())?;
+        let data = send(&|| Ok(with_headers(p, http.post(format!("{url}/messages"))).json(&body)))?;
         return Ok(data["content"]
             .as_array()
             .map(|parts| parts.iter().filter(|x| x["type"] == "text").filter_map(|x| x["text"].as_str()).collect::<String>())
@@ -98,7 +138,7 @@ pub fn chat(p: &Profile, system: &str, user: &str, json_mode: bool, num_predict:
     if json_mode {
         body["response_format"] = json!({"type": "json_object"});
     }
-    let data = read(with_headers(p, http.post(format!("{url}/chat/completions"))).json(&body).send())?;
+    let data = send(&|| Ok(with_headers(p, http.post(format!("{url}/chat/completions"))).json(&body)))?;
     data["choices"][0]["message"]["content"]
         .as_str()
         .map(String::from)
@@ -182,27 +222,43 @@ pub fn ensure_model(p: &Profile) -> Result<(), String> {
 /// One /audio/transcriptions call (OpenAI-style, Groq, custom), or /audio/translations for
 /// English text, which takes no language. The provider's verbose_json.
 pub fn transcribe_chunk(p: &Profile, blob: Vec<u8>, model: &str, language: Option<&str>, translate: bool, prompt: &str) -> Result<Value, String> {
-    let mut form = reqwest::blocking::multipart::Form::new()
-        .text("model", model.to_string())
-        .text("response_format", "verbose_json")
-        .text("temperature", "0");
-    if let Some(l) = language.filter(|l| !l.is_empty() && !translate) {
-        form = form.text("language", l.to_string());
-    }
-    if !prompt.is_empty() {
-        form = form.text("prompt", prompt.to_string());
-    }
-    let part = reqwest::blocking::multipart::Part::bytes(blob).file_name("audio.flac").mime_str("application/octet-stream").map_err(|e| e.to_string())?;
-    form = form.part("file", part);
     let url = base_url(p)?;
     let http = client(TIMEOUT)?;
     let task = if translate { "translations" } else { "transcriptions" };
-    read(with_headers(p, http.post(format!("{url}/audio/{task}"))).multipart(form).send())
+    let form = || -> Result<reqwest::blocking::multipart::Form, String> {
+        let mut form = reqwest::blocking::multipart::Form::new()
+            .text("model", model.to_string())
+            .text("response_format", "verbose_json")
+            .text("temperature", "0");
+        if let Some(l) = language.filter(|l| !l.is_empty() && !translate) {
+            form = form.text("language", l.to_string());
+        }
+        if !prompt.is_empty() {
+            form = form.text("prompt", prompt.to_string());
+        }
+        let part = reqwest::blocking::multipart::Part::bytes(blob.clone()).file_name("audio.flac").mime_str("application/octet-stream").map_err(|e| e.to_string())?;
+        Ok(form.part("file", part))
+    };
+    send(&|| Ok(with_headers(p, http.post(format!("{url}/audio/{task}"))).multipart(form()?)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn retries_only_temporary_failures() {
+        let s = |w: Option<Duration>| w.map(|d| d.as_secs());
+        assert_eq!(s(retry_wait(None, None, 0)), Some(2)); // dropped connection
+        assert_eq!(s(retry_wait(Some(503), None, 1)), Some(6));
+        assert_eq!(s(retry_wait(Some(429), Some("12"), 0)), Some(12)); // the provider's hint wins
+        assert_eq!(s(retry_wait(Some(429), Some("900"), 0)), Some(60)); // capped
+        assert_eq!(s(retry_wait(Some(429), Some("soon"), 2)), Some(15));
+        assert_eq!(retry_wait(Some(429), None, RETRIES), None); // gave up
+        for permanent in [400, 401, 403, 404, 413, 422] {
+            assert_eq!(retry_wait(Some(permanent), None, 0), None, "{permanent}");
+        }
+    }
 
     #[test]
     fn looped_reply_is_recognised() {
