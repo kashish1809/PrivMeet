@@ -7,17 +7,23 @@ import { cx } from "../ui";
 import { level } from "./mixer";
 
 /**
- * Run `draw(dt)` every animation frame while mounted. The meters write to the DOM or a canvas
- * directly, so the page does not re-render 60 times a second.
+ * Run `draw()` about 30 times a second while mounted. The meters write to the DOM or a canvas
+ * directly, so the page does not re-render; 30 fps looks the same as 60 for a level meter and
+ * halves the work on a low-end machine.
  */
+const FRAME_MS = 33;
 function useFrames(draw, active = true) {
   const fn = useRef(draw);
   fn.current = draw;
   useEffect(() => {
     if (!active) return undefined;
     let id = 0;
-    const loop = () => {
-      fn.current();
+    let last = 0;
+    const loop = (now) => {
+      if (now - last >= FRAME_MS - 2) {
+        last = now;
+        fn.current();
+      }
       id = requestAnimationFrame(loop);
     };
     id = requestAnimationFrame(loop);
@@ -32,14 +38,18 @@ function useFrames(draw, active = true) {
 export function LevelMeter({ analyser, muted, className, onLevel }) {
   const bars = useRef([]);
   const buffer = useRef(null);
+  const lit = useRef(-1); // bars lit on the last frame: touch the DOM only when it changes
   useFrames(() => {
     if (!analyser) return;
     if (!buffer.current || buffer.current.length !== analyser.fftSize) buffer.current = new Uint8Array(analyser.fftSize);
     const v = muted ? 0 : level(analyser, buffer.current);
     onLevel?.(v);
+    const n = bars.current.filter((_, i) => v > (i + 0.5) / 6).length;
+    if (n === lit.current) return;
+    lit.current = n;
     bars.current.forEach((el, i) => {
       if (!el) return;
-      const on = v > (i + 0.5) / 6;
+      const on = i < n;
       el.style.transform = `scaleY(${on ? 1 : 0.35})`;
       el.style.opacity = on ? "1" : "0.35";
     });
@@ -69,6 +79,7 @@ export function Waveform({ analyser, paused, className, label = "Recording wavef
   const canvas = useRef(null);
   const buffer = useRef(null);
   const history = useRef([]);
+  const color = useRef({ value: "", at: 0 });
 
   useFrames(() => {
     const el = canvas.current;
@@ -90,9 +101,13 @@ export function Waveform({ analyser, paused, className, label = "Recording wavef
     const g = el.getContext("2d");
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-    // Read the accent from the theme so the four presets re-color the canvas too.
-    const styles = getComputedStyle(el);
-    g.fillStyle = styles.getPropertyValue("--wave-color").trim() || "#6366f1";
+    // Read the accent from the theme so the presets re-color the canvas too. Once a second,
+    // not every frame: getComputedStyle forces a style pass, which stutters a slow machine.
+    const now = performance.now();
+    if (!color.current.value || now - color.current.at > 1000) {
+      color.current = { value: getComputedStyle(el).getPropertyValue("--wave-color").trim() || "#6366f1", at: now };
+    }
+    g.fillStyle = color.current.value;
     const data = history.current;
     const x0 = w - data.length * step;
     for (let i = 0; i < data.length; i += 1) {

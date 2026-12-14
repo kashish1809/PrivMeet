@@ -34,6 +34,7 @@ const frame =
  */
 export function YouTile({ name = "You", analyser, muted, cameraStream, cameraOn }) {
   const tile = useRef(null);
+  const ring = useRef(false);
   const initial = (name || "Y").trim().charAt(0).toUpperCase();
   return (
     <div ref={tile} className={cx(frame, "border-zinc-800 transition-shadow duration-150")}>
@@ -60,10 +61,15 @@ export function YouTile({ name = "You", analyser, muted, cameraStream, cameraOn 
             analyser={analyser}
             muted={muted}
             onLevel={(v) => {
-              // Ring while speaking; set on the element so this does not re-render the page.
-              if (tile.current)
-                tile.current.style.boxShadow =
-                  v > 0.12 ? "0 0 0 2px var(--color-primary-500), 0 0 24px -4px var(--color-primary-500)" : "";
+              // Ring while speaking; set on the element so this does not re-render the page,
+              // and only when it flips: a blurred shadow repainted every frame is costly.
+              const speaking = v > 0.12;
+              if (tile.current && speaking !== ring.current) {
+                ring.current = speaking;
+                tile.current.style.boxShadow = speaking
+                  ? "0 0 0 2px var(--color-primary-500), 0 0 24px -4px var(--color-primary-500)"
+                  : "";
+              }
             }}
           />
         )}
