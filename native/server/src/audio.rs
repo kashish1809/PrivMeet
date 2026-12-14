@@ -64,8 +64,32 @@ pub fn probe(path: &Path) -> Option<f64> {
     if duration > 0.0 {
         return Some(duration);
     }
-    // the file has audio; the pipeline fixes the duration later if this fails too
-    Some(decoded_duration(path).unwrap_or(0.0))
+    // No duration in the header (a browser MediaRecorder WebM): decode it to find out. A file
+    // that decodes to nothing is not audio, whatever its streams claim: random bytes named
+    // .mp3 probe as MPEG audio and used to be accepted, then failed with a raw ffmpeg dump.
+    match decoded_duration(path) {
+        Ok(d) if d > 0.0 => Some(d),
+        Ok(_) => None,
+        Err(_) => Some(0.0), // the decode timed out or could not run: let the pipeline decide
+    }
+}
+
+/// ffmpeg's error output as one short line a user can read: "[mp3float @ 0x55bd…] " prefixes
+/// and "Last message repeated" noise dropped, the last distinct message kept.
+fn ffmpeg_reason(stderr: &str) -> String {
+    let lines: Vec<String> = stderr
+        .lines()
+        .map(|l| {
+            let l = l.trim();
+            match (l.starts_with('['), l.find("] ")) {
+                (true, Some(i)) => l[i + 2..].trim().to_string(),
+                _ => l.to_string(),
+            }
+        })
+        .filter(|l| !l.is_empty() && !l.starts_with("Last message repeated"))
+        .collect();
+    let last = lines.last().cloned().unwrap_or_default();
+    last.chars().take(120).collect()
 }
 
 /// Any audio or video file to 16 kHz mono 16-bit PCM, what Whisper and the diarizer expect.
@@ -79,7 +103,12 @@ pub fn to_wav(src: &Path, dst: &Path) -> Result<(), String> {
     if out.status.success() {
         Ok(())
     } else {
-        Err(format!("ffmpeg could not read the file: {}", String::from_utf8_lossy(&out.stderr).trim().chars().take(300).collect::<String>()))
+        let reason = ffmpeg_reason(&String::from_utf8_lossy(&out.stderr));
+        let mut msg = "This file could not be read as audio: it may be damaged or cut short.".to_string();
+        if !reason.is_empty() {
+            msg.push_str(&format!(" (ffmpeg: {reason})"));
+        }
+        Err(msg)
     }
 }
 
@@ -134,5 +163,68 @@ pub fn content_type(path: &Path) -> &'static str {
         Some("mkv") => "video/x-matroska",
         Some("mov") => "video/quicktime",
         _ => "application/octet-stream",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn have_ffmpeg() -> bool {
+        Command::new("ffprobe").arg("-version").output().is_ok() && Command::new("ffmpeg").arg("-version").output().is_ok()
+    }
+
+    #[test]
+    fn ffmpeg_reason_is_short_and_readable() {
+        let raw = "[mp3float @ 0x55bd33a47580] Header missing\n    Last message repeated 26 times\n\
+                   [mp3float @ 0x55bd33a8bf00] Header missing\n\
+                   Error while decoding stream #0:0: Invalid data found when processing input\n";
+        assert_eq!(ffmpeg_reason(raw), "Error while decoding stream #0:0: Invalid data found when processing input");
+        assert_eq!(ffmpeg_reason(""), "");
+        assert!(ffmpeg_reason(&"x".repeat(500)).len() <= 120);
+    }
+
+    #[test]
+    fn random_bytes_are_not_audio() {
+        if !have_ffmpeg() {
+            return; // CI and the Docker build have ffmpeg; skip on a bare machine
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let junk = dir.path().join("junk.mp3");
+        // a fixed pseudo-random pattern, so the test is the same every run
+        let mut x: u32 = 0x1234_5678;
+        let bytes: Vec<u8> = (0..200_000)
+            .map(|_| {
+                x ^= x << 13;
+                x ^= x >> 17;
+                x ^= x << 5;
+                x as u8
+            })
+            .collect();
+        std::fs::write(&junk, bytes).unwrap();
+        assert_eq!(probe(&junk), None);
+        let err = to_wav(&junk, &dir.path().join("out.wav")).unwrap_err();
+        assert!(err.starts_with("This file could not be read as audio"), "{err}");
+        assert!(!err.contains("@ 0x"), "{err}");
+    }
+
+    #[test]
+    fn real_audio_still_probes() {
+        if !have_ffmpeg() {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let wav = dir.path().join("tone.webm");
+        let ok = Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=2", "-c:a", "libopus"])
+            .arg(&wav)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if !ok {
+            return; // an ffmpeg without libopus
+        }
+        let d = probe(&wav).expect("a 2 s tone is audio");
+        assert!((d - 2.0).abs() < 0.2, "{d}");
     }
 }
