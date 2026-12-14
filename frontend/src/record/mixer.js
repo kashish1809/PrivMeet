@@ -11,7 +11,9 @@
  */
 export function createMixer() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
-  const ctx = new Ctx();
+  // "playback" lets low-end machines use a bigger buffer: the recorder never plays sound,
+  // so latency does not matter and fewer audio wake-ups means less CPU.
+  const ctx = new Ctx({ latencyHint: "playback" });
   const destination = ctx.createMediaStreamDestination();
 
   const micGain = ctx.createGain();
@@ -59,9 +61,22 @@ export function createMixer() {
       micGain.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.01);
     },
 
-    /** Browsers start an AudioContext suspended until a click; every control calls this. */
-    resume() {
-      return ctx.state === "suspended" ? ctx.resume().catch(() => {}) : Promise.resolve();
+    /**
+     * Browsers start an AudioContext suspended until a click; every control calls this.
+     * Resolves to true when the graph runs. Never hangs: a webview with no audio output
+     * (WebKitGTK without GStreamer's sinks) leaves resume() pending forever, so give up
+     * after `ms` and report false.
+     */
+    resume(ms = 1500) {
+      if (ctx.state === "running") return Promise.resolve(true);
+      if (ctx.state === "closed") return Promise.resolve(false);
+      const tried = ctx.resume().catch(() => {});
+      const late = new Promise((r) => setTimeout(r, ms));
+      return Promise.race([tried, late]).then(() => ctx.state === "running");
+    },
+
+    get running() {
+      return ctx.state === "running";
     },
 
     close() {

@@ -45,6 +45,7 @@ function initial() {
     share: { stream: null, hasAudio: false, error: "", supported: !!navigator.mediaDevices?.getDisplayMedia },
     systemAudio: prefs.systemAudio,
     videoRecorded: false, // decided at Start: camera on then = a video file
+    direct: false, // true when the audio engine would not start and the mic is recorded as is
     blob: null, // the finished recording, kept until the upload succeeds
     progress: 0,
     uploadError: "",
@@ -82,6 +83,10 @@ let chunks = [];
 let tick = null;
 let runStart = 0; // performance.now() when the current recording run (not paused) began
 let banked = 0; // ms recorded in earlier runs
+let micAsk = 0; // bumped by every openMic/release, so a late getUserMedia answer is dropped
+let cameraBusy = false; // a camera request is in flight: ignore more clicks
+let starting = false; // start() is waiting for the audio engine: ignore more clicks
+let watchdog = null;
 
 export function getMixer() {
   if (!mixer) mixer = createMixer();
@@ -110,9 +115,21 @@ async function listDevices() {
   }
 }
 
+/**
+ * Try to wake the audio engine and remember whether it runs. On a page click it starts in
+ * every browser; when it still will not (no audio output in the webview), `direct` turns on
+ * and the page explains why the meters are flat.
+ */
+export async function checkEngine() {
+  const running = await getMixer().resume();
+  if (state.phase === "idle" && state.direct === running) set({ direct: !running });
+  return running;
+}
+
 /** Open (or re-open with another device) the microphone and plug it into the mixer. */
 export async function openMic(deviceId = state.mic.deviceId) {
   if (!state.supported) return;
+  const ask = ++micAsk;
   set((s) => ({ mic: { ...s.mic, status: "asking", error: "", deviceId } }));
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -122,6 +139,11 @@ export async function openMic(deviceId = state.mic.deviceId) {
         noiseSuppression: true,
       },
     });
+    if (ask !== micAsk) {
+      // The page was left (or the mic re-opened) while the browser was asking: let go.
+      stopTracks(stream);
+      return;
+    }
     stopTracks(micStream);
     micStream = stream;
     getMixer().setMic(stream);
@@ -129,6 +151,7 @@ export async function openMic(deviceId = state.mic.deviceId) {
     set((s) => ({ mic: { ...s.mic, status: "on", error: "" } }));
     listDevices(); // labels only appear once permission is granted
   } catch (e) {
+    if (ask !== micAsk) return;
     if (deviceId && e?.name === "OverconstrainedError") {
       // The saved device is gone (headset unplugged): fall back to the default one.
       writePref(KEYS.mic, "");
@@ -146,6 +169,8 @@ export function setMicDevice(deviceId) {
 export function toggleMute() {
   const muted = !state.muted;
   getMixer().setMuted(muted);
+  // Without the audio engine the raw mic track is recorded, so mute the track itself.
+  if (state.direct) micStream?.getAudioTracks().forEach((t) => (t.enabled = !muted));
   set({ muted });
 }
 
@@ -166,11 +191,19 @@ export async function toggleCamera() {
     set((s) => ({ camera: { ...s.camera, on: true } }));
     return;
   }
+  if (cameraBusy) return; // a slow camera: a second click would open (and leak) a second stream
+  cameraBusy = true;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } } });
+    // 360p at 15 fps: enough for a meeting recording, and a low-end CPU (or WebKitGTK's
+    // software colour conversion) keeps up. 720p made the whole page stutter there.
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 24 } },
+    });
     set((s) => ({ camera: { ...s.camera, on: true, stream, error: "" } }));
   } catch (e) {
     set((s) => ({ camera: { ...s.camera, on: false, error: mediaError(e, "Camera") } }));
+  } finally {
+    cameraBusy = false;
   }
 }
 
@@ -229,42 +262,89 @@ export function setNotes(patch) {
 
 function startTick() {
   clearInterval(tick);
-  tick = setInterval(() => set({ elapsed: banked + performance.now() - runStart }), 250);
+  // Twice a second is enough for a clock that shows seconds; each tick re-renders the page.
+  tick = setInterval(() => set({ elapsed: banked + performance.now() - runStart }), 500);
 }
 
-/** Start recording: whatever feeds the mixer, plus the camera's video if it is on now. */
+/**
+ * Start recording: whatever feeds the mixer, plus the camera's video if it is on now.
+ * When the audio engine will not run (some webviews have no audio output), the microphone
+ * track is recorded directly instead, so recording still works without the meters.
+ */
 export async function start() {
-  if (state.phase !== "idle") return;
+  if (state.phase !== "idle" || starting) return;
+  starting = true;
+  try {
+    await startRecorder();
+  } finally {
+    starting = false;
+  }
+}
+
+async function startRecorder() {
   const m = getMixer();
-  await m.resume();
-  if (state.mic.status !== "on" && !state.share.hasAudio) {
+  // checkEngine() on the first click already knows a dead engine: do not wait for it again.
+  const direct = !(await m.resume(state.direct ? 100 : 1500));
+  const micTracks = micStream?.getAudioTracks().filter((t) => t.readyState === "live") || [];
+  if (direct ? !micTracks.length : state.mic.status !== "on" && !state.share.hasAudio) {
     set((s) => ({ mic: { ...s.mic, error: s.mic.error || "Turn on the microphone or share a tab with audio first." } }));
     return;
   }
+  if (direct) micTracks.forEach((t) => (t.enabled = !state.muted));
   const video = !!(state.camera.on && state.camera.stream);
   const type = pickType(video ? VIDEO_TYPES : AUDIO_TYPES);
-  const tracks = [...m.stream.getAudioTracks(), ...(video ? state.camera.stream.getVideoTracks() : [])];
+  const audio = direct ? micTracks : m.stream.getAudioTracks();
+  const tracks = [...audio, ...(video ? state.camera.stream.getVideoTracks() : [])];
   try {
     recorder = new MediaRecorder(new MediaStream(tracks), {
       ...(type ? { mimeType: type } : {}),
       audioBitsPerSecond: 64000, // speech: plenty for Whisper, ~30 MB an hour
-      ...(video ? { videoBitsPerSecond: 1_000_000 } : {}),
+      ...(video ? { videoBitsPerSecond: 500_000 } : {}),
     });
+    chunks = [];
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.onerror = (e) => failRecording(e?.error?.message || "the browser's recorder stopped");
+    recorder.start(1000); // a chunk a second, so a long recording is not one huge buffer at the end
   } catch (e) {
-    set((s) => ({ mic: { ...s.mic, error: `Recording could not start: ${e.message}` } }));
+    recorder = null;
+    set((s) => ({ mic: { ...s.mic, error: `Recording could not start: ${e.message || e}` } }));
     return;
   }
-  chunks = [];
-  recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  recorder.start(1000); // a chunk a second, so a long recording is not one huge buffer at the end
   banked = 0;
   runStart = performance.now();
   startTick();
-  set({ phase: "recording", elapsed: 0, startedAt: new Date(), videoRecorded: video, blob: null, uploadError: "" });
+  // A recorder that never hands over data (no encoder in the webview) would otherwise
+  // "record" silently for an hour and upload nothing.
+  clearTimeout(watchdog);
+  watchdog = setTimeout(() => {
+    if (recorder?.state === "recording" && !chunks.length) failRecording("no audio data arrived from the recorder");
+  }, 4000);
+  set({
+    phase: "recording",
+    elapsed: 0,
+    startedAt: new Date(),
+    videoRecorded: video,
+    direct,
+    blob: null,
+    uploadError: "",
+  });
+}
+
+/** The recorder broke mid-way: keep what was captured (if anything) and say why. */
+function failRecording(why) {
+  const message = `Recording failed: ${why}. In the desktop app on Linux, install GStreamer's plugins (gst-plugins-good and gst-plugins-base) and restart it.`;
+  if (state.phase !== "recording" && state.phase !== "paused") return;
+  stop().then((blob) => {
+    if (!blob?.size) {
+      reset();
+      openMic();
+    }
+    set((s) => ({ mic: { ...s.mic, error: message } }));
+  });
 }
 
 export function pause() {
-  if (state.phase !== "recording") return;
+  if (state.phase !== "recording" || recorder?.state !== "recording") return;
   recorder.pause();
   clearInterval(tick);
   banked += performance.now() - runStart;
@@ -272,7 +352,7 @@ export function pause() {
 }
 
 export function resume() {
-  if (state.phase !== "paused") return;
+  if (state.phase !== "paused" || recorder?.state !== "paused") return;
   getMixer().resume();
   recorder.resume();
   runStart = performance.now();
@@ -284,15 +364,23 @@ export function resume() {
 export function stop() {
   if (state.phase !== "recording" && state.phase !== "paused") return Promise.resolve(state.blob);
   clearInterval(tick);
+  clearTimeout(watchdog);
   if (state.phase === "recording") banked += performance.now() - runStart;
   return new Promise((resolve) => {
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: recorder.mimeType || chunks[0]?.type || "audio/webm" });
+    const done = () => {
+      const blob = new Blob(chunks, { type: recorder?.mimeType || chunks[0]?.type || "audio/webm" });
       chunks = [];
       set({ phase: "stopped", elapsed: banked, blob });
       resolve(blob);
     };
-    recorder.stop();
+    // A recorder that already died (onerror) fires no second onstop: finish at once.
+    if (!recorder || recorder.state === "inactive") return done();
+    recorder.onstop = done;
+    try {
+      recorder.stop();
+    } catch {
+      done();
+    }
   });
 }
 
@@ -341,6 +429,8 @@ export function downloadBlob() {
 /** Drop everything (also used after a successful upload) and release the devices. */
 export function reset() {
   clearInterval(tick);
+  clearTimeout(watchdog);
+  micAsk += 1;
   if (recorder && recorder.state !== "inactive") {
     recorder.onstop = null;
     recorder.stop();
@@ -370,6 +460,7 @@ export function hasUnsaved() {
  */
 export function release() {
   if (state.phase !== "idle") return;
+  micAsk += 1; // an answer still on its way is stopped when it lands
   stopTracks(micStream);
   micStream = null;
   stopTracks(state.camera.stream);
