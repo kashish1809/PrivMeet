@@ -6,7 +6,7 @@ import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 
 import { duration as clock } from "../format";
 import { cx, focusRing, IconButton } from "../ui";
-import { mediaLength, mediaTime, resetClock, seekMedia } from "./mediaClock";
+import { guessingLength, mediaLength, mediaTime, resetClock, seekMedia } from "./mediaClock";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 const SKIP = 10;
@@ -42,7 +42,8 @@ function remember(key, value) {
  *
  * `audioRef` is the real <audio> element. Callers seek it with seekMedia() and read it with
  * mediaTime() from mediaClock.js, which keep a recording whose clock does not start at 0 in
- * step with the transcript.
+ * step with the transcript. `startAt` (seconds, from ?t=) is where playback starts, in whichever
+ * file ends up playing.
  */
 export default function Player({
   audioRef,
@@ -50,6 +51,8 @@ export default function Player({
   label,
   missing,
   durationHint = 0,
+  fallbackSrc,
+  startAt = 0,
   onTime,
   onPlayingChange,
   className,
@@ -65,6 +68,12 @@ export default function Player({
   const [volume, setVolume] = useState(() => remembered(VOLUME_KEY, 1));
   const [muted, setMuted] = useState(false);
   const volumeId = useId();
+  // The server's converted copy, once the original turned out to be unplayable here, and where
+  // to carry on in it.
+  const [useCopy, setUseCopy] = useState(false);
+  const [copyUrl, setCopyUrl] = useState("");
+  const resume = useRef(null);
+  const pendingStart = useRef(startAt); // ?t=, until a file has loaded far enough to seek
 
   // The element is the source of truth: a seek from the transcript, or the keyboard, has to
   // move these numbers too.
@@ -108,6 +117,58 @@ export default function Player({
   // its length wins over a shorter or missing answer, for the bar and for seeking.
   const length = mediaLength(total, durationHint);
 
+  /** WebKitGTK reads a recording with no stored length only as far as it has played, and cannot
+   *  seek past that. The server's MP3 copy has a length, so switch to it, at the same spot. */
+  const checkLength = (node) => {
+    const duration = node.duration;
+    setTotal(Number.isFinite(duration) ? duration : 0);
+    // `resume` is set once the switch is decided: a second durationchange from the original must
+    // not overwrite the saved position before the copy loads.
+    if (!fallbackSrc || useCopy || resume.current || !guessingLength(duration, durationHint)) return false;
+    resume.current = { at: pendingStart.current || mediaTime(node), play: !node.paused };
+    pendingStart.current = 0;
+    setUseCopy(true);
+    return true;
+  };
+
+  // The copy is fetched whole and played from memory: the server sends it without byte ranges,
+  // so WebKitGTK could not seek in it as a stream. About 0.5 MB per minute of meeting.
+  // shortcut: in memory for the page's life, move to a Range-capable endpoint if meetings get long
+  useEffect(() => {
+    if (!useCopy || !fallbackSrc) return;
+    let url = "";
+    let alive = true;
+    fetch(fallbackSrc, { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(res.statusText))))
+      .then((blob) => {
+        if (!alive) return;
+        url = URL.createObjectURL(blob);
+        setCopyUrl(url);
+      })
+      .catch(() => alive && setUseCopy(false)); // keep the original: it plays, if not seekably
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [useCopy, fallbackSrc]);
+
+  /** Go to `at` (or the pending ?t=) once the file can seek, capped by the real length. */
+  const settle = (node, carry) => {
+    if (!carry?.at) return;
+    seekMedia(node, Math.min(carry.at, mediaLength(node.duration, durationHint) || carry.at));
+    sync(node);
+    if (carry.play) node.play().catch(() => {});
+  };
+
+  // A new ?t= while the page is open (a Q&A link, the browser's back button) seeks at once.
+  useEffect(() => {
+    const node = el.current;
+    if (node && node.readyState >= 1) settle(node, { at: startAt });
+    else pendingStart.current = startAt;
+    // Only when ?t= changes; settle reads the rest from the element itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startAt]);
+
   const seekTo = (fraction) => {
     const node = el.current;
     if (!node || length <= 0) return;
@@ -141,16 +202,22 @@ export default function Player({
       <audio
         ref={el}
         preload="metadata"
-        src={src}
+        src={useCopy ? copyUrl || undefined : src}
         aria-label={label}
         onLoadStart={(e) => resetClock(e.currentTarget)}
         onLoadedMetadata={(e) => {
           sync(e.currentTarget); // reads the file's clock offset before anything seeks
-          setTotal(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0);
+          if (checkLength(e.currentTarget)) return; // switching to the copy, which takes the position
+          // The original can finish loading after the switch was decided: the position is the copy's.
+          if (resume.current && !e.currentTarget.currentSrc.startsWith("blob:")) return;
+          const carry = resume.current || { at: pendingStart.current };
+          resume.current = null;
+          pendingStart.current = 0;
+          settle(e.currentTarget, carry);
           e.currentTarget.playbackRate = speed;
           e.currentTarget.volume = volume;
         }}
-        onDurationChange={(e) => setTotal(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+        onDurationChange={(e) => checkLength(e.currentTarget)}
         onTimeUpdate={(e) => sync(e.currentTarget)}
         onSeeked={(e) => sync(e.currentTarget)}
         onProgress={(e) => {

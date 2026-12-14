@@ -4,7 +4,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, FileText, SearchX } from "lucide-react";
 
-import { meetingAudioUrl } from "../api";
+import { audioExportUrl, meetingAudioUrl, useFeatures } from "../api";
 import { duration, isProcessing } from "../format";
 import { Button, EmptyState, SearchInput, toast, Toggle } from "../ui";
 import { mediaLength, mediaTime, seekMedia } from "./mediaClock";
@@ -43,6 +43,7 @@ export function segmentAt(segments, time) {
  * - QABox sits under the list, and its [mm:ss] citations seek this same player.
  */
 export default function TranscriptPanel({ meeting, startAt = 0, onEditLine }) {
+  const features = useFeatures();
   const segments = meeting.segments || NONE;
   const audio = useRef(null);
   const list = useRef(null);
@@ -68,20 +69,6 @@ export default function TranscriptPanel({ meeting, startAt = 0, onEditLine }) {
     setTime(Math.max(0, seconds));
     el.play().catch(() => {}); // autoplay may be blocked until the user interacts
   }, []);
-
-  // ?t=<seconds> from the hash: seek once the browser knows how long the file is.
-  useEffect(() => {
-    const el = audio.current;
-    if (!el || !startAt) return;
-    const jump = () => {
-      // Capped by the real length: WebKitGTK's own guess can be a few seconds for a recording.
-      const at = Math.min(startAt, mediaLength(el.duration, meeting.duration) || startAt);
-      seekMedia(el, at);
-      setTime(at);
-    };
-    if (el.readyState >= 1) jump();
-    else el.addEventListener("loadedmetadata", jump, { once: true });
-  }, [startAt]);
 
   // The player only exists on this tab, so its keys live here. useShortcuts() keeps them out of
   // the way of typing and of the player's own controls.
@@ -217,6 +204,8 @@ export default function TranscriptPanel({ meeting, startAt = 0, onEditLine }) {
         label={`Recording of ${meeting.title}`}
         missing={meeting.has_audio === false}
         durationHint={meeting.duration}
+        startAt={startAt}
+        fallbackSrc={features.has("audio-exports") ? audioExportUrl(meeting.id, "mp3") : undefined}
         onTime={setTime}
         onPlayingChange={setPlaying}
       />
