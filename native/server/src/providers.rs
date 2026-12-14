@@ -111,9 +111,33 @@ pub fn ollama_url(p: &Profile) -> String {
     p.ollama_url.clone().filter(|u| !u.is_empty()).unwrap_or_else(|| "http://localhost:11434".into()).trim_end_matches('/').to_string()
 }
 
+/// Ollama's own words when it stops a reply that keeps repeating itself.
+fn looped(err: &str) -> bool {
+    let e = err.to_ascii_lowercase();
+    e.contains("repeat limit") || e.contains("prediction aborted")
+}
+
 fn ollama_chat(p: &Profile, system: &str, user: &str, json_mode: bool, num_predict: Option<i64>) -> Result<String, String> {
+    match ollama_chat_once(p, system, user, json_mode, num_predict, false) {
+        // A small model (qwen2.5:1.5b) can loop on one line until Ollama aborts it; that used
+        // to fail the whole meeting. One more try with a stronger repeat penalty and a little
+        // more variety almost always gets through.
+        Err(e) if looped(&e) => {
+            eprintln!("ollama reply looped ({e}); trying once more with a repeat penalty");
+            ollama_chat_once(p, system, user, json_mode, num_predict, true)
+        }
+        other => other,
+    }
+}
+
+fn ollama_chat_once(p: &Profile, system: &str, user: &str, json_mode: bool, num_predict: Option<i64>, unstick: bool) -> Result<String, String> {
     let url = ollama_url(p);
     let mut options = json!({"num_ctx": p.num_ctx, "temperature": 0.1});
+    if unstick {
+        options["temperature"] = json!(0.4);
+        options["repeat_penalty"] = json!(1.3);
+        options["repeat_last_n"] = json!(256);
+    }
     if let Some(n) = num_predict {
         options["num_predict"] = json!(n);
     }
@@ -174,4 +198,16 @@ pub fn transcribe_chunk(p: &Profile, blob: Vec<u8>, model: &str, language: Optio
     let http = client(TIMEOUT)?;
     let task = if translate { "translations" } else { "transcriptions" };
     read(with_headers(p, http.post(format!("{url}/audio/{task}"))).multipart(form).send())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn looped_reply_is_recognised() {
+        assert!(looped("Ollama: prediction aborted, token repeat limit reached"));
+        assert!(!looped("Could not reach Ollama at http://ollama:11434: connection refused"));
+        assert!(!looped("Ollama: model 'x' not found"));
+    }
 }
