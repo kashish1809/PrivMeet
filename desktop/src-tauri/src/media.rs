@@ -94,6 +94,14 @@ pub fn prepare_environment() {
         };
         // Called before Tauri starts any thread, so nothing reads the environment meanwhile.
         std::env::set_var("GST_PLUGIN_FEATURE_RANK", ranks);
+        // Ranks alone were not enough: WebKit builds its GL video sink by name, and the
+        // crash came back on a later run. Without the GL sink no run crashed (camera, Share,
+        // recording); the cost is that live previews stay dark in this webview.
+        // shortcut: no camera/screen preview in the Linux app; drop this once WebKitGTK's
+        // GL upload stops crashing on this hardware (Mesa, USB UVC webcam).
+        if std::env::var_os("WEBKIT_GST_DISABLE_GL_SINK").is_none() {
+            std::env::set_var("WEBKIT_GST_DISABLE_GL_SINK", "1");
+        }
     }
 }
 

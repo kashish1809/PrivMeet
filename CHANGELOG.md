@@ -19,7 +19,7 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 
 ### Fixed
 - **Share works in the Linux desktop app, with the call's sound.** It used to crash the app. The app now draws video without GStreamer's OpenGL path, and adds an input called "PrivMeet system audio" (everything the computer plays), which Share records along with the picture. To record just one browser tab with its sound, open PrivMeet in Chromium and pick the tab with "Share tab audio"; the `.deb` now recommends Chromium and the Arch package suggests it.
-- **The camera showed nothing or crashed the Linux desktop app**, for the same OpenGL reason, and a webcam that only offers 30 frames a second was refused ("No camera was found"). Both are fixed.
+- **The camera crashed the Linux desktop app**, for the same OpenGL reason, and a webcam that only offers 30 frames a second was refused ("No camera was found"). Both are fixed. In the Linux desktop app the camera and shared-screen previews are not drawn (a note says so); the recording is unaffected, and the previews work in a browser.
 - **Background noise on the microphone is reduced**: hum, hiss and the room noise between sentences are cut before recording (More → "Reduce background noise", on by default).
 - **The backgrounds were blurry in the Linux desktop app.** They are drawn sharp again.
 - **A meeting was marked "the worker was killed or crashed" when it was not**: after the computer slept in the middle of processing, or after waiting more than 20 minutes behind long meetings. A meeting still being processed or waiting in line now stays as it is.
