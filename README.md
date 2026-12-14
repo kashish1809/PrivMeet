@@ -22,7 +22,7 @@ Self-hosted AI meeting notes. Upload or record a meeting and get back a transcri
 | RAM | 6 GB (low tier) | 8 GB+ (mid tier: speaker labels, a 3B model) |
 | CPU | 4 threads | 8+ threads |
 | GPU | none | NVIDIA with 4 GB+ VRAM and the NVIDIA Container Toolkit |
-| Disk | ~6 GB free (images and models) | more for long recordings |
+| Disk | ~12 GB free (images and models take about 10.5 GB) | more for long recordings |
 | Software | [Docker](https://docs.docker.com/get-docker/) with Compose v2 | |
 
 ## Quick start (Docker)
@@ -45,9 +45,16 @@ scripts/privmeet.sh up          # Linux / macOS: up | down | logs | update | sta
 Prefer an app? Install the desktop app from the [releases](https://github.com/kashish1809/PrivMeet/releases) (`.exe`/`.msi` for Windows, `.deb`/`.AppImage` for Linux, `.pkg.tar.zst` for Arch with `sudo pacman -U`). It starts and stops the Docker stack for you, runs the server version it was released with, and tells you when a newer release is out.
 
 ### The first run downloads models
-The first start pulls the Docker images, and the first meeting downloads its models, **about 2 GB in total on the low tier**:
-- the Whisper model for your tier, into the `data` volume
-- the Ollama LLM, into the `ollama` volume
+The first start pulls the Docker images, and the first meeting downloads its models: **about 5 GB to download and about 10.5 GB on disk on the low tier** (measured with v0.1.4):
+
+| What | Download | On disk |
+|---|---|---|
+| the `ollama/ollama` image | 3.5 GB | 8.6 GB |
+| the PrivMeet image | 0.25 GB | 0.9 GB |
+| the Ollama LLM (`qwen2.5:1.5b`), into the `ollama` volume | 1 GB | 1 GB |
+| the Whisper model for your tier (`base`), into the `data` volume | 0.08 GB | 0.08 GB |
+
+The higher tiers' models are larger; see the tier table.
 
 The speaker-diarization models (~35 MB) are already in the image.
 
