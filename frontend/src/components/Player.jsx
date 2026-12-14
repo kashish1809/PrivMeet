@@ -6,6 +6,7 @@ import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 
 import { duration as clock } from "../format";
 import { cx, focusRing, IconButton } from "../ui";
+import { mediaLength, mediaTime, resetClock, seekMedia } from "./mediaClock";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 const SKIP = 10;
@@ -39,8 +40,9 @@ function remember(key, value) {
  * progress line, which reads as a foreign object on every one of the four themes and ignores
  * the pixel font. These controls are built from the same components as the rest of the app.
  *
- * `audioRef` is the real <audio> element, so a caller keeps seeking with
- * `audioRef.current.currentTime = seconds`, as the transcript does.
+ * `audioRef` is the real <audio> element. Callers seek it with seekMedia() and read it with
+ * mediaTime() from mediaClock.js, which keep a recording whose clock does not start at 0 in
+ * step with the transcript.
  */
 export default function Player({
   audioRef,
@@ -68,8 +70,9 @@ export default function Player({
   // move these numbers too.
   const sync = useCallback(
     (node) => {
-      setTime(node.currentTime);
-      onTime?.(node.currentTime);
+      const now = mediaTime(node);
+      setTime(now);
+      onTime?.(now);
     },
     [onTime],
   );
@@ -96,20 +99,19 @@ export default function Player({
   const skip = (by) => {
     const node = el.current;
     if (!node) return;
-    const cap = Number.isFinite(node.duration) ? node.duration : length || Infinity;
-    node.currentTime = Math.min(Math.max(0, node.currentTime + by), cap);
+    seekMedia(node, Math.min(Math.max(0, mediaTime(node) + by), length || Infinity));
     sync(node);
   };
 
-  // A browser recording carries no duration in its header, so the element reports Infinity
-  // until the whole file has been fetched. The server already knows the real length, so it is
-  // used for the bar and for seeking; without it the bar sat at zero and never moved.
-  const length = total > 0 ? total : durationHint > 0 ? durationHint : 0;
+  // A browser recording carries no duration in its header: Chromium reports Infinity and
+  // WebKitGTK only what it has read so far ("01:03 / 00:01"). The server measured the file, so
+  // its length wins over a shorter or missing answer, for the bar and for seeking.
+  const length = mediaLength(total, durationHint);
 
   const seekTo = (fraction) => {
     const node = el.current;
     if (!node || length <= 0) return;
-    node.currentTime = Math.min(Math.max(0, fraction), 1) * length;
+    seekMedia(node, Math.min(Math.max(0, fraction), 1) * length);
     sync(node);
   };
 
@@ -141,7 +143,9 @@ export default function Player({
         preload="metadata"
         src={src}
         aria-label={label}
+        onLoadStart={(e) => resetClock(e.currentTarget)}
         onLoadedMetadata={(e) => {
+          sync(e.currentTarget); // reads the file's clock offset before anything seeks
           setTotal(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0);
           e.currentTarget.playbackRate = speed;
           e.currentTarget.volume = volume;
@@ -151,7 +155,9 @@ export default function Player({
         onSeeked={(e) => sync(e.currentTarget)}
         onProgress={(e) => {
           const ranges = e.currentTarget.buffered;
-          setBuffered(ranges.length ? ranges.end(ranges.length - 1) : 0);
+          const node = e.currentTarget;
+          const ahead = node.currentTime - mediaTime(node); // the file's clock offset
+          setBuffered(ranges.length ? Math.max(0, ranges.end(ranges.length - 1) - ahead) : 0);
         }}
         onPlay={() => setPlayState(true)}
         onPause={() => setPlayState(false)}
