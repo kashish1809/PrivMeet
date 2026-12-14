@@ -40,6 +40,7 @@ export function Dropdown({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(chosen);
   const [above, setAbove] = useState(false);
+  const [right, setRight] = useState(false);
   const button = useRef(null);
   const list = useRef(null);
   const root = useRef(null);
@@ -65,6 +66,8 @@ export function Dropdown({
     const box = button.current.getBoundingClientRect();
     const height = Math.min(list.current?.scrollHeight || 0, 256);
     setAbove(window.innerHeight - box.bottom < height + 8 && box.top > window.innerHeight - box.bottom);
+    // A list wider than its button, near the window's right edge, lines up on the right instead.
+    setRight(box.left + (list.current?.offsetWidth || 0) > window.innerWidth - 8);
   }, [open]);
 
   // Keep the active option in view while moving with the keyboard.
@@ -164,6 +167,7 @@ export function Dropdown({
           "absolute z-40 max-h-64 min-w-full overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-lg",
           "dark:border-zinc-700 dark:bg-zinc-900",
           above ? "bottom-full mb-1" : "top-full mt-1",
+          right ? "right-0" : "left-0",
           listClassName,
         )}
       >
