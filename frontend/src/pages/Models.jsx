@@ -68,7 +68,7 @@ function Choice({ name, checked, onPick, children }) {
   return (
     <label
       className={cx(
-        "flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition-colors",
+        "flex min-w-0 cursor-pointer flex-wrap items-center gap-3 rounded-xl border px-4 py-3 transition-colors",
         checked
           ? "border-primary-500 bg-primary-50 dark:border-primary-400 dark:bg-primary-950/60"
           : "border-zinc-200 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800/60",
@@ -90,7 +90,7 @@ function WhisperCard({ whisper, ram, onSave }) {
       <p className="px-5 pt-1 text-sm text-zinc-600 dark:text-zinc-400">
         Larger Whisper models hear more accurately but need more memory and time. A model downloads on first use.
       </p>
-      <fieldset className="mt-4 grid gap-2 px-5 sm:grid-cols-2">
+      <fieldset className="mt-4 grid min-w-0 gap-2 px-5 sm:grid-cols-2">
         <legend className="sr-only">Whisper model</legend>
         {whisper.sizes.map((w) => (
           <Choice key={w.name} name="whisper" checked={w.name === whisper.current} onPick={() => onSave({ whisper_model: w.name })}>
@@ -188,7 +188,7 @@ function SummariesCard({ ollama, pull, onSave, onDelete, onPull }) {
       ) : ollama.installed.length === 0 ? (
         <p className="mx-5 mt-4 text-sm text-zinc-600 dark:text-zinc-400">No models installed yet. Download one below.</p>
       ) : (
-        <fieldset className="mt-4 flex flex-col gap-2 px-5">
+        <fieldset className="mt-4 flex min-w-0 flex-col gap-2 px-5">
           <legend className="sr-only">Summary model</legend>
           {ollama.installed.map((m) => {
             const current = same(m.name, ollama.current);

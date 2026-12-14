@@ -55,7 +55,7 @@ function LivePanel({ s }) {
         ) : (
           <>
             <div className="rounded-xl bg-zinc-50 px-3 py-2 dark:bg-zinc-950">
-              <Waveform analyser={analyser} paused={s.phase !== "recording"} />
+              <Waveform analyser={analyser} paused={s.phase === "paused" || s.phase === "stopped"} />
             </div>
             <p className="text-sm text-zinc-600 dark:text-zinc-300">
               {s.phase === "recording"
@@ -196,6 +196,12 @@ export default function RecordLive() {
         </Notice>
       )}
       {s.share.error && <Notice tone={s.share.stream ? "info" : "error"}>{s.share.error}</Notice>}
+      {s.share.stream && s.share.system && (
+        <Notice tone="info">
+          Recording this computer&apos;s sound with the shared window: everything it plays, such as the meeting, is
+          recorded. Mute other apps while you record.
+        </Notice>
+      )}
       {!s.share.supported && (
         <Notice tone="info">
           Sharing a tab or window is not available in this browser or app window, so meeting audio from another tab
@@ -265,6 +271,7 @@ export default function RecordLive() {
         s={s}
         onDevice={rec.setMicDevice}
         onSystemAudio={rec.setSystemAudio}
+        onNoise={rec.setNoise}
         onDownload={rec.downloadBlob}
         onDiscard={() => {
           rec.reset();

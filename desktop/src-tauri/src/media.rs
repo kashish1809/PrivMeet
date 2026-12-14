@@ -17,7 +17,7 @@
 //!
 //! | | microphone, camera | screen capture (`getDisplayMedia`) |
 //! |---|---|---|
-//! | Linux, WebKitGTK 2.54 | granted, verified in the app window | in the API, the portal picker is untested |
+//! | Linux, WebKitGTK 2.54 | granted, verified in the app window | works with GL off (see `prepare_environment`): screen or window, video only; the sound comes from the system-audio input |
 //! | Linux, WebKitGTK < 2.48 | granted, verified | absent from the API; U1.3 falls back to mic-only |
 //! | Windows, WebView2 | granted, **not run on Windows yet** | WebView2's own picker, not this module |
 //! | macOS | not a target of the desktop app yet | — |
@@ -64,6 +64,88 @@ pub fn is_app_origin(url: &str) -> bool {
                 || rest.starts_with('#')
         }
         None => false,
+    }
+}
+
+/// Name and label of the input that carries this computer's sound on Linux.
+pub const SYSTEM_AUDIO_SOURCE: &str = "privmeet_system_audio";
+pub const SYSTEM_AUDIO_LABEL: &str = "PrivMeet_system_audio";
+
+/// The module id of the system-audio input this run created, to remove it on exit.
+static SYSTEM_AUDIO_MODULE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Environment the webview's processes must start with. Call first thing in `run()`,
+/// before any window exists: the WebKit web process inherits it.
+///
+/// Linux: WebKitGTK draws live video (the camera preview, a shared screen) through
+/// GStreamer's OpenGL elements. On the 5.7 GB test laptop (Mesa, a USB UVC webcam) those
+/// crashed the web process in `gst_gl_upload_perform_with_buffer`, or left the camera tile
+/// black, and Share crashed the same way. With the GL elements ranked out, GStreamer uses
+/// its software path: camera preview, Share and recording all worked, with no crash.
+/// A user's own GST_PLUGIN_FEATURE_RANK is kept and ours appended.
+pub fn prepare_environment() {
+    #[cfg(target_os = "linux")]
+    {
+        const NO_GL: &str = "glupload:NONE,glimagesink:NONE,gldownload:NONE,glcolorconvert:NONE";
+        let ranks = match std::env::var("GST_PLUGIN_FEATURE_RANK") {
+            Ok(v) if v.contains("glupload") => v,
+            Ok(v) if !v.trim().is_empty() => format!("{v},{NO_GL}"),
+            _ => NO_GL.to_string(),
+        };
+        // Called before Tauri starts any thread, so nothing reads the environment meanwhile.
+        std::env::set_var("GST_PLUGIN_FEATURE_RANK", ranks);
+        // Ranks alone were not enough: WebKit builds its GL video sink by name, and the
+        // crash came back on a later run. Without the GL sink no run crashed (camera, Share,
+        // recording); the cost is that live previews stay dark in this webview.
+        // shortcut: no camera/screen preview in the Linux app; drop this once WebKitGTK's
+        // GL upload stops crashing on this hardware (Mesa, USB UVC webcam).
+        if std::env::var_os("WEBKIT_GST_DISABLE_GL_SINK").is_none() {
+            std::env::set_var("WEBKIT_GST_DISABLE_GL_SINK", "1");
+        }
+    }
+}
+
+/// Linux: make this computer's sound a microphone-like input called
+/// "PrivMeet_system_audio" (a PipeWire/PulseAudio remap of the speakers' monitor).
+///
+/// Why: WebKitGTK's screen sharing gives video only, and it lists no monitor sources, so
+/// the page could not record a call's sound. A remapped source is an ordinary input: the
+/// Record page opens it next to the microphone when sharing, and mixes it in. Removed again
+/// by `stop_system_audio` on exit. Without `pactl` nothing happens and Share stays
+/// video-only, as before.
+/// shortcut: follows the default output at start-up only; a headset plugged in later is not
+/// heard until the app restarts. Upgrade by remapping `@DEFAULT_MONITOR@` once PipeWire's
+/// pulse layer resolves it inside module arguments.
+pub fn start_system_audio() {
+    #[cfg(target_os = "linux")]
+    {
+        use std::process::Command;
+        let out = |args: &[&str]| -> Option<String> {
+            let o = Command::new("pactl").args(args).output().ok()?;
+            o.status.success().then(|| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        };
+        let Some(sources) = out(&["list", "short", "sources"]) else { return };
+        if sources.lines().any(|l| l.split_whitespace().nth(1) == Some(SYSTEM_AUDIO_SOURCE)) {
+            return; // left by a run that did not exit cleanly: reuse it
+        }
+        let Some(sink) = out(&["get-default-sink"]).filter(|s| !s.is_empty()) else { return };
+        let master = format!("master={sink}.monitor");
+        let name = format!("source_name={SYSTEM_AUDIO_SOURCE}");
+        let props = format!("source_properties=device.description={SYSTEM_AUDIO_LABEL}");
+        match out(&["load-module", "module-remap-source", &master, &name, &props]) {
+            Some(id) if !id.is_empty() => {
+                *SYSTEM_AUDIO_MODULE.lock().unwrap_or_else(|p| p.into_inner()) = Some(id);
+            }
+            _ => eprintln!("PrivMeet: could not add the system-audio input; Share records no sound"),
+        }
+    }
+}
+
+/// Remove the input `start_system_audio` added. Called when the app exits.
+pub fn stop_system_audio() {
+    #[cfg(target_os = "linux")]
+    if let Some(id) = SYSTEM_AUDIO_MODULE.lock().unwrap_or_else(|p| p.into_inner()).take() {
+        let _ = std::process::Command::new("pactl").args(["unload-module", &id]).status();
     }
 }
 

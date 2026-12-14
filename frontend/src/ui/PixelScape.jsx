@@ -27,6 +27,28 @@ import { applyTheme } from "./useTheme";
  */
 
 const PX = 4; // CSS pixels per art pixel
+
+/**
+ * Draw art at w x h pixels with `paint`, then copy it onto the visible canvas scaled by whole
+ * numbers with smoothing off, sized to exactly w*PX by h*PX CSS pixels. Scaling with CSS
+ * `image-rendering: pixelated` alone is ignored by WebKitGTK's compositor, which blurred the
+ * landscapes in the Linux desktop app. Returns what `paint` returns.
+ */
+function paintCrisp(c, w, h, paint) {
+  const art = document.createElement("canvas");
+  art.width = w;
+  art.height = h;
+  const out = paint(art.getContext("2d"));
+  const k = PX * Math.max(1, Math.round(window.devicePixelRatio || 1));
+  c.width = w * k;
+  c.height = h * k;
+  c.style.width = `${w * PX}px`;
+  c.style.height = `${h * PX}px`;
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.drawImage(art, 0, 0, w * k, h * k);
+  return out;
+}
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 const dither = (x, y) => BAYER[((y & 3) << 2) | (x & 3)];
 
@@ -1975,19 +1997,17 @@ export function PixelStars({ className }) {
     const draw = () => {
       const c = canvas.current;
       const dark = document.documentElement.classList.contains("dark");
-      const w = Math.max(10, Math.round(el.clientWidth / PX));
-      const h = Math.max(10, Math.round(el.clientHeight / PX));
-      c.width = w;
-      c.height = h;
-      const g = c.getContext("2d");
-      g.clearRect(0, 0, w, h);
+      const w = Math.max(10, Math.ceil(el.clientWidth / PX)); // up: always cover the box
+      const h = Math.max(10, Math.ceil(el.clientHeight / PX));
       if (!dark) {
+        paintCrisp(c, w, h, () => {});
         setTwinkles([]);
         return;
       }
       const star = palette().star;
       const rand = rng(97);
       const tw = [];
+      paintCrisp(c, w, h, (g) => {
       for (let i = 0; i < w * h * 0.004; i += 1) {
         const x = Math.floor(rand() * w);
         const y = Math.floor(rand() ** 0.7 * h); // more stars lower down, toward the horizon
@@ -2003,6 +2023,7 @@ export function PixelStars({ className }) {
         }
         if (tw.length < 14 && rand() < 0.02) tw.push({ x, y, w, h, delay: (rand() * 3).toFixed(2) });
       }
+      });
       setTwinkles(tw);
     };
     draw();
@@ -2104,14 +2125,11 @@ export function PixelScape({ scene: kind = "lake", seed = 11, orbX = 0.68, class
     if (!el) return undefined;
     let last = "";
     const draw = () => {
-      const w = Math.max(40, Math.round(el.clientWidth / PX));
-      const h = Math.max(20, Math.round(el.clientHeight / PX));
+      const w = Math.max(40, Math.ceil(el.clientWidth / PX)); // up: always cover the box
+      const h = Math.max(20, Math.ceil(el.clientHeight / PX));
       if (`${w}x${h}` === last) return; // same art size: nothing to redraw
       last = `${w}x${h}`;
-      const c = canvas.current;
-      c.width = w;
-      c.height = h;
-      const overlays = render(c.getContext("2d"), w, h, seed, { scene: kind, orbX }, palette());
+      const overlays = paintCrisp(canvas.current, w, h, (g) => render(g, w, h, seed, { scene: kind, orbX }, palette()));
       setScene({ w, h, ...overlays });
     };
     draw();

@@ -36,7 +36,7 @@ const FILLER: &[&str] = &[
     "thank you", "thanks", "thank you very much", "thanks for watching", "thank you for watching", "bye", "you",
     "okay", "ok", "subtitles by the amaraorg community",
 ];
-const FILLER_MAX_SECONDS: f64 = 2.0;
+const FILLER_MAX_SECONDS: f64 = 3.0;
 const FILLER_MIN_GAP: f64 = 3.0;
 
 fn is_filler(text: &str) -> bool {
@@ -44,19 +44,33 @@ fn is_filler(text: &str) -> bool {
     FILLER.contains(&t.trim())
 }
 
-/// Drop what Whisper writes into silence: a segment too short to hold speech, and a lone
-/// filler line ("Thank you.") stranded at the end after a gap. A real one mid-meeting stays.
+/// Drop what Whisper writes into silence: a segment too short to hold speech, and a filler
+/// line ("you", "Thank you.") standing alone, with at least FILLER_MIN_GAP of silence on both
+/// sides (or the recording's start or end). A filler said in conversation sits next to other
+/// speech and stays. Cloud transcription needs this most: it runs no voice activity detection,
+/// and Groq turned two minutes of silence into a 2.1 s "you" every 30 s.
 pub fn clean(segments: Vec<Seg>) -> Vec<Seg> {
-    let mut kept: Vec<Seg> = segments.into_iter().filter(|s| s.end - s.start >= MIN_SECONDS).collect();
-    while let Some(last) = kept.last() {
-        let gap = if kept.len() > 1 { last.start - kept[kept.len() - 2].end } else { 0.0 };
-        if is_filler(&last.text) && last.end - last.start <= FILLER_MAX_SECONDS && (gap >= FILLER_MIN_GAP || kept.len() == 1) {
-            kept.pop();
-            continue;
-        }
-        break;
-    }
-    kept
+    let kept: Vec<Seg> = segments.into_iter().filter(|s| s.end - s.start >= MIN_SECONDS).collect();
+    let n = kept.len();
+    let lone = |i: usize| {
+        let before = if i == 0 { f64::INFINITY } else { kept[i].start - kept[i - 1].end };
+        let after = if i + 1 == n { f64::INFINITY } else { kept[i + 1].start - kept[i].end };
+        before >= FILLER_MIN_GAP && after >= FILLER_MIN_GAP
+    };
+    let drop: Vec<bool> = (0..n)
+        .map(|i| is_filler(&kept[i].text) && kept[i].end - kept[i].start <= FILLER_MAX_SECONDS && lone(i))
+        .collect();
+    kept.into_iter().zip(drop).filter(|(_, d)| !d).map(|(s, _)| s).collect()
+}
+
+/// A cloud transcript line that is Whisper hearing words in silence. Cloud providers run no
+/// voice activity detection, so two minutes of silence came back from Groq as four
+/// 30-second lines of "you". Whisper's own rule (no speech likely and low confidence), plus:
+/// a filler line the provider thinks may be silence, or one far too long to be spoken.
+fn cloud_silence(text: &str, seconds: f64, no_speech: Option<f64>, avg_logprob: Option<f64>) -> bool {
+    let nsp = no_speech.unwrap_or(0.0);
+    let low_confidence = avg_logprob.is_some_and(|l| l < -1.0);
+    (nsp > 0.6 && low_confidence) || (is_filler(text) && (nsp > 0.3 || seconds > 8.0))
 }
 
 /// The cloud model when the account offers no choice.
@@ -359,6 +373,9 @@ pub fn cloud(wav: &Path, p: &Profile, prompt: &str, lang: Lang, on_progress: &(d
         for s in segs {
             let (Some(a), Some(b)) = (s["start"].as_f64(), s["end"].as_f64()) else { continue };
             let text = s["text"].as_str().unwrap_or("").trim().to_string();
+            if cloud_silence(&text, b - a, s["no_speech_prob"].as_f64(), s["avg_logprob"].as_f64()) {
+                continue;
+            }
             if !text.is_empty() {
                 let (start, stop) = (offset + a, offset + b);
                 out.push(Seg { start, end: stop.max(start), text });
@@ -413,11 +430,27 @@ mod tests {
     }
 
     #[test]
+    fn cloud_silence_lines_are_dropped() {
+        assert!(cloud_silence("you", 30.0, None, None)); // Groq on two minutes of silence
+        assert!(cloud_silence(" Thank you.", 1.5, Some(0.45), Some(-0.4)));
+        assert!(cloud_silence("Let's ship it on Friday.", 4.0, Some(0.9), Some(-1.4)));
+        assert!(!cloud_silence("Thank you.", 1.2, Some(0.05), Some(-0.3)), "a real thank-you stays");
+        assert!(!cloud_silence("Let's ship it on Friday.", 4.0, Some(0.7), Some(-0.5)), "confident speech stays");
+        assert!(!cloud_silence("We agreed on the budget.", 12.0, None, None), "a long real line stays");
+    }
+
+    #[test]
     fn drops_silence_lines() {
         let out = clean(vec![s(0.0, 5.0, "Real talk."), s(5.0, 5.1, "blip"), s(9.0, 10.0, "Thank you.")]);
         assert_eq!(out.len(), 1);
         let keep = clean(vec![s(0.0, 5.0, "Hello."), s(5.5, 6.5, "Thank you."), s(7.0, 9.0, "More talk.")]);
         assert_eq!(keep.len(), 3);
+        // Groq on two minutes of silence: a 2.1 s "you" every 30 s, all of them gone
+        let silence = clean((0..4).map(|k| s(30.0 * k as f64, 30.0 * k as f64 + 2.1, "you")).collect());
+        assert!(silence.is_empty(), "{}", silence.len());
+        // a lone "Okay." between two stretches of talk, 4 s apart, is silence; a real line is not
+        let mid = clean(vec![s(0.0, 5.0, "We start."), s(9.0, 10.0, "Okay."), s(14.0, 18.0, "Next item.")]);
+        assert_eq!(mid.iter().map(|x| x.text.as_str()).collect::<Vec<_>>(), ["We start.", "Next item."]);
     }
 
     /// Real Whisper `base` on a short sample: runs only when the sample and the model are on

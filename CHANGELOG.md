@@ -6,6 +6,38 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-15
+**Share with sound and a working camera in the Linux desktop app, steadier processing, and many small fixes.** Tested on the release build with Groq: all ten file formats, ten uploads at once, five 5-minute recordings, over 40,000 requests under load with no errors, every meeting feature, cancel, backup and restore, and the recorder (camera, Share with sound) in the Linux desktop app's engine.
+
+### Install
+- **From 0.1.3 or 0.1.4:** Settings → Updates → **Update to v0.1.6**, or the **Update now** button on the start screen. Meetings and settings are kept.
+- **Windows 10 / 11:** `PrivMeet_0.1.6_x64-setup.exe` or `PrivMeet_0.1.6_x64_en-US.msi`.
+- **Linux, one command:** `curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh`.
+- **Debian / Ubuntu:** `sudo apt install ./PrivMeet_0.1.6_amd64.deb`. **Other distributions:** `PrivMeet_0.1.6_amd64.AppImage`.
+- **Arch, CachyOS, Manjaro, EndeavourOS:** `sudo pacman -U privmeet-bin-0.1.6-1-x86_64.pkg.tar.zst`.
+- **Docker only:** `docker compose pull && docker compose up -d`. Images: `ghcr.io/kashish1809/privmeet:0.1.6` (CPU) and `:0.1.6-gpu` (NVIDIA).
+
+### Fixed
+- **Share works in the Linux desktop app, with the call's sound.** It used to crash the app. The app now draws video without GStreamer's OpenGL path, and adds an input called "PrivMeet system audio" (everything the computer plays), which Share records along with the picture. To record just one browser tab with its sound, open PrivMeet in Chromium and pick the tab with "Share tab audio"; the `.deb` now recommends Chromium and the Arch package suggests it.
+- **The camera crashed the Linux desktop app**, for the same OpenGL reason, and a webcam that only offers 30 frames a second was refused ("No camera was found"). Both are fixed. In the Linux desktop app the camera and shared-screen previews are not drawn (a note says so); the recording is unaffected, and the previews work in a browser.
+- **Background noise on the microphone is reduced**: hum, hiss and the room noise between sentences are cut before recording (More → "Reduce background noise", on by default).
+- **The backgrounds were blurry in the Linux desktop app.** They are drawn sharp again.
+- **A meeting was marked "the worker was killed or crashed" when it was not**: after the computer slept in the middle of processing, or after waiting more than 20 minutes behind long meetings. A meeting still being processed or waiting in line now stays as it is.
+- **One network blip or rate limit from a cloud provider failed the whole meeting.** Transcription, summaries and questions sent to Groq, OpenAI or another cloud provider are now tried again after a dropped connection, a rate limit (429) or a server error, waiting as long as the provider asks.
+- **Silence was transcribed as "you"** by cloud transcription (two minutes of silence gave four lines of "you"). Words a provider hears in silence are now dropped, and a lone "Thank you." or "you" with silence around it is dropped anywhere in a recording, not only at the end.
+- **The Live audio waveform stayed empty until Record was pressed.** It now shows the microphone as soon as the Record page opens.
+- **Settings scrolled sideways on a phone** when a cloud model with a long name was chosen.
+- **A local summary that got stuck repeating itself failed the whole meeting.** PrivMeet now tries once more with a repeat penalty, and if the summary still fails, the meeting says its transcript is ready and points to **Regenerate summary**, which redoes only the summary.
+- **A damaged file was accepted and then failed with a wall of ffmpeg output.** A file that does not decode to any sound is refused at upload, and a file that fails later says "This file could not be read as audio: it may be damaged or cut short."
+- A recording with no speech (silence, music) now says "No speech was found in this recording" instead of "No summary was written".
+- **Settings recommended an old model for OpenAI, Anthropic and Gemini accounts** (the first match alphabetically, such as Claude 3.5 Haiku or Gemini 1.5 Flash), so summaries could fail. It now picks the newest stable model the account offers, and lists Gemini's models by their plain names.
+- The Models page no longer scrolls sideways on a phone.
+- The audio player shows a recording's real length and seeks correctly, and plays the server's MP3 copy where WebKit cannot seek a browser recording.
+- Every dropdown, including playback speed, is drawn in the app's theme and stays inside the window.
+- The desktop app says "your user can't use Docker" when that is the problem, instead of "Docker is not running", and names each image while the first download runs.
+- The desktop app's first-run disk check asks for 12 GB, the real size of the first download and models, and the docs give the real sizes.
+- The upload area's hidden file input has a name for screen readers.
+
 ## [0.1.4] - 2026-12-14
 **Recording works in the Linux desktop app and is smooth on low-end machines.** A fix release on top of 0.1.3.
 

@@ -6,6 +6,18 @@ import { MicOff, MonitorUp, VolumeX } from "lucide-react";
 
 import { cx } from "../ui";
 import { LevelMeter } from "./meters";
+import { webkitGtk } from "./session";
+
+/** The Linux desktop app draws no live video (its webview runs without the GL video path,
+ *  which crashed), so a camera or shared screen would show a dark box: say so instead. */
+function NoPreview({ what }) {
+  if (!webkitGtk) return null;
+  return (
+    <p className="absolute inset-x-4 top-1/2 -translate-y-1/2 text-center text-xs text-zinc-300">
+      {what} preview isn&apos;t shown in the Linux desktop app. Recording works.
+    </p>
+  );
+}
 
 /** <video> bound to a MediaStream (srcObject cannot be set through a prop). */
 function StreamVideo({ stream, mirror, className, label }) {
@@ -39,7 +51,10 @@ export function YouTile({ name = "You", analyser, muted, cameraStream, cameraOn 
   return (
     <div ref={tile} className={cx(frame, "border-zinc-800 transition-shadow duration-150")}>
       {cameraOn && cameraStream ? (
-        <StreamVideo stream={cameraStream} mirror label="Your camera" />
+        <>
+          <StreamVideo stream={cameraStream} mirror label="Your camera" />
+          <NoPreview what="Camera" />
+        </>
       ) : (
         <div className="absolute inset-0 flex items-center justify-center">
           <span
@@ -84,6 +99,7 @@ export function ShareTile({ stream, hasAudio, onStop }) {
   return (
     <div className={cx(frame, "border-zinc-800")}>
       <StreamVideo stream={stream} label={`Shared: ${label}`} className="object-contain" />
+      <NoPreview what="Screen" />
       <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-3 py-2 text-sm">
         <span className="flex min-w-0 items-center gap-1.5 font-medium">
           <MonitorUp className="size-4 shrink-0" aria-hidden="true" />

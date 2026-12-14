@@ -95,7 +95,7 @@ const IS_ASR = /whisper|transcrib|speech|stt/i;
 // list the account itself returned, so nothing is ever chosen that the account cannot use.
 // Chat models good at summarising, cheapest first where quality allows.
 const PREFERRED = {
-  openai: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o", "gpt-4.1"],
+  openai: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-5-mini", "gpt-4o", "gpt-4.1"],
   anthropic: ["haiku", "sonnet"],
   gemini: ["flash", "pro"],
   groq: ["llama-3.3-70b-versatile", "gpt-oss-120b", "gpt-oss-20b", "llama-3.1-8b-instant", "qwen", "llama"],
@@ -108,15 +108,43 @@ const FAMILIES = ["gpt-oss", "gpt-4", "gpt-5", "qwen", "llama", "mistral", "mixt
 // Names that are not chat models, so never offer them as the one that writes the notes.
 // orpheus and playai are speech, prompt-guard and safeguard are classifiers.
 const NOT_CHAT =
-  /embed|whisper|tts|audio|image|vision-only|moderation|rerank|guard|dall-e|sora|orpheus|playai|speech/i;
+  /embed|whisper|tts|audio|image|vision-only|moderation|rerank|guard|dall-e|sora|orpheus|playai|speech|realtime|transcribe|imagen|veo|aqa/i;
+// Variants that may vanish or behave oddly: chosen only when nothing steadier matches.
+const UNSTEADY = /preview|exp|experimental|thinking|lite|live|search|computer-use|-latest$/i;
+
+/** The numbers in a model id, for "newest first": version numbers, then any date, so
+ *  claude-haiku-4-5-20251001 -> [4, 5, 20251001] and a date never outranks a version. */
+function versionOf(id) {
+  const nums = (id.match(/\d+/g) || []).map(Number);
+  return { version: nums.filter((n) => n < 1000), date: nums.filter((n) => n >= 1000) };
+}
+
+/** Compare two number lists, the larger first; a missing part counts as lower. */
+function byNumbers(x, y) {
+  for (let i = 0; i < Math.max(x.length, y.length); i += 1) {
+    if ((x[i] ?? -1) !== (y[i] ?? -1)) return (y[i] ?? -1) - (x[i] ?? -1);
+  }
+  return 0;
+}
+
+/** The newest steady model of a group of matches, so an account listing both claude-3-5-haiku
+ *  and claude-haiku-4-5 gets the newer one (alphabetical order chose the older, often retired). */
+function newest(ids) {
+  const steady = ids.filter((m) => !UNSTEADY.test(m));
+  const pool = steady.length ? steady : ids;
+  return [...pool].sort((a, b) => {
+    const [x, y] = [versionOf(a), versionOf(b)];
+    return byNumbers(x.version, y.version) || byNumbers(x.date, y.date) || a.length - b.length; // "gpt-4o-mini" before "gpt-4o-mini-2024-07-18" when equal
+  })[0];
+}
 
 /** The model to use when the user has not chosen one: a preferred id the account offers,
  *  else its first chat model. Returns "" when the list has nothing usable. */
 function pickModel(models, provider) {
   const chat = (models || []).filter((m) => !NOT_CHAT.test(m));
   for (const want of [...(PREFERRED[provider] || []), ...FAMILIES]) {
-    const hit = chat.find((m) => m.toLowerCase().includes(want.toLowerCase()));
-    if (hit) return hit;
+    const hits = chat.filter((m) => m.toLowerCase().includes(want.toLowerCase()));
+    if (hits.length) return newest(hits);
   }
   return chat[0] || "";
 }
@@ -1224,12 +1252,15 @@ export default function Settings() {
 
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
         <SettingsIcon className="size-6 text-primary-600 dark:text-primary-400" aria-hidden="true" />
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">Settings</h1>
         {system && (
-          <Badge tone="primary" className="ml-auto">
-            {system.tier} tier · {system.llm_model || "no model"}
+          // A cloud model id ("openai/gpt-oss-120b") made this wider than a phone: shorten it.
+          <Badge tone="primary" className="ml-auto min-w-0 max-w-full">
+            <span className="truncate" title={`${system.tier} tier · ${system.llm_model || "no model"}`}>
+              {system.tier} tier · {system.llm_model || "no model"}
+            </span>
           </Badge>
         )}
       </div>

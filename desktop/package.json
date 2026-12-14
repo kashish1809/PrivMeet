@@ -1,7 +1,7 @@
 {
   "name": "privmeet-desktop",
   "private": true,
-  "version": "0.1.4",
+  "version": "0.1.6",
   "description": "PrivMeet desktop shell: a Tauri 2 window around the launcher page and the local stack",
   "scripts": {
     "tauri": "tauri",

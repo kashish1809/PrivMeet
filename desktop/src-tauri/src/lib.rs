@@ -46,6 +46,8 @@ fn app_info() -> AppInfo {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Before any window: the webview's processes inherit it (camera and Share on Linux).
+    media::prepare_environment();
     tauri::Builder::default()
         // Must come first: the plugin has to decide there is already a PrivMeet before the
         // rest of the app is set up, otherwise a second launch starts a second stack.
@@ -91,6 +93,8 @@ pub fn run() {
         // inside the window; media.rs grants that to 127.0.0.1:8000 only.
         .setup(|app| {
             media::install(app.handle());
+            // This computer's sound as an input, for Share on Linux; removed on exit.
+            std::thread::spawn(media::start_system_audio);
             window_title::install(app.handle());
             tray::install(app.handle());
             Ok(())
@@ -110,6 +114,11 @@ pub fn run() {
                 }
             }
         })
-        .run(tauri::generate_context!())
-        .expect("error while running PrivMeet");
+        .build(tauri::generate_context!())
+        .expect("error while building PrivMeet")
+        .run(|_app, event| {
+            if let tauri::RunEvent::Exit = event {
+                media::stop_system_audio();
+            }
+        });
 }

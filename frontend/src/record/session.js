@@ -28,6 +28,15 @@ export function extensionFor(type, video) {
   return ".webm";
 }
 
+/**
+ * WebKitGTK: the Linux desktop app's webview (and GNOME Web). Its screen sharing gives
+ * video only, never a tab's or the system's sound, so the recorder adds the computer's
+ * sound from an input instead (systemAudioInput). The desktop app starts WebKit with
+ * GStreamer's GL elements off; with them on, sharing and the camera crashed the page.
+ */
+const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+export const webkitGtk = /Linux/.test(ua) && /AppleWebKit/.test(ua) && !/Chrome|Chromium|Android/.test(ua);
+
 function defaultTitle(now = new Date()) {
   return formatTitle(readPrefs().titleFormat, now); // Settings -> General -> Default title
 }
@@ -42,8 +51,10 @@ function initial() {
     mic: { status: "off", error: "", deviceId: prefs.mic, devices: [] }, // off | asking | on | error
     muted: false,
     camera: { on: false, stream: null, error: "", wanted: prefs.camera },
-    share: { stream: null, hasAudio: false, error: "", supported: !!navigator.mediaDevices?.getDisplayMedia },
+    // system: the share's sound comes from the computer's output, not from the share itself
+    share: { stream: null, hasAudio: false, system: false, error: "", supported: !!navigator.mediaDevices?.getDisplayMedia },
     systemAudio: prefs.systemAudio,
+    noise: prefs.noise, // reduce background noise on the microphone
     videoRecorded: false, // decided at Start: camera on then = a video file
     direct: false, // true when the audio engine would not start and the mic is recorded as is
     blob: null, // the finished recording, kept until the upload succeeds
@@ -89,8 +100,17 @@ let starting = false; // start() is waiting for the audio engine: ignore more cl
 let watchdog = null;
 
 export function getMixer() {
-  if (!mixer) mixer = createMixer();
+  if (!mixer) {
+    mixer = createMixer();
+    mixer.setNoiseReduction(state.noise);
+  }
   return mixer;
+}
+
+export function setNoise(on) {
+  writePref(KEYS.noise, on);
+  getMixer().setNoiseReduction(on);
+  set({ noise: on });
 }
 
 const stopTracks = (stream) => stream?.getTracks().forEach((t) => t.stop());
@@ -194,11 +214,18 @@ export async function toggleCamera() {
   if (cameraBusy) return; // a slow camera: a second click would open (and leak) a second stream
   cameraBusy = true;
   try {
-    // 360p at 15 fps: enough for a meeting recording, and a low-end CPU (or WebKitGTK's
-    // software colour conversion) keeps up. 720p made the whole page stutter there.
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 24 } },
-    });
+    // Ask for 360p at 15 fps, as "ideal" only: a low-end CPU keeps up, and an ideal can never
+    // make a camera refuse. A hard limit did: a webcam that offers only 30 fps answered
+    // "max: 24" with OverconstrainedError in WebKitGTK, shown as "No camera was found".
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 15 } },
+      });
+    } catch (e) {
+      if (e?.name !== "OverconstrainedError") throw e;
+      stream = await navigator.mediaDevices.getUserMedia({ video: true }); // whatever it offers
+    }
     set((s) => ({ camera: { ...s.camera, on: true, stream, error: "" } }));
   } catch (e) {
     set((s) => ({ camera: { ...s.camera, on: false, error: mediaError(e, "Camera") } }));
@@ -207,10 +234,30 @@ export async function toggleCamera() {
   }
 }
 
+let systemStream = null; // the computer's sound, opened while a share without its own audio runs
+
 function endShare() {
   stopTracks(state.share.stream);
+  stopTracks(systemStream);
+  systemStream = null;
   getMixer().setShare(null);
-  set((s) => ({ share: { ...s.share, stream: null, hasAudio: false } }));
+  set((s) => ({ share: { ...s.share, stream: null, hasAudio: false, system: false } }));
+}
+
+/** The input that carries this computer's sound: the desktop app's "PrivMeet_system_audio"
+ *  on Linux, else a speaker monitor where the browser lists one (Firefox on Linux). Opened
+ *  raw: echo cancellation would cut the meeting's voices whenever the user talks. */
+async function systemAudioInput() {
+  try {
+    const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
+    const pick = inputs.find((d) => /privmeet.system.audio/i.test(d.label)) || inputs.find((d) => /monitor/i.test(d.label));
+    if (!pick) return null;
+    return await navigator.mediaDevices.getUserMedia({
+      audio: { deviceId: { exact: pick.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+  } catch {
+    return null; // no such input, or it would not open: the share stays picture-only
+  }
 }
 
 export async function toggleShare() {
@@ -223,14 +270,27 @@ export async function toggleShare() {
   }
   await getMixer().resume();
   try {
-    const stream = await navigator.mediaDevices.getDisplayMedia({
-      video: true,
-      // Raw audio: echo cancellation would cut the meeting audio whenever the user talks.
-      audio: state.systemAudio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false,
-      systemAudio: state.systemAudio ? "include" : "exclude", // Chrome: offer "Also share system audio"
-      selfBrowserSurface: "exclude", // do not offer this very tab
-    });
-    const hasAudio = getMixer().setShare(stream);
+    // WebKitGTK shares no sound and answers any audio request after the user has picked a
+    // screen with OverconstrainedError, and a second try is refused (it needs a fresh
+    // click). So ask it for the picture only; the sound comes from systemAudioInput below.
+    const stream = await navigator.mediaDevices.getDisplayMedia(
+      webkitGtk
+        ? { video: true }
+        : {
+            video: true,
+            // Raw audio: echo cancellation would cut the meeting audio whenever the user talks.
+            audio: state.systemAudio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false,
+            systemAudio: state.systemAudio ? "include" : "exclude", // Chrome: offer "Also share system audio"
+            selfBrowserSurface: "exclude", // do not offer this very tab
+          },
+    );
+    let hasAudio = getMixer().setShare(stream);
+    let system = false;
+    // WebKitGTK and Firefox on Linux share the picture only: record the computer's sound.
+    if (!hasAudio && state.systemAudio) {
+      systemStream = await systemAudioInput();
+      if (systemStream) hasAudio = system = getMixer().setShare(systemStream);
+    }
     // The browser's own "Stop sharing" bar ends the track without telling us otherwise.
     stream.getVideoTracks()[0]?.addEventListener("ended", endShare);
     set((s) => ({
@@ -238,10 +298,12 @@ export async function toggleShare() {
         ...s.share,
         stream,
         hasAudio,
-        error:
-          state.systemAudio && !hasAudio
-            ? "No audio is shared. To record a meeting tab, share it again and tick “Share tab audio”."
-            : "",
+        system,
+        error: !state.systemAudio || hasAudio
+          ? ""
+          : webkitGtk
+            ? "No sound is shared: the computer's sound input is missing. Restart PrivMeet, or record in Chrome or Chromium, where Share can include a tab's sound."
+            : "No audio is shared. To record a meeting tab, share it again and tick “Share tab audio”.",
       },
     }));
   } catch (e) {

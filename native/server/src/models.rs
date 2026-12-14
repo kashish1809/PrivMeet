@@ -275,7 +275,10 @@ pub async fn settings_test(State(app): State<AppState>, body: Bytes) -> Response
         }
         match providers::get(&p, "/models", Duration::from_secs(15)) {
             Ok(data) => {
-                let mut ids: Vec<String> = data["data"].as_array().into_iter().flatten().filter_map(|m| m["id"].as_str().filter(|n| !n.is_empty()).map(String::from)).collect();
+                // Gemini lists "models/gemini-2.5-flash"; its chat endpoint takes the plain id.
+                let mut ids: Vec<String> = data["data"].as_array().into_iter().flatten()
+                    .filter_map(|m| m["id"].as_str().map(|n| n.strip_prefix("models/").unwrap_or(n)).filter(|n| !n.is_empty()).map(String::from))
+                    .collect();
                 ids.sort();
                 ids.dedup();
                 // only asked once the key is known to work, and never allowed to fail the test
