@@ -19,7 +19,7 @@ use tokio::net::TcpStream;
 use tokio::process::{Child, Command};
 use tokio::sync::OnceCell;
 
-use crate::preflight::PullCount;
+use crate::preflight::{image_event, ImageState, PullCount};
 
 /// Compose project name, so `up`/`down`/`logs` always address the same stack.
 pub const PROJECT: &str = "privmeet";
@@ -361,6 +361,13 @@ struct PullProgress {
     total: usize,
 }
 
+/// One image starting or finishing, sent to the launcher as `pull-image` for its log.
+#[derive(Serialize, Clone)]
+struct PullImage {
+    image: String,
+    state: ImageState,
+}
+
 /// Download the images, telling the launcher how many parts are here. Compose prints plain
 /// lines when its output is not a terminal; the launcher never sees them unless it fails.
 /// Returns a note for the log when it fell back to the CPU image, else an empty string.
@@ -387,6 +394,8 @@ async fn pull_once(app: &AppHandle) -> Result<(), String> {
         if count.read(&line) {
             let (done, total) = count.counts();
             let _ = app.emit("pull-progress", PullProgress { done, total });
+        } else if let Some((image, state)) = image_event(&line).filter(|(_, s)| *s != ImageState::Failed) {
+            let _ = app.emit("pull-image", PullImage { image, state });
         } else if !line.trim().is_empty() {
             last.push(line.trim().to_string());
             if last.len() > 5 {

@@ -504,7 +504,7 @@ async function run({ accepted = false } = {}) {
     if (!already.running) {
       setTitle("Starting PrivMeet");
       if (check.first_run) {
-        setStatus("Downloading PrivMeet (about 2 GB)…");
+        setStatus("Downloading PrivMeet (several GB on the first start)…");
         const note = await invoke("pull_backend");
         if (note) appendLog(note); // the GPU image is not out yet: it runs on the CPU one
       }
@@ -846,8 +846,23 @@ el.aboutHome.addEventListener("click", async () => {
   }
 });
 
+// The images being downloaded (Compose pulls them side by side), for the status line; the log
+// keeps one line per image.
+const pulling = new Set();
+
+listen?.("pull-image", ({ payload }) => {
+  if (payload.state === "started") {
+    pulling.add(payload.image);
+    appendLog(`Downloading ${payload.image}…`);
+  } else {
+    pulling.delete(payload.image);
+    appendLog(`Downloaded ${payload.image}`);
+  }
+});
+
 listen?.("pull-progress", ({ payload }) => {
-  setStatus(`Downloading ${payload.done} of ${payload.total} parts`);
+  const parts = `${payload.done} of ${payload.total} parts`;
+  setStatus(pulling.size ? `Downloading ${[...pulling].join(", ")} · ${parts}` : `Downloading ${parts}`);
 });
 
 /** The app page, told it runs in the desktop app: its version, and this page's address so
