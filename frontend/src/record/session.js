@@ -52,7 +52,7 @@ function initial() {
     muted: false,
     camera: { on: false, stream: null, error: "", wanted: prefs.camera },
     // system: the share's sound comes from the computer's output, not from the share itself
-    share: { stream: null, hasAudio: false, system: false, error: "", supported: !!navigator.mediaDevices?.getDisplayMedia },
+    share: { stream: null, hasAudio: false, system: false, retry: false, error: "", supported: !!navigator.mediaDevices?.getDisplayMedia },
     systemAudio: prefs.systemAudio,
     noise: prefs.noise, // reduce background noise on the microphone
     videoRecorded: false, // decided at Start: camera on then = a video file
@@ -303,6 +303,7 @@ export async function toggleShare() {
         stream,
         hasAudio,
         system,
+        retry: false,
         error: !state.systemAudio || hasAudio
           ? ""
           : webkitGtk
@@ -313,7 +314,21 @@ export async function toggleShare() {
   } catch (e) {
     // Closing the picker is a NotAllowedError too; that is not worth a red message.
     const cancelled = e?.name === "NotAllowedError" && !/permission/i.test(e?.message || "");
-    set((s) => ({ share: { ...s.share, error: cancelled ? "" : mediaError(e, "Screen sharing") } }));
+    // In the Linux desktop app a picked window sometimes fails to connect (KDE's portal and
+    // WebKit race over its PipeWire stream) and works on the next try; the full screen does
+    // not hit it. A retry needs a fresh click, so offer one instead of a dead end.
+    const glitch = webkitGtk && (e?.name === "NotFoundError" || e?.name === "OverconstrainedError");
+    set((s) => ({
+      share: {
+        ...s.share,
+        retry: glitch,
+        error: cancelled
+          ? ""
+          : glitch
+            ? "That window could not be shared this time (a known glitch between KDE and the desktop app). Try again, or pick Full screen. The meeting's sound is recorded either way."
+            : mediaError(e, "Screen sharing"),
+      },
+    }));
   }
 }
 

@@ -195,7 +195,21 @@ export default function RecordLive() {
           {s.share.supported && s.mic.status === "error" && " You can still record a shared tab's audio."}
         </Notice>
       )}
-      {s.share.error && <Notice tone={s.share.stream ? "info" : "error"}>{s.share.error}</Notice>}
+      {s.share.error && (
+        <Notice
+          tone={s.share.stream ? "info" : "error"}
+          action={
+            s.share.retry &&
+            !s.share.stream && (
+              <Button size="sm" variant="secondary" icon={MonitorUp} onClick={rec.toggleShare}>
+                Share again
+              </Button>
+            )
+          }
+        >
+          {s.share.error}
+        </Notice>
+      )}
       {s.share.stream && s.share.system && (
         <Notice tone="info">
           Recording this computer&apos;s sound with the shared window: everything it plays, such as the meeting, is
