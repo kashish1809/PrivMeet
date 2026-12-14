@@ -2,8 +2,9 @@
 // top bar use.
 
 import { useId } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { cx, focusRing } from "./cx";
+import { Dropdown } from "./Dropdown";
 
 // v2: filled fields with a subtle border (the mockup's search field is #191E3A on indigo).
 const box =
@@ -47,23 +48,19 @@ export function Textarea({ label, hint, error, className, rows = 4, ...props }) 
   );
 }
 
-/** Native <select> (keyboard and screen readers for free) styled like the mockup dropdowns. */
+/** A dropdown styled like the mockup's, list included: a themed Dropdown instead of the
+ *  browser's own <select>, whose open list ignores the theme. Same props as before. */
 export function Select({ label, hint, error, className, options, ...props }) {
   return (
     <Field label={label} hint={hint} error={error} className={className}>
       {(id) => (
-        <div className="relative">
-          <select id={id} className={cx(box, "h-9 appearance-none pr-9 pl-3")} {...props}>
-            {options.map((o) =>
-              typeof o === "string" ? (
-                <option key={o} value={o}>{o}</option>
-              ) : (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ),
-            )}
-          </select>
-          <ChevronDown className="pointer-events-none absolute top-2.5 right-3 size-4 text-zinc-400" aria-hidden="true" />
-        </div>
+        <Dropdown
+          id={id}
+          options={options}
+          aria-invalid={!!error}
+          buttonClassName={cx(box, "h-9 pr-3 pl-3", focusRing)}
+          {...props}
+        />
       )}
     </Field>
   );
