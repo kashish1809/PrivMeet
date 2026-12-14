@@ -159,6 +159,34 @@ impl PullCount {
     }
 }
 
+/// One image starting or ending in `docker compose pull`'s plain output, which names images
+/// (Compose 5: ` Image ollama/ollama Pulling`) or services (Compose 2: ` ollama Pulling`).
+/// Layer lines start with a 12-digit hex id and are left to PullCount.
+pub fn image_event(line: &str) -> Option<(String, ImageState)> {
+    let mut words: Vec<&str> = line.split_whitespace().collect();
+    let state = match *words.last()? {
+        "Pulling" => ImageState::Started,
+        "Pulled" => ImageState::Done,
+        "Error" => ImageState::Failed,
+        _ => return None,
+    };
+    words.pop();
+    if words.first() == Some(&"Image") {
+        words.remove(0);
+    }
+    let [name] = words[..] else { return None };
+    let layer = name.len() == 12 && name.bytes().all(|b| b.is_ascii_hexdigit());
+    (!layer).then(|| (name.to_string(), state))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ImageState {
+    Started,
+    Done,
+    Failed,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -182,6 +210,19 @@ mod tests {
             drop(held);
             assert!(!taken(port).await);
         });
+    }
+
+    #[test]
+    fn names_the_image_being_downloaded() {
+        let event = |l: &str| image_event(l).map(|(n, s)| (n, s));
+        assert_eq!(event(" Image ollama/ollama Pulling "), Some(("ollama/ollama".into(), ImageState::Started)));
+        assert_eq!(event(" Image ghcr.io/kashish1809/privmeet:0.1.4 Pulled "), Some(("ghcr.io/kashish1809/privmeet:0.1.4".into(), ImageState::Done)));
+        assert_eq!(event(" ollama Pulling "), Some(("ollama".into(), ImageState::Started)));
+        assert_eq!(event(" web Error "), Some(("web".into(), ImageState::Failed)));
+        assert_eq!(event(" 4f4fb700ef54 Pulling fs layer "), None);
+        assert_eq!(event(" 4f4fb700ef54 Pulling "), None);
+        assert_eq!(event("Error response from daemon: no such host"), None);
+        assert_eq!(event(""), None);
     }
 
     #[test]
