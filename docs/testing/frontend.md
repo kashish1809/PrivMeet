@@ -57,3 +57,20 @@ installed on this machine: **the Firefox column was not run** and is left for so
 - `UploadDropzone`'s hidden file input (`sr-only`) has no label of its own; Chrome names it
   through the drop zone, so the accessibility tree is fine, but axe may flag it. Worth an
   `aria-label` in a later polish task.
+
+## Player: browser recordings (2026-12-15)
+
+A recording made in the browser (MediaRecorder WebM, camera on) stores no length, and its
+clock need not start at 0. On a real 65 s recording (`ffprobe`: start 1100.93 s, no duration):
+
+| Engine | Before | After |
+|---|---|---|
+| WebKitGTK 4.1 (desktop app) | length shown as what had played so far ("01:03 / 00:01"); no seeking past it; `?t=30` cut to 2 s | plays the server's MP3 copy from memory: "00:30 / 01:05" for `?t=30`, skips and line clicks land |
+| Chromium | clock from 1100.93 s; line clicks asked for times before the file's start | times and seeks shifted by the offset: `?t=30`, +10 s, line clicks and the seek bar land |
+| Firefox | not run | not run |
+
+- The copy needs the `audio-exports` flag. Without it, WebKitGTK shows the right length but
+  still cannot seek past what it has played.
+- **Server (Vinayak):** `audio.mp3` and `audio.opus` are sent without byte ranges, so the player
+  has to fetch the copy whole. Range support there, or remuxing browser recordings at upload
+  (`ffmpeg -c copy`, which writes the length and starts the clock at 0), would fix it at the root.
