@@ -132,7 +132,7 @@ export default function RecordLive() {
 
   return (
     // Any click wakes the audio graph: browsers start it suspended until the page is used.
-    <section className="mx-auto flex w-full max-w-7xl flex-col gap-5" onPointerDown={() => rec.getMixer().resume()}>
+    <section className="mx-auto flex w-full max-w-7xl flex-col gap-5" onPointerDown={() => rec.checkEngine()}>
       {/* the visible title is an editable field, so the page heading is for screen readers */}
       <h1 className="sr-only">Record / Live</h1>
       {/* Header: title, date, status pill with the timer, Stop Recording */}
@@ -203,6 +203,13 @@ export default function RecordLive() {
         </Notice>
       )}
       {s.camera.error && <Notice>{s.camera.error}</Notice>}
+      {s.direct && (
+        <Notice tone="info">
+          The audio engine did not start here, so the level meter and waveform stay flat and a shared tab's audio is
+          not added. The microphone is recorded directly. In the desktop app on Linux, install GStreamer's plugins
+          (gst-plugins-good and gst-plugins-base) and restart PrivMeet to get them back.
+        </Notice>
+      )}
       {s.camera.on && !s.videoRecorded && live && (
         <Notice tone="info">The camera is a preview only: video is recorded when the camera is on before you press Record.</Notice>
       )}
