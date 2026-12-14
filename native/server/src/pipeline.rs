@@ -29,6 +29,24 @@ static PENDING: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
 /// a static so whisper.cpp's and sherpa-onnx's 'static callbacks can read it.
 static CURRENT: Mutex<Option<String>> = Mutex::new(None);
 static CANCEL: AtomicBool = AtomicBool::new(false);
+/// The meeting a job is running on now (processing or regenerating its summary), and whether
+/// the worker thread is alive. Together they tell a slow or suspended run (the laptop slept
+/// for hours mid-meeting) from a dead one: only a meeting no live worker holds can be stale.
+static BUSY: Mutex<Option<String>> = Mutex::new(None);
+static WORKER_ALIVE: AtomicBool = AtomicBool::new(false);
+
+/// Clears WORKER_ALIVE when the worker thread ends, also by a panic.
+struct AliveGuard;
+impl Drop for AliveGuard {
+    fn drop(&mut self) {
+        WORKER_ALIVE.store(false, Ordering::Relaxed);
+    }
+}
+
+/// Whether the live worker is running this meeting or has it waiting in its queue.
+pub fn holds(id: &str) -> bool {
+    WORKER_ALIVE.load(Ordering::Relaxed) && (lock(&BUSY).as_deref() == Some(id) || queue_position(id).is_some())
+}
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|p| p.into_inner())
@@ -94,18 +112,26 @@ pub fn start(app: Arc<App>) {
     std::thread::Builder::new()
         .name("pipeline".into())
         .spawn(move || {
+            WORKER_ALIVE.store(true, Ordering::Relaxed);
+            let _alive = AliveGuard;
             for job in rx {
                 match job {
                     Job::Meeting(id) => {
                         if take_pending(&id) {
                             *lock(&CURRENT) = Some(id.clone());
+                            *lock(&BUSY) = Some(id.clone());
                             CANCEL.store(mt::cancel_requested(&app.db(), &id), Ordering::Relaxed);
                             process_meeting(&app, &id);
                             *lock(&CURRENT) = None;
+                            *lock(&BUSY) = None;
                             CANCEL.store(false, Ordering::Relaxed);
                         }
                     }
-                    Job::Summarize(id, template, before) => summarize_meeting(&app, &id, template.as_deref(), &before),
+                    Job::Summarize(id, template, before) => {
+                        *lock(&BUSY) = Some(id.clone());
+                        summarize_meeting(&app, &id, template.as_deref(), &before);
+                        *lock(&BUSY) = None;
+                    }
                     Job::Question(id) => answer_question(&app, id),
                     Job::Pull(name) => crate::models::pull_model(&app, &name),
                 }
@@ -417,6 +443,22 @@ fn answer_question(app: &App, qid: i64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_held_meeting_is_never_stale() {
+        // Its own ids, so the shared queue in the other test does not interfere.
+        lock(&PENDING).push_back("h-queued".into());
+        WORKER_ALIVE.store(false, Ordering::Relaxed);
+        assert!(!holds("h-queued"), "no live worker: the stale check decides");
+        WORKER_ALIVE.store(true, Ordering::Relaxed);
+        assert!(holds("h-queued"), "waiting in a live worker's queue");
+        assert!(!holds("h-other"));
+        {
+            let _alive = AliveGuard; // a worker that ends, even by a panic, holds nothing
+        }
+        assert!(!holds("h-queued"));
+        lock(&PENDING).retain(|x| x != "h-queued");
+    }
 
     #[test]
     fn queue_order_cancel_and_no_double_run() {

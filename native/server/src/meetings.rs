@@ -87,11 +87,14 @@ impl Meeting {
     }
 
     /// A processing meeting whose worker has not reported for at least STALE_AFTER, and never
-    /// less than the recording's length (a CPU run slower than real time is normal).
+    /// less than the recording's length (a CPU run slower than real time is normal). A meeting
+    /// the live worker is running or has queued is never stale, however old its heartbeat: it
+    /// may be waiting behind long meetings, or the machine slept mid-run.
     pub fn is_stale(&self) -> bool {
         let after = STALE_AFTER.max(self.duration);
         PROCESSING.contains(&self.status.as_str())
             && db::unix_from_iso(&self.heartbeat).is_some_and(|hb| db::now_unix() - hb > after)
+            && !crate::pipeline::holds(&self.id)
     }
 
     /// "Speaker 3", or the saved name for speaker 2 (numbers start at 0, labels at 1).
