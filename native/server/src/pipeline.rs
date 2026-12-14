@@ -299,7 +299,15 @@ fn run(app: &App, id: &str) -> Result<(), String> {
     }
     drop(tmp); // the WAV is no longer needed
 
-    write_notes(app, id, &p, &known, None)
+    // The transcript is saved by now: if only the summary fails (Ollama down, a reply that
+    // loops), say so and point to the cheap way out instead of a full Retry.
+    write_notes(app, id, &p, &known, None).map_err(|e| {
+        if e == mt::CANCELLED {
+            e
+        } else {
+            format!("The transcript is ready, but the summary failed: {e}. Use Regenerate summary in the ⋮ menu to try only the summary again.")
+        }
+    })
 }
 
 /// The LLM stage: the summary, key points and action items from the stored transcript, then
