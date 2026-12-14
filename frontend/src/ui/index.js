@@ -24,6 +24,7 @@ export { Badge, StatusDot } from "./Badge";
 export { ProgressBar } from "./ProgressBar";
 export { EmptyState } from "./EmptyState";
 export { Field, Input, Textarea, Select, SearchInput, Toggle } from "./Field";
+export { Dropdown } from "./Dropdown";
 export { Avatar, AvatarStack, speakerColor } from "./Avatar";
 export { TagChip } from "./TagChip";
 export { Tabs, tabPanelProps } from "./Tabs";
