@@ -11,7 +11,9 @@ const POLL_MS = 500; // a refused connection answers at once, so polling fast co
 const FIRST_RUN_MS = 15 * 60 * 1000; // pulling the image plus model downloads on a slow line
 
 // First-run checks (R2.18).
-const NEED_DISK = 6e9; // the images plus the first models
+// Measured with v0.1.4 on the low tier: the Ollama image is 8.55 GB on disk, PrivMeet's 0.89 GB
+// and the first models about 1.1 GB, so about 10.5 GB, plus room to unpack.
+const NEED_DISK = 12e9;
 const NEED_DOCKER_MEMORY = 4e9; // Docker Desktop's "4 GB" reports a little more than this
 
 const tauri = window.__TAURI__ || {};
@@ -285,7 +287,7 @@ function warnings(check) {
   const lines = [];
   if (check.first_run && check.free_bytes !== null && check.free_bytes < NEED_DISK) {
     lines.push(
-      `Only ${gigabytes(check.free_bytes)} of disk space is free. The first start downloads several gigabytes, so free up space until at least ${gigabytes(NEED_DISK)} is left.`,
+      `Only ${gigabytes(check.free_bytes)} of disk space is free. The first start downloads about 5 GB, which takes about 10.5 GB once unpacked, so free up space until at least ${gigabytes(NEED_DISK)} is left.`,
     );
   }
   const lowMemory = check.docker_memory !== null && check.docker_memory < NEED_DOCKER_MEMORY;

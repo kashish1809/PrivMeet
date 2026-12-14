@@ -15,7 +15,8 @@ once `http://127.0.0.1:8000` opens.
    `http://127.0.0.1:8000`. There is no login: anyone who can reach that address can read and
    delete your meetings, so keep it on your own machine.
 2. The first meeting is slower than the rest. It downloads the speech model and the summary
-   model, about 2 GB on a low-end laptop. The status card says what it is doing. Later meetings
+   model, about 1 GB on a low-end laptop (the first start has already downloaded about 4 GB of
+   Docker images; keep about 12 GB free for both). The status card says what it is doing. Later meetings
    start at once, and the models stay on disk.
 3. The hardware tier is picked for you: `low` on a laptop without a GPU, `mid` with 8 GB of RAM,
    `high` with an NVIDIA GPU. The [README](../README.md#hardware-tiers) has the table and the
