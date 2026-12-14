@@ -6,6 +6,20 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-15
+**Share opens on the first click in the Linux desktop app.** A one-fix release on top of 0.1.6.
+
+### Install
+- **From 0.1.3 or later:** Settings → Updates → **Update to v0.1.7**, or the **Update now** button on the start screen. Meetings and settings are kept.
+- **Windows 10 / 11:** `PrivMeet_0.1.7_x64-setup.exe` or `PrivMeet_0.1.7_x64_en-US.msi`.
+- **Linux, one command:** `curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh`.
+- **Debian / Ubuntu:** `sudo apt install ./PrivMeet_0.1.7_amd64.deb`. **Other distributions:** `PrivMeet_0.1.7_amd64.AppImage`.
+- **Arch, CachyOS, Manjaro, EndeavourOS:** download `privmeet-bin-0.1.7-1-x86_64.pkg.tar.zst`, then `sudo pacman -U ./privmeet-bin-0.1.7-1-x86_64.pkg.tar.zst` (from a URL, pacman also asks for a signature file, which is not published).
+- **Docker only:** `docker compose pull && docker compose up -d`. Images: `ghcr.io/kashish1809/privmeet:0.1.7` (CPU) and `:0.1.7-gpu` (NVIDIA).
+
+### Fixed
+- **Share needed several clicks in the Linux desktop app.** The recorder waited for its audio engine before asking for the screen, and WebKit only allows screen sharing straight from the click, so the first clicks were refused. It now asks first.
+
 ## [0.1.6] - 2026-12-15
 **Share with sound and a working camera in the Linux desktop app, steadier processing, and many small fixes.** Tested on the release build with Groq: all ten file formats, ten uploads at once, five 5-minute recordings, over 40,000 requests under load with no errors, every meeting feature, cancel, backup and restore, and the recorder (camera, Share with sound) in the Linux desktop app's engine.
 
