@@ -5,7 +5,7 @@
 # run `makepkg -si`. Or install the ready privmeet-bin-*.pkg.tar.zst from the
 # release: build-installers.yml makes it with this file. docs/RELEASING.md has the steps.
 pkgname=privmeet-bin
-pkgver=0.1.3
+pkgver=0.1.4
 pkgrel=1
 pkgdesc="Self-hosted AI meeting notes: transcript, speakers, summary and search, all on your machine"
 arch=('x86_64')
@@ -13,7 +13,10 @@ url="https://github.com/kashish1809/PrivMeet"
 license=('MIT')
 # libayatana-appindicator: the tray icon (R2.17). Tauri loads it at run time, so without it
 # the app starts but the tray is missing. The .deb gets it from the bundler.
-depends=('webkit2gtk-4.1' 'gtk3' 'libsoup3' 'libayatana-appindicator' 'hicolor-icon-theme')
+# gst-plugins-good / -base: WebKitGTK records the mic and camera through GStreamer (audio
+# output, pulsesrc, v4l2src, opus, vp8, webm). Without them the Record screen cannot record.
+depends=('webkit2gtk-4.1' 'gtk3' 'libsoup3' 'libayatana-appindicator' 'hicolor-icon-theme'
+         'gst-plugins-good' 'gst-plugins-base')
 optdepends=(
   'docker: run the PrivMeet backend and the speech models'
   'docker-compose: start and stop the stack from the app or scripts/privmeet.sh'
