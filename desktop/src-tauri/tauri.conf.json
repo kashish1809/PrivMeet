@@ -60,6 +60,7 @@
           "gstreamer1.0-plugins-base"
         ],
         "recommends": [
+          "chromium",
           "docker.io",
           "docker-compose-v2",
           "nvidia-container-toolkit"
