@@ -13,6 +13,8 @@ export default function SummaryPanel({ meeting }) {
   const summary = (meeting?.summary || "").trim();
   const points = meeting?.decisions ?? [];
   const done = meeting?.status === "done";
+  // A recording with no speech (silence, music) finishes with an empty transcript.
+  const silent = done && Array.isArray(meeting?.segments) && meeting.segments.length === 0;
 
   return (
     <Card>
@@ -21,7 +23,12 @@ export default function SummaryPanel({ meeting }) {
         <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">AI Summary</h3>
       </div>
       <p className="px-5 pt-3 text-sm leading-relaxed whitespace-pre-line text-zinc-700 dark:text-zinc-300">
-        {summary || (done ? "No summary was written for this meeting." : "The summary appears when processing finishes.")}
+        {summary ||
+          (silent
+            ? "No speech was found in this recording, so there is nothing to summarize."
+            : done
+              ? "No summary was written for this meeting."
+              : "The summary appears when processing finishes.")}
       </p>
 
       <div className="mx-5 mt-4 border-t border-zinc-200 dark:border-zinc-800" />
