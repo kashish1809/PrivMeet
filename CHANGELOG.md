@@ -6,6 +6,9 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 
 ## [Unreleased]
 
+### Fixed
+- **Share froze the Linux desktop app**: its webview (WebKitGTK) crashed while starting screen capture through PipeWire, taking the recording with it. Share is now off in the Linux desktop app, with a note on how to record a call's sound instead; the microphone records as before.
+
 ## [0.1.4] - 2026-12-14
 **Recording works in the Linux desktop app and is smooth on low-end machines.** A fix release on top of 0.1.3.
 
