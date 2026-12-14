@@ -147,7 +147,7 @@ function hidePanel() {
 }
 
 /** `action`: an optional {label, run} for a button in the panel, such as "Install Docker". */
-function fail({ title, text, items = [], docs = "", logs = false, action = null }) {
+function fail({ title, text, items = [], docs = "", logs = false, action = null, docsLabel = "Open the install guide" }) {
   // Docker problems are not in the container logs; start-up problems are.
   if (logs) showLogs(true);
   problem = `${title}: ${text}`;
@@ -167,6 +167,7 @@ function fail({ title, text, items = [], docs = "", logs = false, action = null 
   setTitle("Needs attention");
   docsUrl = docs;
   el.docs.hidden = !docs;
+  el.docs.textContent = docsLabel;
   panelAction = action;
   el.panelAction.hidden = !action;
   el.panelAction.disabled = false;
@@ -183,7 +184,31 @@ function isMac() {
   return /mac os|macintosh/i.test(navigator.userAgent);
 }
 
-function dockerHelp(kind) {
+function dockerHelp(kind, docker = {}) {
+  if (kind === "denied" && docker.in_group) {
+    return {
+      title: "Log out and back in to use Docker",
+      text: "Your user is in the docker group now, but this login started before that. Log out of your desktop and back in (or restart), then open PrivMeet again.",
+      items: ["A new terminal or restarting PrivMeet is not enough: the whole login has to restart", "Check with: docker info"],
+      docs: "https://docs.docker.com/engine/install/linux-postinstall/",
+      docsLabel: "Open Docker's guide",
+    };
+  }
+  if (kind === "denied") {
+    return {
+      title: "Your user can't use Docker yet",
+      text: "Docker is running, but only members of the docker group may use it. Add yourself, then log out and back in.",
+      items: [
+        "Or in a terminal: sudo usermod -aG docker $USER",
+        "Then log out and back in (a new terminal is not enough), and open PrivMeet again",
+        "Members of the docker group can control this computer as root through Docker",
+      ],
+      docs: "https://docs.docker.com/engine/install/linux-postinstall/",
+      docsLabel: "Open Docker's guide",
+      action: { label: "Add me to the docker group", run: joinDockerGroup },
+      manual: true, // a change to the user's groups is never made without a click
+    };
+  }
   if (kind === "missing") {
     if (isWindows()) {
       return {
@@ -281,7 +306,8 @@ async function waitForDocker(deadline) {
   const started = Date.now();
   for (;;) {
     const report = await invoke("check_docker");
-    if (report.running || Date.now() > deadline) return report;
+    // A fresh install answers "permission denied" until the next login: no point waiting.
+    if (report.running || report.denied || Date.now() > deadline) return report;
     setStatus(`Waiting for Docker to start · ${Math.round((Date.now() - started) / 1000)}s`);
     await new Promise((resolve) => setTimeout(resolve, 2000));
   }
@@ -306,6 +332,21 @@ async function installDocker() {
     setStep("docker", "failed");
     const help = dockerHelp("missing");
     fail({ ...help, text: String(err && err.message ? err.message : err) });
+  }
+}
+
+/** The panel's "Add me to the docker group" (Linux): ask for the password, then explain the re-login. */
+async function joinDockerGroup() {
+  hidePanel();
+  setStep("docker", "active");
+  setStatus("Adding you to the docker group… enter your password when asked");
+  try {
+    appendLog(await invoke("join_docker_group"));
+    setStep("docker", "failed");
+    fail(dockerHelp("denied", { in_group: true }));
+  } catch (err) {
+    setStep("docker", "failed");
+    fail({ ...dockerHelp("denied"), text: String(err && err.message ? err.message : err) });
   }
 }
 
@@ -408,10 +449,18 @@ async function run({ accepted = false } = {}) {
     // Docker missing, stopped (Linux) or without compose: fix it once on our own, so a first
     // launch goes straight on to PrivMeet. The system still asks for permission or a password.
     // If that fails or is cancelled, the panel explains and offers the same button again.
-    const kind = !docker.installed ? "missing" : !docker.running ? "stopped" : !docker.compose ? "compose" : "";
+    const kind = !docker.installed
+      ? "missing"
+      : docker.denied
+        ? "denied"
+        : !docker.running
+          ? "stopped"
+          : !docker.compose
+            ? "compose"
+            : "";
     if (kind) {
-      const help = dockerHelp(kind);
-      if (help.action && !autoDockerTried) {
+      const help = dockerHelp(kind, docker);
+      if (help.action && !help.manual && !autoDockerTried) {
         autoDockerTried = true;
         setTitle(kind === "missing" ? "Installing Docker" : "Starting Docker");
         help.action.run(); // calls run() again once Docker is up; `finally` below frees the guard
