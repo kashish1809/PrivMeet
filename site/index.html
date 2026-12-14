@@ -264,7 +264,7 @@
       <div class="req">
         <div class="card reveal"><b>6 GB</b><span>RAM minimum, 8 GB+ for the mid tier</span></div>
         <div class="card reveal" style="--d:.05s"><b>4 threads</b><span>CPU minimum, 8+ is better</span></div>
-        <div class="card reveal" style="--d:.1s"><b>~6 GB</b><span>free disk for images and models</span></div>
+        <div class="card reveal" style="--d:.1s"><b>~12 GB</b><span>free disk for images and models</span></div>
         <div class="card reveal" style="--d:.15s"><b>No GPU</b><span>needed; NVIDIA with 4 GB+ VRAM is used</span></div>
       </div>
       <div class="table-wrap reveal">
@@ -278,7 +278,7 @@
           </tbody>
         </table>
       </div>
-      <p class="fine reveal">The first meeting downloads its models, about 2 GB on the low tier; later meetings start at once. Any model can be changed on the Models page, with no restart.</p>
+      <p class="fine reveal">The first start downloads about 4 GB of Docker images and the first meeting about 1 GB of models on the low tier; later meetings start at once. Any model can be changed on the Models page, with no restart.</p>
       <div class="bench">
         <div class="card reveal"><b data-count="20">20 MB</b><span>the whole Rust server, idle (API, web app and pipeline)</span></div>
         <div class="card reveal" style="--d:.06s"><b data-count="488">488 MB</b><span>peak while processing a meeting with speaker labels, measured on a 5.7 GB laptop</span></div>
@@ -385,7 +385,7 @@
           <details class="reveal"><summary>Is there telemetry or analytics?</summary><div class="a"><p>No. PrivMeet sends no usage data, crash reports or identifiers. The one request the desktop app makes on its own is an update check against GitHub's releases, which you can turn off.</p></div></details>
           <details class="reveal"><summary>Why is there no login?</summary><div class="a"><p>It is a single-user app on your own machine, so the server binds to <code>127.0.0.1</code> only. Anyone who could reach port 8000 could read every meeting, so do not expose it without your own authentication in front.</p></div></details>
           <details class="reveal"><summary>Do I need a GPU?</summary><div class="a"><p>No. Everything runs on the CPU; that is what the low tier is for. An NVIDIA GPU with the Container Toolkit moves you to the high tier: a larger Whisper model on CUDA and a 7B summary model.</p></div></details>
-          <details class="reveal"><summary>Why is my first meeting slow?</summary><div class="a"><p>The first meeting downloads its models, about 2 GB on the low tier. Later meetings start at once. Large models on a small machine, speaker labels and long recordings also add time.</p></div></details>
+          <details class="reveal"><summary>Why is my first meeting slow?</summary><div class="a"><p>The first meeting downloads its models, about 1 GB on the low tier. Later meetings start at once. Large models on a small machine, speaker labels and long recordings also add time.</p></div></details>
           <details class="reveal"><summary>Does it work offline?</summary><div class="a"><p>Yes, once the Docker images and models are on the machine. The first start and the first meeting need a connection to download them.</p></div></details>
         </div>
         <div>
