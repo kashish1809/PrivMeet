@@ -6,6 +6,24 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-14
+**Recording works in the Linux desktop app and is smooth on low-end machines.** A fix release on top of 0.1.3.
+
+### Install
+- **From 0.1.3:** Settings → Updates → **Update to v0.1.4**, or the **Update now** button on the start screen. Meetings and settings are kept.
+- **Windows 10 / 11:** `PrivMeet_0.1.4_x64-setup.exe` or `PrivMeet_0.1.4_x64_en-US.msi`.
+- **Linux, one command:** `curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh`.
+- **Debian / Ubuntu:** `sudo apt install ./PrivMeet_0.1.4_amd64.deb`. **Other distributions:** `PrivMeet_0.1.4_amd64.AppImage`.
+- **Arch, CachyOS, Manjaro, EndeavourOS:** `sudo pacman -U privmeet-bin-0.1.4-1-x86_64.pkg.tar.zst`.
+- **Docker only:** `docker compose pull && docker compose up -d`. Images: `ghcr.io/kashish1809/privmeet:0.1.4` (CPU) and `:0.1.4-gpu` (NVIDIA).
+- **AppImage users on Linux:** the app records through GStreamer. If Record does nothing or the microphone meter stays flat, install its plugins: `sudo pacman -S gst-plugins-good gst-plugins-base` (Arch) or `sudo apt install gstreamer1.0-plugins-good gstreamer1.0-plugins-base` (Debian, Ubuntu). The `.deb` and Arch packages now install them for you.
+
+### Fixed
+- **Record did nothing in the Linux desktop app** when GStreamer's plugins were missing: the recorder waited forever for the audio engine and the microphone meter stayed flat. It now gives up after a moment, records the microphone directly and says which plugins are missing; the Arch package and the `.deb` now depend on them.
+- A recording that receives no audio stops with a clear message after a few seconds instead of "recording" silence. Stopping a recorder that has already failed no longer hangs.
+- **The Record screen lagged on low-end machines.** The camera preview uses 640 x 360 at 15 fps instead of 720p, and the level meter and waveform do a fraction of the work per frame.
+- Clicking Camera or Record twice while it was still starting could open a second camera stream that stayed on; extra clicks are now ignored. Leaving the Record page while the browser is still asking for the microphone no longer leaves it on.
+
 ## [0.1.3] - 2026-12-13
 **Update now installs the update.** In 0.1.1 and 0.1.2, Settings → Updates → **Update to vX** downloaded and checked the new version, then closed PrivMeet without installing it.
 
