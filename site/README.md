@@ -25,9 +25,28 @@ Regenerate the two generated files whenever the app's themes or landscapes chang
 cd frontend && npm run build:site
 ```
 
+## The presentation page
+
+`presentation.html` shows the project presentation as a slideshow from `slides/slide-01.jpg` to
+`slide-15.jpg`, driven by `js/present.js`: arrow keys, Space, Home/End, a click on either half of the
+slide or a swipe move between slides, the slide number stays in the address (`presentation.html#3`),
+and **Present** shows it full screen with Esc to leave.
+
+The slide images are rendered from `report/PrivMeet_Final_Presentation.pptx`. After changing the deck,
+render them again and commit `site/slides/`:
+
+```bash
+scripts/render-slides.sh                         # needs LibreOffice and Poppler
+SLIDES_DOCKER_IMAGE=<image> scripts/render-slides.sh   # or through a Docker image that has both
+```
+
+If the deck gains or loses slides, change `COUNT` at the top of `js/present.js`. The `.pptx` itself is
+copied into `assets/` by the workflow for the page's download button.
+
 `assets/` is not in the repo. The workflow fills it from the files the app already has, so they
 never drift: `docs/screenshots/*.png`, `docs/ui/logo.svg` and
-`frontend/src/ui/fonts/monocraft.woff2` with its licence.
+`frontend/src/ui/fonts/monocraft.woff2` with its licence, and
+`report/PrivMeet_Final_Presentation.pptx`.
 
 ## Preview locally
 
@@ -38,6 +57,7 @@ rm -rf _site && mkdir -p _site/assets/screenshots && cp -r site/. _site/
 cp docs/screenshots/*.png _site/assets/screenshots/
 cp docs/ui/logo.svg _site/assets/logo.svg
 cp frontend/src/ui/fonts/monocraft.woff2 frontend/src/ui/fonts/MONOCRAFT-OFL.txt _site/assets/
+cp report/PrivMeet_Final_Presentation.pptx _site/assets/
 python -m http.server 8765 --bind 127.0.0.1 --directory _site
 ```
 
