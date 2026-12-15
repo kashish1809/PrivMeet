@@ -12,7 +12,7 @@ Self-hosted AI meeting notes. Upload or record a meeting and get back a transcri
 - Frontend: React + Tailwind. Desktop: Tauri.
 - Runs in Docker Compose.
 
-> ⚠️ **There is no login.** PrivMeet is single-user and trusts whoever can reach it. Compose publishes the app on `127.0.0.1:8000` only. **Do not expose that port to your network or the internet** (no `0.0.0.0`, no port forwarding, no public reverse proxy) unless you put your own authentication in front of it. See [SECURITY.md](SECURITY.md).
+> ⚠️ **There is no login.** PrivMeet is single-user and trusts whoever can reach it. Compose publishes the app on `127.0.0.1:8000` only. **Do not expose that port to your network or the internet** (no `0.0.0.0`, no port forwarding, no public reverse proxy) unless you put your own authentication in front of it. See [SECURITY.md](.github/SECURITY.md).
 
 ## Requirements
 
@@ -181,10 +181,10 @@ git config core.hooksPath .githooks
 - **Uploads are checked:** an extension allow-list, a size limit (`MAX_UPLOAD_MB`, enforced before the body is read), and `ffprobe` must find an audio stream. Files are stored under random names and served only through the API.
 - **Every write needs the CSRF token,** and requests whose `Host` is not in `ALLOWED_HOSTS` are refused.
 - **Privacy:** with the default Ollama provider nothing leaves the machine, apart from downloading Docker images and models. A cloud LLM provider is opt-in and gets only transcript text.
-- Report security problems as described in [SECURITY.md](SECURITY.md).
+- Report security problems as described in [SECURITY.md](.github/SECURITY.md).
 
 ## Project
 - Website: http://privmeet.olittechnologies.co.in/ · Project report: [report/PrivMeet_Project_Report_Final.pdf](report/PrivMeet_Project_Report_Final.pdf) · Presentation: [report/PrivMeet_Final_Presentation.pptx](report/PrivMeet_Final_Presentation.pptx)
 - How it works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · API: [docs/API.md](docs/API.md) · Benchmarks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) · Releasing: [docs/RELEASING.md](docs/RELEASING.md)
 - Design and team plan: [docs/PLAN.md](docs/PLAN.md), [docs/TASKS.md](docs/TASKS.md), handoff: [docs/HANDOFF.md](docs/HANDOFF.md); rules for AI agents: [AGENTS.md](AGENTS.md)
-- [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md) · [AUTHORS.md](AUTHORS.md) · License: [MIT](LICENSE). The bundled Monocraft pixel font is under the SIL Open Font License (`frontend/src/ui/fonts/MONOCRAFT-OFL.txt`).
+- [CONTRIBUTING.md](.github/CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md) · [AUTHORS.md](AUTHORS.md) · License: [MIT](LICENSE). The bundled Monocraft pixel font is under the SIL Open Font License (`frontend/src/ui/fonts/MONOCRAFT-OFL.txt`).

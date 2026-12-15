@@ -22,8 +22,8 @@ documents use without explaining.
 | Calling the HTTP API | [API.md](API.md) |
 | Checking speed, memory or quality numbers | [BENCHMARKS.md](BENCHMARKS.md) |
 | Cutting a release | [RELEASING.md](RELEASING.md) |
-| Reporting a security problem | [SECURITY.md](../SECURITY.md) |
-| Contributing code | [CONTRIBUTING.md](../CONTRIBUTING.md), then [AGENTS.md](../AGENTS.md) |
+| Reporting a security problem | [SECURITY.md](../.github/SECURITY.md) |
+| Contributing code | [CONTRIBUTING.md](../.github/CONTRIBUTING.md), then [AGENTS.md](../AGENTS.md) |
 | Working on one part of the code | [native/README.md](../native/README.md), [frontend/README.md](../frontend/README.md) or [desktop/README.md](../desktop/README.md) |
 | An AI coding agent | [AGENTS.md](../AGENTS.md) |
 | Looking for the design | [docs/ui/](ui/) and [PLAN.md](PLAN.md) |
@@ -35,8 +35,8 @@ documents use without explaining.
 | [README.md](../README.md) | What PrivMeet is, requirements, `docker compose` quick start, the first-run download, GPU use, running without Docker, the hardware tier table, environment variables and troubleshooting. | Anyone installing or running the app. |
 | [AGENTS.md](../AGENTS.md) | The rules every AI coding agent follows: the task protocol, branch and commit format, and the project rules for backend, frontend, security and memory. | AI agents, and people reviewing an agent's branch. |
 | [CLAUDE.md](../CLAUDE.md) | Two lines that pull in `AGENTS.md` and `docs/TASKS.md`, so Claude Code starts with the same rules as every other agent. | Claude Code. |
-| [CONTRIBUTING.md](../CONTRIBUTING.md) | The workflow for people: pick your own task, branch from `main`, touch only your files, commit format, and how a change is reviewed and merged. | Contributors, before their first branch. |
-| [SECURITY.md](../SECURITY.md) | The threat model (single user, no login, localhost only), which versions get fixes, and how to report a vulnerability privately. | Anyone deploying PrivMeet, and security reporters. |
+| [CONTRIBUTING.md](../.github/CONTRIBUTING.md) | The workflow for people: pick your own task, branch from `main`, touch only your files, commit format, and how a change is reviewed and merged. | Contributors, before their first branch. |
+| [SECURITY.md](../.github/SECURITY.md) | The threat model (single user, no login, localhost only), which versions get fixes, and how to report a vulnerability privately. | Anyone deploying PrivMeet, and security reporters. |
 | [CHANGELOG.md](../CHANGELOG.md) | Notable changes per release, in Keep a Changelog form. | People upgrading, and whoever writes the release notes. |
 | [AUTHORS.md](../AUTHORS.md) | Who built which part, and the license. | Anyone citing the project. |
 
@@ -112,7 +112,7 @@ word in context.
 | **feature flag** | A short name in the `features` list of `GET /api/system/` that marks a capability added after v1. The web app shows a control only when its flag is present, so an older server never offers a button that fails. | [API.md](API.md), [TASKS.md](TASKS.md) |
 | **ggml** | The model file format whisper.cpp loads (for example `ggml-base.bin`), including the quantized 8-bit files used to cut memory and time. | [ARCHITECTURE.md](ARCHITECTURE.md), [native/README.md](../native/README.md) |
 | **FTS5** | SQLite's full-text search extension. PrivMeet keeps a `segment_fts` table with triggers so meeting and transcript search stays in step with edits. | [TECH_STACK.md](TECH_STACK.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
-| **CSRF** | Cross-site request forgery: another site making a write with your cookies. Every write here needs an `X-CSRFToken` header equal to the `csrftoken` cookie, and the server checks `Origin` as well. | [API.md](API.md), [SECURITY.md](../SECURITY.md) |
+| **CSRF** | Cross-site request forgery: another site making a write with your cookies. Every write here needs an `X-CSRFToken` header equal to the `csrftoken` cookie, and the server checks `Origin` as well. | [API.md](API.md), [SECURITY.md](../.github/SECURITY.md) |
 | **map-reduce** | Summarizing a long transcript in two passes: split it into chunks and summarize each (map), then combine those summaries (reduce), so no single request exceeds the model's context window. | [ARCHITECTURE.md](ARCHITECTURE.md), [PLAN.md](PLAN.md) |
 | **Ollama** | The local server that runs the summary model, at `http://127.0.0.1:11434` by default. It is the default provider; a cloud provider is opt-in. | [README.md](../README.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
 | **compose override** | A second Compose file merged over `compose.yml` with `-f`. `compose.gpu.yml` gives the server and Ollama the NVIDIA GPU; without it the stack runs on the CPU. | [README.md](../README.md#using-an-nvidia-gpu), [TASKS.md](TASKS.md) |

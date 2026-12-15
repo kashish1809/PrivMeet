@@ -45,7 +45,7 @@ PrivMeet is a single-user app that runs on your own machine. There is no account
 no user table. The trade-off is that anyone who can reach port 8000 can read, upload and delete
 every meeting, so the server binds to `127.0.0.1` and Docker publishes the port there only.
 **Do not expose it to your network or the internet** without your own authentication in front of
-it. [SECURITY.md](../SECURITY.md) has the threat model.
+it. [SECURITY.md](../.github/SECURITY.md) has the threat model.
 
 ## Hardware
 
@@ -214,7 +214,7 @@ first meeting need the connection to download the images and the models.
 No. There are no accounts and no sharing between users: it is one person's app on one machine.
 Two people can each run their own copy and move meetings between them with a backup zip
 (above). Exposing one copy to a team means putting your own authentication in front of it; see
-[SECURITY.md](../SECURITY.md).
+[SECURITY.md](../.github/SECURITY.md).
 
 ### Can I use it from my phone?
 
@@ -228,7 +228,7 @@ that runs it.
   end.
 - Installing, Docker, the GPU or the environment variables: [README.md](../README.md).
 - The HTTP API: [API.md](API.md).
-- A bug or a security problem: [SECURITY.md](../SECURITY.md) says how to report one privately;
+- A bug or a security problem: [SECURITY.md](../.github/SECURITY.md) says how to report one privately;
   ordinary bugs go to the repository's issue tracker.
 
 
