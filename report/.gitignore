@@ -1,4 +1,5 @@
-# LaTeX build output; main.pdf is committed separately when a version is handed in.
+# LaTeX build output. The hand-in copy is committed as PrivMeet_Project_Report_Final.pdf,
+# so main.pdf itself is never tracked.
 *.aux
 *.log
 *.out
@@ -10,3 +11,4 @@
 *.fdb_latexmk
 *.synctex.gz
 *.xdv
+main.pdf
