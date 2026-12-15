@@ -50,11 +50,35 @@ Each person keeps the files the ownership table in [TASKS.md](TASKS.md) gives th
 person made in your files during the 0.1.4–0.1.7 releases are listed under "Review", so you know what
 to look at first.
 
-### K Vinayak Kamath: backend pipeline, AI, UI, recorder
+### K Vinayak Kamath: backend pipeline, AI, UI and recorder
 
-**Done:** the Rust server and pipeline, hardware tiers, the UI design system and screens, the recorder,
-all releases from 0.1.4 to 0.1.7, the stress tests, the project report, the presentation and the site's
-themes and portal travel.
+**Tasks done:** T1.1–T1.6, U1.1–U1.5, UT1.6, R1.1–R1.21 (R1.22 cut), the Rust backend rewrite, the
+themes and scenes beyond the task list, the desktop update and Docker-install features, releases 0.1.4
+to 0.1.7 with their stress tests, the project report, the presentation and the site's themes.
+
+**What was built, by area:**
+- **Server (`native/server/src/`):** the single Rust program that replaced Django, Celery, Redis and
+  PostgreSQL.
+  - `web.rs` (routes, feature flags, Host check, serving the built UI), `csrf.rs`, `api.rs`.
+  - The pipeline: `pipeline.rs` (job queue, one job at a time, stale-worker handling), `audio.rs`
+    (FFmpeg and upload checks), `stt.rs` (whisper.cpp, Silero VAD, cloud transcription, silence
+    filtering), `diarize.rs` (sherpa-onnx, speaker assignment), `names.rs`, `llm.rs` (map-reduce
+    summaries, grounding, Q&A), `providers.rs` (Ollama and cloud providers, retries on rate limits).
+  - `hw.rs` (hardware tiers), `db.rs` (migrations), `meetings.rs`, `settings.rs`, `templates.rs`,
+    `models.rs`, `export.rs` (all export formats), `backup.rs` (backup and restore), `cli.rs`.
+- **Design system and shell:** `frontend/src/ui/**` (components, `theme.css`, `useTheme.js`, 13 themes
+  plus Custom, `PixelScape.jsx` landscapes and the Nether/Overworld portal, `Logo.jsx`, toasts),
+  `frontend/src/layout/**` (AppShell, Sidebar, TopBar), `frontend/src/App.jsx`.
+- **Pages:** `Home.jsx`, `RecordLive.jsx`, `Settings.jsx` (including Updates), `Templates.jsx`,
+  `Models.jsx`, `CustomTheme.jsx`.
+- **Recorder (`frontend/src/record/`):** `session.js` (mic, camera, Share, fallbacks), `mixer.js` (mixing
+  and noise reduction), `Tile.jsx`, `ControlBar.jsx`, `OptionsDialog.jsx`, `meters.jsx`.
+- **Desktop features:** `desktop/src-tauri/src/updater.rs` (one-click updates), `docker_setup.rs` (Docker
+  installed on first launch), and the 0.1.6 WebKitGTK and system-audio work in `media.rs`.
+- **Site:** `site/js/scene.js`, `site/js/site.js`, `site/css/site.css`, and the generators
+  `frontend/vite.site.config.js`, `frontend/scripts/site-themes.mjs`, `frontend/src/ui/siteScene.js`.
+- **Docs and tools:** `docs/API.md`, `docs/BENCHMARKS.md`, `docs/ui/**`, `compose.gpu.yml`,
+  `scripts/bench.sh`, `scripts/mem.py`, the `report/` sources and both final PDFs/decks.
 
 **Open:**
 - Make Cancel stop speaker detection quickly on long meetings (`native/server/src/diarize.rs`).
