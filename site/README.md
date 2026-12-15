@@ -12,6 +12,8 @@ app's own code with `npm run build:site` in `frontend/` (see below); everything 
 | `index.html` | Every section: hero, features, privacy, screenshots, pipeline, hardware, download, FAQ, credits |
 | `releases.html`, `js/releases.js` | The release notes, read from the GitHub API, with `assets/releases.json` as the fallback |
 | `install.sh` | The one-line Linux installer served at `/install.sh` |
+| `404.html` | The page GitHub Pages shows for an address that does not exist; absolute paths, so it works at any depth |
+| `robots.txt`, `sitemap.xml` | Let search engines find the home page, the release notes and the presentation |
 | `css/site.css` | The site's look: layout, the pixel buttons, the light-theme rules, the portal and mote effects |
 | `css/themes.css` | **Generated** from `frontend/src/ui/theme.css`: the colour scales of all thirteen themes |
 | `js/pixelart.js` | **Generated** from `frontend/src/ui/siteScene.js`: the app's landscape renderer (`window.PixelArt`) |
