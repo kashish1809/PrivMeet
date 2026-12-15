@@ -70,7 +70,10 @@ git push origin vX.Y.Z          # the person releasing does this
 
 ## 6. Update the Arch package
 CI already builds `privmeet-bin-*.pkg.tar.zst` from `packaging/arch/PKGBUILD` and installs it with
-pacman before it publishes the release, so Arch users can `sudo pacman -U` the file from the release.
+pacman before it publishes the release, so Arch users can install the file from the release: they
+download it first and run `sudo pacman -U ./privmeet-bin-<version>-1-x86_64.pkg.tar.zst`. Give that
+form in the release notes; `pacman -U <url>` fails, because pacman also fetches a `.sig` file and no
+signature is published.
 The steps below keep the PKGBUILD in the repository (and an AUR copy, if there is one) pointing at
 the release. `packaging/arch/PKGBUILD` installs the released `.deb`.
 1. Set `pkgver=X.Y.Z` and `pkgrel=1`.
