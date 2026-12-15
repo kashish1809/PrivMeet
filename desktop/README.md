@@ -108,7 +108,7 @@ start anything.
 ## Branding (A2.5)
 
 - **About box.** The launcher footer has an About link that opens a native `<dialog>`:
-  name, version, the three authors, "MIT licensed", the tagline, a Project page link
+  name, version, the four authors (from `authors` in `src-tauri/Cargo.toml`), "MIT licensed", the tagline, a Project page link
   (through the Rust `open_link` command) and Close. The version comes from the
   `app_info` command, which reads `env!("CARGO_PKG_VERSION")` from the binary that is
   running, so the box cannot drift from the build.
