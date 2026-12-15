@@ -3,8 +3,8 @@
 Self-hosted AI meeting notes. Upload or record a meeting and get back a transcript with speaker labels, a summary, decisions, action items, search across all meetings, and Q&A with `[mm:ss]` citations. **Everything runs on your own machine**: the audio never leaves it, and by default neither does the text.
 
 - Runs on a low-end laptop (CPU only, about 6 GB RAM) and uses an NVIDIA GPU when there is one.
-- Records straight from the browser, including the audio of a Meet, Zoom or Teams tab.
-- Four themes (Indigo, Teal, Amber, Slate), a pixel or a normal font, a desktop app for Windows and Linux.
+- Records straight from the browser or the desktop app, including the sound of a Meet, Zoom or Teams call, with optional microphone noise reduction.
+- Thirteen themes plus a custom one, each with its own pixel-art landscape, a pixel or a normal font, and a desktop app for Windows and Linux with one-click updates.
 
 **Stack:**
 - Backend: one Rust binary (axum, SQLite with FTS5) that serves the API and the web app and runs the pipeline. See [docs/TECH_STACK.md](docs/TECH_STACK.md).
