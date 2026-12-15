@@ -56,6 +56,18 @@ documents use without explaining.
 | [USER_GUIDE.md](USER_GUIDE.md) | The app screen by screen for someone using it: Home, New Meeting, Record / Live, the meeting page (Summary, Transcript, Action Items, Notes, Share, Download), Meetings, Templates, Models, Settings, what stays on the machine, and a troubleshooting table. | People using PrivMeet, and anyone demoing it. |
 | [FAQ.md](FAQ.md) | Short answers, each linking to the full document: privacy (does audio leave, what a cloud provider sees, telemetry, no login), hardware (will it run, is a GPU needed, why it is slow), data (where it is stored, backup, moving, the Django import, uninstalling) and use (file types, languages, length, fixing names, offline). | People deciding whether to install, and users with one question. |
 
+## Tool and editor configuration in the root
+
+These are not documentation, but they sit in the repository root, so here is what each one is.
+
+| Path | What it is |
+|---|---|
+| `.claude/commands/start-task.md`, `.opencode/commands/start-task.md` | The `/start-task` command for Claude Code and OpenCode: starts a task from `docs/TASKS.md` by the AGENTS.md protocol. |
+| `opencode.json`, `.opencode/plugins/graphify.js` | OpenCode's settings (it reads `docs/TASKS.md`) and the graphify plugin that keeps the code graph current. |
+| `.githooks/` | Git hooks (`post-merge`, `post-checkout`) that clear an old Python backend out of a checkout; enable with `git config core.hooksPath .githooks`. |
+| `.github/` | The CI, Docker image, installer and site workflows, the pull request template and `release-notes.sh`. |
+| `compose.yml`, `compose.gpu.yml`, `Dockerfile`, `.dockerignore`, `.env.example` | The Docker stack: see the README's quick start. |
+
 ## READMEs for each part of the code
 
 | Document | What it is for | Who reads it |
