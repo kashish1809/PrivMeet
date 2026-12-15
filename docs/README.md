@@ -35,10 +35,15 @@ documents use without explaining.
 | [README.md](../README.md) | What PrivMeet is, requirements, `docker compose` quick start, the first-run download, GPU use, running without Docker, the hardware tier table, environment variables and troubleshooting. | Anyone installing or running the app. |
 | [AGENTS.md](../AGENTS.md) | The rules every AI coding agent follows: the task protocol, branch and commit format, and the project rules for backend, frontend, security and memory. | AI agents, and people reviewing an agent's branch. |
 | [CLAUDE.md](../CLAUDE.md) | Two lines that pull in `AGENTS.md` and `docs/TASKS.md`, so Claude Code starts with the same rules as every other agent. | Claude Code. |
+
+## Documents in `.github/`
+
+GitHub shows these as the repository's Contributing and Security tabs.
+
+| Document | What it is for | Who reads it |
+|---|---|---|
 | [CONTRIBUTING.md](../.github/CONTRIBUTING.md) | The workflow for people: pick your own task, branch from `main`, touch only your files, commit format, and how a change is reviewed and merged. | Contributors, before their first branch. |
 | [SECURITY.md](../.github/SECURITY.md) | The threat model (single user, no login, localhost only), which versions get fixes, and how to report a vulnerability privately. | Anyone deploying PrivMeet, and security reporters. |
-| [CHANGELOG.md](CHANGELOG.md) | Notable changes per release, in Keep a Changelog form. | People upgrading, and whoever writes the release notes. |
-| [AUTHORS.md](AUTHORS.md) | Who built which part, and the license. | Anyone citing the project. |
 
 ## Documents in `docs/`
 
@@ -46,6 +51,8 @@ documents use without explaining.
 |---|---|---|
 | [README.md](README.md) | This index and the glossary. | Everyone, once. |
 | [HANDOFF.md](HANDOFF.md) | Where the project stands after 0.1.7, how to run and release it, the known limits, and what each person picks up next. | Anyone taking over a part of PrivMeet. |
+| [CHANGELOG.md](CHANGELOG.md) | Notable changes per release, in Keep a Changelog form. | People upgrading, and whoever writes the release notes. |
+| [AUTHORS.md](AUTHORS.md) | Who built which part, and the license. | Anyone citing the project. |
 | [TASKS.md](TASKS.md) | The plan of record: every task with its owner, branch, files, "Needs" and "Done when", the table of finished tasks, the UI v2 spec, the contracts between frontend and backend, the feature-flag list and the day plan. | The team, and any agent about to start a task. |
 | [PLAN.md](PLAN.md) | The original design, written for the Django + Celery backend. The goals and the low-end memory rules still hold; the current design is in `ARCHITECTURE.md`. | Anyone asking why the app is built the way it is. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The parts of the system (a Mermaid diagram), the path a recording takes through the pipeline, how one heavy model stays in RAM at a time, and the data model. | New contributors, and anyone writing about the project. |
