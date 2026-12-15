@@ -542,6 +542,47 @@ html[data-mode="light"] .notes-body h3, html[data-mode="light"] .notes-body h4 {
   100% { transform: translateY(-36px); opacity: 0; }
 }
 @media (prefers-reduced-motion: no-preference) { .mote { animation: pm-rise 4.5s ease-out infinite; } }
+/* the rest of the app's scene motion (js/overlays.js); sizes come from the script as % of the scene */
+.ov-light, .ov-spark, .ov-star, .ov-flow, .ov-beam, .ov-fire, .ov-lantern { position: absolute; display: block; }
+.ov-light-amber { background: #fde68a; box-shadow: 0 0 10px 3px rgb(253 230 138 / 0.7); }
+.ov-light-red { background: #ef4444; box-shadow: 0 0 8px 2px rgb(239 68 68 / 0.7); }
+.ov-light-cyan { background: #67e8f9; box-shadow: 0 0 8px 2px rgb(34 211 238 / 0.8); }
+.ov-spark { background: #fef08a; box-shadow: 0 0 6px 2px rgb(253 224 71 / 0.6); }
+.ov-spark-cyan { background: #a5f3fc; box-shadow: 0 0 6px 2px rgb(34 211 238 / 0.7); }
+.ov-star { background: #fff; box-shadow: 0 0 6px 1px rgb(255 255 255 / 0.6); }
+.ov-flow { background-image: repeating-linear-gradient(to bottom, rgb(255 226 122 / 0.55) 0 3px, transparent 3px 12px); mix-blend-mode: screen; }
+.ov-flow-water { background-image: repeating-linear-gradient(to bottom, rgb(200 225 255 / 0.5) 0 2px, transparent 2px 10px); }
+.ov-lantern { filter: drop-shadow(0 0 6px var(--p300)); }
+.ov-lantern .lt-body { fill: var(--p100); } .ov-lantern .lt-eye { fill: var(--p500); }
+.ov-kite { filter: none; }
+.ov-kite .kt-body { fill: var(--p500); } .ov-kite .kt-eye { fill: #fff; } .ov-kite .kt-tail1 { fill: #fb7185; } .ov-kite .kt-tail2 { fill: #fcd34d; }
+.ov-string { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ov-string path { fill: none; stroke: var(--z500); stroke-width: .35; stroke-dasharray: 1 1; }
+.ov-beam { transform-origin: 0 50%; translate: 0 -50%; background: linear-gradient(90deg, rgb(254 243 199 / 0.7), transparent);
+  clip-path: polygon(0 45%, 100% 0, 100% 100%, 0 55%); opacity: .4; }
+.ov-fire { translate: -50% -100%; transform-origin: 50% 100%; background: linear-gradient(to top, #f97316, #fbbf24, #fef08a);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%); box-shadow: 0 0 14px 6px rgb(251 146 60 / 0.45); }
+.ov-plane-track { position: absolute; left: 0; width: 100%; transform: translateX(-8%); }
+.ov-plane { position: absolute; left: 0; top: 0; height: 100%; display: block; } .ov-plane .pl-w { fill: #fff; } .ov-plane .pl-c { fill: var(--p200); }
+@keyframes ov-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes ov-blink { 0%, 60%, 100% { opacity: 1; } 70%, 90% { opacity: 0.15; } }
+@keyframes ov-flow { from { background-position: 0 0; } to { background-position: 0 24px; } }
+@keyframes ov-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-25%); } }
+@keyframes ov-sweep { 0%, 100% { transform: rotate(-18deg); opacity: 0.25; } 50% { transform: rotate(14deg); opacity: 0.55; } }
+@keyframes ov-flicker { 0%, 100% { transform: scaleY(1); opacity: 1; } 33% { transform: scaleY(0.8); opacity: 0.85; } 66% { transform: scaleY(1.15); opacity: 0.95; } }
+@keyframes ov-drift { from { transform: translateX(-8%); } to { transform: translateX(108%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .ov-spark, .ov-star, .ov-light-amber { animation: ov-twinkle 3s ease-in-out infinite; }
+  .ov-light-red, .ov-light-cyan { animation: ov-blink 2.4s steps(1, end) infinite; }
+  .ov-flow { animation: ov-flow 0.9s linear infinite; }
+  .ov-flow-water { animation-duration: 0.6s; }
+  .ov-lantern { animation: ov-bob 4s ease-in-out infinite; }
+  .ov-beam { animation: ov-sweep 7s ease-in-out infinite; }
+  .ov-fire { animation: ov-flicker 0.9s steps(3, end) infinite; }
+  .ov-plane-track { animation: ov-drift 38s linear infinite; }
+}
+/* paused off screen (.ov-off), with the tab hidden or after a minute idle (html.pm-still) */
+.ov-off *, .pm-still .scene-layer *, .pm-still .sd-ov * { animation-play-state: paused !important; }
 .portal {
   position: absolute; z-index: 3; pointer-events: auto; cursor: pointer;
   background: transparent; border: 0; padding: 0; border-radius: 2px;
@@ -791,3 +832,5 @@ html[data-mode="light"] .sd-kicker, html[data-mode="light"] .sd-stat b, html[dat
 html[data-mode="light"] .sd-tag em { color: var(--p600); }
 html[data-mode="light"] .sd-pills span { color: var(--p800); }
 html[data-mode="light"] .sd-zone { border-color: var(--z300); }
+.sd-ov { z-index: 0; }
+.sd-title .sd-body { z-index: 1; }

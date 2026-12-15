@@ -2,8 +2,8 @@
 // frontend/src/ui/PixelScape.jsx by `npm run build:site`), so every theme shows the same world
 // it has in the app: the starlit lake, the fjord, the desert, the neon grid and the rest.
 // It redraws when the hero changes size or the theme changes (site.js calls PM_SCENE_REDRAW),
-// never per frame. Over it: the motes the scene asks for (embers, portal sparks, soul fire,
-// chimney smoke), and in the Nether and the Overworld the portal, which travels to the other
+// never per frame. Over it: everything that moves in the app's version (js/overlays.js: motes,
+// lanterns, lights, sparks, water, beams, fires, kites, planes, stars), and in the Nether and the Overworld the portal, which travels to the other
 // world through the app's violet pixel swirl.
 (function () {
   var canvas = document.getElementById("scene");
@@ -12,6 +12,7 @@
   layer.className = "scene-layer";
   layer.setAttribute("aria-hidden", "true");
   canvas.after(layer);
+  if (window.PM_OVERLAYS_WATCH) window.PM_OVERLAYS_WATCH(layer); // paused while scrolled away
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   var pending = 0;
 
@@ -47,14 +48,8 @@
     } catch (e) {
       return; // the landscape is decoration: a failure leaves the plain background
     }
-    layer.textContent = "";
-    (s.motes || []).forEach(function (m) {
-      var dot = document.createElement("span");
-      dot.className = "mote mote-" + (m.tone || "ember");
-      dot.style.animationDelay = (m.delay || 0) + "s";
-      at(dot, m, s);
-      layer.appendChild(dot);
-    });
+    if (window.PM_OVERLAYS) window.PM_OVERLAYS(layer, s); // every moving part the app draws (js/overlays.js)
+    else layer.textContent = "";
     if (s.portal) {
       var p = s.portal;
       var name = p.to === "overworld" ? "Overworld" : "Nether";
