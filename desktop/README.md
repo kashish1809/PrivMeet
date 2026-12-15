@@ -132,6 +132,26 @@ start anything.
   which rewrites `src-tauri/icons/*` plus `desktop/app-icon.png`'s source. Redo it, then
   check the launcher/start-menu entry in a real install.
 
+## Recording on Linux (0.1.6)
+
+WebKitGTK needed two workarounds before the recorder worked inside the app window; both live in
+`src-tauri/src/media.rs`.
+
+- **No OpenGL video drawing.** WebKitGTK's GStreamer GL path crashed the page process on real camera
+  frames and shared screens. `prepare_environment()` runs before the webview starts and sets
+  `WEBKIT_GST_DISABLE_GL_SINK=1` and `GST_PLUGIN_FEATURE_RANK` with the GL elements at `NONE`. Nothing
+  crashes; the price is that camera and screen previews are not drawn, so the recorder shows a note
+  instead. Recording is not affected.
+- **The computer's sound.** WebKitGTK shares a screen without sound. When the app starts it creates a
+  PulseAudio/PipeWire input with `pactl load-module module-remap-source` from the default output's
+  monitor, named `privmeet_system_audio` ("PrivMeet system audio"), and unloads it on exit
+  (`build().run()` with `RunEvent::Exit` in `lib.rs`). The recorder adds it when the shared screen has
+  no audio track.
+- **Media plug-ins.** The recorder needs `gst-plugins-good` and `gst-plugins-base`; the `.deb`
+  (`tauri.conf.json`) and the Arch package depend on them since 0.1.4.
+- Sharing a single window sometimes fails on the first try (a PipeWire stream that disappears); the
+  page then offers **Share again**.
+
 ## System tray (R2.17)
 
 `src/tray.rs` adds a tray icon: Open PrivMeet, a status line, Start or Stop PrivMeet, Quit.
