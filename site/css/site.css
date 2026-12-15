@@ -291,6 +291,7 @@ tbody tr:last-child td { border-bottom: 0; }
   display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 10px; border-radius: 999px;
   background: var(--ok-bg); color: var(--ok); white-space: nowrap;
 }
+html[data-mode="light"] .pill { background: #dcf5e7; color: #17794a; }
 .pill.blue { background: color-mix(in srgb, var(--p600) 20%, transparent); color: var(--p300); }
 html[data-mode="light"] .pill.blue { color: var(--p700); }
 
@@ -406,6 +407,7 @@ html[data-mode="light"] .term .p { color: var(--p600); }
   transition: transform 0.25s ease;
 }
 .faq details[open] summary::after { transform: rotate(45deg); }
+html[data-mode="light"] .faq summary::after { color: var(--p700); }
 .faq details[open] { border-color: var(--p700); }
 .faq .a { padding: 0 18px 16px; color: var(--muted); font-size: 14px; }
 .faq .a p:last-child { margin: 0; }
@@ -421,6 +423,8 @@ html[data-mode="light"] .term .p { color: var(--p600); }
 }
 .person b { display: block; font-weight: 400; }
 .person span { font-size: 13px; color: var(--muted); }
+/* The initials sit on a coloured tile: white, not the muted text of the line beside them. */
+.person .avatar { font-size: 15px; color: #fff; }
 
 /* Footer */
 footer { border-top: 1px solid var(--border); padding: 40px 0 56px; font-size: 13px; color: var(--muted); }
