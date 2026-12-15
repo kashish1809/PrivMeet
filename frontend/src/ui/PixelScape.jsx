@@ -1983,13 +1983,15 @@ function Kite({ kite, scene }) {
  * Draw one landscape onto `canvas` without React, for the project website (site/), which loads
  * it as the bundle `site/js/pixelart.js` (npm run build:site). The art fills the canvas's
  * parent box; the colours come from the page's --color-primary-* / --color-zinc-* variables
- * and its data-theme, exactly as in the app. Returns the scene's overlays (lanterns, blinks).
+ * and its data-theme, exactly as in the app. Returns the art size and the scene's overlays
+ * (the portal, motes, lanterns, blinks).
  */
 export function drawScene(canvas, { scene = "lake", seed = 11, orbX = 0.68 } = {}) {
   const box = canvas.parentElement || canvas;
   const w = Math.max(40, Math.ceil(box.clientWidth / PX));
   const h = Math.max(20, Math.ceil(box.clientHeight / PX));
-  return paintCrisp(canvas, w, h, (g) => render(g, w, h, seed, { scene, orbX }, palette()));
+  const overlays = paintCrisp(canvas, w, h, (g) => render(g, w, h, seed, { scene, orbX }, palette()));
+  return { w, h, ...overlays }; // overlay x/y are art pixels: place them at x/w, y/h of the box
 }
 
 export function PixelStars({ className }) {
@@ -2062,7 +2064,7 @@ export function PixelStars({ className }) {
 /** A 96 x 96 pixel spiral: arms curving out from the middle (the angle shifts with the
  *  log of the radius), in the portal's violets, dithered at the arm edges. A data URL. */
 let spiralCache = "";
-function spiralArt() {
+export function spiralArt() {
   if (spiralCache) return spiralCache;
   const n = 96;
   const c = document.createElement("canvas");
