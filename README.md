@@ -42,7 +42,7 @@ scripts/privmeet.sh up          # Linux / macOS: up | down | logs | update | sta
 .\scripts\privmeet.ps1 up       # Windows PowerShell, same commands
 ```
 
-Prefer an app? Install the desktop app from the [releases](https://github.com/kashish1809/PrivMeet/releases) (`.exe`/`.msi` for Windows, `.deb`/`.AppImage` for Linux, `.pkg.tar.zst` for Arch with `sudo pacman -U`). It starts and stops the Docker stack for you, runs the server version it was released with, and tells you when a newer release is out.
+Prefer an app? Install the desktop app from the [releases](https://github.com/kashish1809/PrivMeet/releases) (`.exe`/`.msi` for Windows, `.deb`/`.AppImage` for Linux, `.pkg.tar.zst` for Arch: download it, then `sudo pacman -U ./privmeet-bin-<version>-1-x86_64.pkg.tar.zst`; `pacman -U` with the URL fails because no signature is published). It starts and stops the Docker stack for you, runs the server version it was released with, and tells you when a newer release is out.
 
 ### The first run downloads models
 The first start pulls the Docker images, and the first meeting downloads its models: **about 5 GB to download and about 10.5 GB on disk on the low tier** (measured with v0.1.4):
