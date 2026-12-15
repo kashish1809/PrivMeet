@@ -88,9 +88,32 @@
       <h1 class="notes-title">PrivMeet: A Self-Hosted AI Meeting Notes System</h1>
       <p class="intro">The final project presentation. Browse the slides here, or press <b>Present</b> to show them full screen like a slideshow: arrow keys, Space or a click move between slides, and Esc leaves.</p>
 
+      <div class="deck-style" role="group" aria-label="Slide style">
+        <button class="btn btn-sm" type="button" data-deck-style="official" aria-pressed="true">Official (college template)</button>
+        <button class="btn btn-sm" type="button" data-deck-style="site" aria-pressed="false">PrivMeet style</button>
+      </div>
+      <div class="deck-theme-row" id="deck-theme-row">
+        <span class="deck-theme-label">Theme</span>
+        <div class="themes deck-themes" role="group" aria-label="Theme of the PrivMeet-style slides">
+        <button class="swatch" type="button" data-theme-pick="indigo" aria-pressed="true"><i style="background:linear-gradient(135deg,#5b3cdd,#151d36)"></i>Indigo</button>
+        <button class="swatch" type="button" data-theme-pick="teal" aria-pressed="false"><i style="background:linear-gradient(135deg,#14b8a6,#0e1d25)"></i>Teal</button>
+        <button class="swatch" type="button" data-theme-pick="amber" aria-pressed="false"><i style="background:linear-gradient(135deg,#f59e0b,#1e1a1d)"></i>Amber</button>
+        <button class="swatch" type="button" data-theme-pick="slate" aria-pressed="false"><i style="background:linear-gradient(135deg,#c6c6fc,#eaecfc)"></i>Slate (light)</button>
+        <button class="swatch" type="button" data-theme-pick="rose" aria-pressed="false"><i style="background:linear-gradient(135deg,#f43f78,#1e151d)"></i>Sakura</button>
+        <button class="swatch" type="button" data-theme-pick="forest" aria-pressed="false"><i style="background:linear-gradient(135deg,#10b981,#121f19)"></i>Pine</button>
+        <button class="swatch" type="button" data-theme-pick="dawn" aria-pressed="false"><i style="background:linear-gradient(135deg,#f05a33,#fdf5ee)"></i>Dawn (light)</button>
+        <button class="swatch" type="button" data-theme-pick="glacier" aria-pressed="false"><i style="background:linear-gradient(135deg,#0ea5e9,#edf5fa)"></i>Glacier (light)</button>
+        <button class="swatch" type="button" data-theme-pick="neon" aria-pressed="false"><i style="background:linear-gradient(135deg,#ff2bc2,#0d0619)"></i>Neon Drive</button>
+        <button class="swatch" type="button" data-theme-pick="meadow" aria-pressed="false"><i style="background:linear-gradient(135deg,#26a947,#f6f9f2)"></i>Meadow (light)</button>
+        <button class="swatch" type="button" data-theme-pick="nether" aria-pressed="false"><i style="background:linear-gradient(135deg,#a855f7,#120a0b)"></i>Nether Gate</button>
+        <button class="swatch" type="button" data-theme-pick="overworld" aria-pressed="false"><i style="background:linear-gradient(135deg,#56a32f,#f2f7fb)"></i>Overworld (light)</button>
+        <button class="swatch" type="button" data-theme-pick="ancient" aria-pressed="false"><i style="background:linear-gradient(135deg,#06b6d4,#0b0d11)"></i>Ancient City</button>
+      </div>
+      </div>
+
       <div class="deck" id="deck" tabindex="0" aria-roledescription="slideshow" aria-label="Presentation slides">
         <div class="deck-stage" id="deck-stage">
-          <img id="deck-img" src="slides/slide-01.jpg" alt="Slide 1" width="1920" height="1080" decoding="async">
+          <div class="deck-frame" id="deck-frame"><img src="slides/slide-01.jpg" alt="Slide 1" width="1920" height="1080" decoding="async"></div>
           <button class="deck-hit deck-hit-prev" type="button" id="deck-hit-prev" tabindex="-1" aria-hidden="true"></button>
           <button class="deck-hit deck-hit-next" type="button" id="deck-hit-next" tabindex="-1" aria-hidden="true"></button>
           <div class="deck-progress" aria-hidden="true"><i id="deck-bar"></i></div>
@@ -110,6 +133,234 @@
     </div>
   </section>
 </main>
+
+<!-- The "PrivMeet style" deck: the same 15 slides as the official one, drawn in the site's look and
+     theme. Each slide is a 1920x1080 section that js/present.js scales to fit. -->
+<template id="site-deck">
+  <section class="sd sd-title" aria-label="Slide 1: title">
+    <canvas class="sd-scene" aria-hidden="true"></canvas>
+    <div class="sd-body">
+      <div class="sd-brand"><span data-logo="tile"><img src="assets/logo.svg" alt="" width="96" height="96"></span><span class="sd-kicker">Mini project · Dept. of CSE (AI &amp; ML) · AJIET, Mangaluru</span></div>
+      <h1 class="sd-hero">PrivMeet</h1>
+      <p class="sd-tag">Your meetings. <em>Your data.</em> Your control.</p>
+      <p class="sd-sub">A self-hosted AI meeting notes system</p>
+      <div class="sd-team">
+        <div><b>HM Karthik</b><span>4JK24CI040</span></div>
+        <div><b>Harsha GP</b><span>4JK24CI041</span></div>
+        <div><b>K Vinayak Kamath</b><span>4JK24CI053</span></div>
+        <div><b>Kashish R Shetty</b><span>4JK24CI056</span></div>
+      </div>
+      <p class="sd-guide">Under the guidance of <b>Mrs. Deeptha Hegde</b>, Assistant Professor, Dept. of CSE (AI &amp; ML)</p>
+    </div>
+  </section>
+
+  <section class="sd" aria-label="Slide 2: contents">
+    <span class="sd-kicker">Overview</span><h2>Contents</h2>
+    <ol class="sd-toc">
+      <li><i>1</i>Introduction</li><li><i>2</i>Problem statement</li><li><i>3</i>Objectives</li><li><i>4</i>Existing system</li>
+      <li><i>5</i>Proposed system</li><li><i>6</i>System design</li><li><i>7</i>Implementation and results</li><li><i>8</i>Conclusion and future scope</li>
+    </ol>
+  </section>
+
+  <section class="sd" aria-label="Slide 3: introduction">
+    <span class="sd-kicker">01 · Introduction</span><h2>Meetings decide. Details vanish.</h2>
+    <div class="sd-cols">
+      <ul class="sd-list">
+        <li>Meetings are where teams decide, divide work and set deadlines, yet most of what is said is lost unless someone writes it down.</li>
+        <li>Speech recognition (Whisper), speaker diarization and language models can now turn a recording into a transcript, a summary and action items.</li>
+        <li>Commercial assistants do it in the vendor's cloud. <b>PrivMeet does it on your own computer.</b></li>
+      </ul>
+      <div class="sd-stack">
+        <div class="sd-card sd-row"><span class="sd-ico"><svg><use href="#i-shield"/></svg></span><div><h3>Privacy</h3><p>Meeting audio is highly sensitive; it never leaves the machine.</p></div></div>
+        <div class="sd-card sd-row"><span class="sd-ico"><svg><use href="#i-download"/></svg></span><div><h3>Cost and access</h3><p>No subscription, and it works offline once the models are downloaded.</p></div></div>
+        <div class="sd-card sd-row"><span class="sd-ico"><svg><use href="#i-monitor"/></svg></span><div><h3>Ordinary hardware</h3><p>Runs on a 6 GB laptop with no GPU, and uses a GPU when present.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sd" aria-label="Slide 4: problem statement">
+    <span class="sd-kicker">02 · Problem statement</span><h2>The problem</h2>
+    <p class="sd-quote">Design and build a self-hosted application that turns an uploaded or browser-recorded meeting into structured notes, without sending audio or text to any outside service by default, on a low-end laptop.</p>
+    <div class="sd-grid4">
+      <div class="sd-card sd-center"><span class="sd-ico"><svg><use href="#i-text"/></svg></span><h3>Transcript and speakers</h3><p>timestamped, who said what</p></div>
+      <div class="sd-card sd-center"><span class="sd-ico"><svg><use href="#i-check"/></svg></span><h3>Summary and actions</h3><p>key points, owners, due dates</p></div>
+      <div class="sd-card sd-center"><span class="sd-ico"><svg><use href="#i-search"/></svg></span><h3>Search and cited Q&amp;A</h3><p>answers point to [mm:ss]</p></div>
+      <div class="sd-card sd-center"><span class="sd-ico"><svg><use href="#i-box"/></svg></span><h3>Low-end first</h3><p>6 GB RAM, CPU only, easy install</p></div>
+    </div>
+  </section>
+
+  <section class="sd" aria-label="Slide 5: objectives">
+    <span class="sd-kicker">03 · Objectives</span><h2>What we set out to build</h2>
+    <div class="sd-grid3">
+      <div class="sd-card"><span class="sd-num">1</span><h3>Processing pipeline</h3><p>Any audio or video file to a transcript, speaker labels and notes from a local LLM.</p></div>
+      <div class="sd-card"><span class="sd-num">2</span><h3>Fit in 6 GB</h3><p>One heavy model in memory at a time; sizes chosen from the hardware tier.</p></div>
+      <div class="sd-card"><span class="sd-num">3</span><h3>Search and Q&amp;A</h3><p>Full-text search across meetings; answers cite [mm:ss] and jump to the audio.</p></div>
+      <div class="sd-card"><span class="sd-num">4</span><h3>Web interface</h3><p>Upload or record (with a shared call's sound), review, edit and export.</p></div>
+      <div class="sd-card"><span class="sd-num">5</span><h3>Easy to install</h3><p>Docker images and a Windows/Linux desktop app, released automatically.</p></div>
+      <div class="sd-card"><span class="sd-num">6</span><h3>Measure it</h3><p>Memory, speed and accuracy on low-end hardware; compare design choices.</p></div>
+    </div>
+  </section>
+
+  <section class="sd" aria-label="Slide 6: existing system">
+    <span class="sd-kicker">04 · Existing system</span><h2>What is out there</h2>
+    <table class="sd-table sd-table-cmp">
+      <thead><tr><th></th><th>Hosted assistants</th><th>Built into call app</th><th>Whisper CLI tools</th><th class="sd-us">PrivMeet</th></tr></thead>
+      <tbody>
+        <tr><th>Where audio is processed</th><td>Vendor cloud</td><td>Vendor cloud</td><td>Local</td><td class="sd-us">Local</td></tr>
+        <tr><th>Speaker labels</th><td>Yes</td><td>Yes</td><td>Usually no</td><td class="sd-us">Yes</td></tr>
+        <tr><th>Summary and action items</th><td>Yes</td><td>Yes</td><td>No</td><td class="sd-us">Yes</td></tr>
+        <tr><th>Search and Q&amp;A</th><td>Yes</td><td>Partly</td><td>No</td><td class="sd-us">Yes, with citations</td></tr>
+        <tr><th>Works offline</th><td>No</td><td>No</td><td>Yes</td><td class="sd-us">Yes</td></tr>
+        <tr><th>Cost</th><td>Subscription</td><td>Licence add-on</td><td>Free</td><td class="sd-us">Free (MIT)</td></tr>
+        <tr><th>Runs on 6 GB, no GPU</th><td>n/a</td><td>n/a</td><td>Small models</td><td class="sd-us">Yes</td></tr>
+      </tbody>
+    </table>
+    <p class="sd-note"><b>The gap:</b> cloud tools send recordings to a vendor; local tools stop at a raw transcript.</p>
+  </section>
+
+  <section class="sd" aria-label="Slide 7: proposed system">
+    <span class="sd-kicker">05 · Proposed system</span><h2>One local app, recording to notes</h2>
+    <div class="sd-grid3">
+      <div class="sd-card"><span class="sd-ico"><svg><use href="#i-mic"/></svg></span><h3>Upload or record</h3><p>Ten formats, or the mic plus a shared Meet, Zoom or Teams call.</p></div>
+      <div class="sd-card"><span class="sd-ico"><svg><use href="#i-text"/></svg></span><h3>Transcribe</h3><p>whisper.cpp with voice detection; 99 languages, or translate to English.</p></div>
+      <div class="sd-card"><span class="sd-ico"><svg><use href="#i-users"/></svg></span><h3>Who spoke</h3><p>sherpa-onnx diarization (about 35 MB); rename and merge speakers.</p></div>
+      <div class="sd-card"><span class="sd-ico"><svg><use href="#i-spark"/></svg></span><h3>Notes</h3><p>Summary, key points, action items with owners and dates; templates.</p></div>
+      <div class="sd-card"><span class="sd-ico"><svg><use href="#i-chat"/></svg></span><h3>Search and ask</h3><p>Full-text search; answers cite [mm:ss] and jump to the audio.</p></div>
+      <div class="sd-card"><span class="sd-ico"><svg><use href="#i-download"/></svg></span><h3>Export and share</h3><p>PDF, Word, Markdown, SRT, CSV, calendar and an HTML page.</p></div>
+    </div>
+  </section>
+
+  <section class="sd" aria-label="Slide 8: architecture">
+    <span class="sd-kicker">06 · System design</span><h2>Architecture</h2>
+    <div class="sd-arch">
+      <div class="sd-zone"><span class="sd-zone-t">Browser or desktop app</span>
+        <div class="sd-box sd-client"><b>React web UI</b><span>pages, player, editors</span></div>
+        <div class="sd-box sd-client"><b>Recorder</b><span>mic + shared call sound</span></div>
+      </div>
+      <div class="sd-arrows" aria-hidden="true"><span>API calls &rarr;</span><span>upload &rarr;</span></div>
+      <div class="sd-zone sd-zone-main"><span class="sd-zone-t">Your computer · 127.0.0.1:8000 only</span>
+        <div class="sd-box sd-core"><b>privmeet-server</b><span>one Rust program · JSON API · CSRF<br>pipeline thread, one job at a time</span></div>
+        <div class="sd-trio">
+          <div class="sd-box"><b>Ollama</b><span>Qwen2.5 model</span></div>
+          <div class="sd-box"><b>FFmpeg</b><span>convert, probe</span></div>
+          <div class="sd-box"><b>SQLite + FTS5</b><span>meetings, search</span></div>
+        </div>
+      </div>
+      <div class="sd-box sd-opt"><b>Optional cloud LLM</b><span>off by default · HTTPS, opt-in</span></div>
+    </div>
+    <div class="sd-pills"><span>Local first</span><span>One process, one queue</span><span>One heavy model at a time</span><span>Hardware-aware tiers</span></div>
+  </section>
+
+  <section class="sd" aria-label="Slide 9: pipeline and tiers">
+    <span class="sd-kicker">06 · System design</span><h2>Pipeline and hardware tiers</h2>
+    <ol class="sd-flow">
+      <li><b>Upload</b><span>validate</span></li><li><b>Convert</b><span>FFmpeg · 16 kHz</span></li><li><b>Transcribe</b><span>whisper.cpp + VAD</span></li>
+      <li><b>Diarize</b><span>sherpa-onnx</span></li><li><b>Summarize</b><span>LLM map-reduce</span></li><li class="sd-done"><b>Done</b><span>notes ready</span></li>
+    </ol>
+    <p class="sd-note sd-center-t">One heavy model in memory at a time. A failed meeting keeps its error and can be retried.</p>
+    <table class="sd-table sd-table-tight">
+      <thead><tr><th>Tier</th><th>When</th><th>Whisper</th><th>Language model</th><th>Speakers</th></tr></thead>
+      <tbody>
+        <tr><th>Low</th><td>under 7.5 GB RAM, no GPU</td><td>base, 8-bit, CPU</td><td>qwen2.5:1.5b</td><td>off (can turn on)</td></tr>
+        <tr><th>Mid</th><td>7.5 GB or more, no GPU</td><td>small, 8-bit, CPU</td><td>qwen2.5:3b</td><td>on</td></tr>
+        <tr><th>High</th><td>NVIDIA GPU</td><td>large-v3-turbo, CUDA</td><td>qwen2.5:7b (3b on 4 GB)</td><td>on</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="sd" aria-label="Slide 10: technology stack">
+    <span class="sd-kicker">07 · Implementation</span><h2>Technology stack</h2>
+    <div class="sd-stack sd-layers">
+      <div class="sd-card sd-row"><span class="sd-ico"><svg><use href="#i-layout"/></svg></span><h3>Interface</h3><p>React 19, Vite, Tailwind CSS 4, lucide icons; Tauri 2 desktop app</p></div>
+      <div class="sd-card sd-row"><span class="sd-ico"><svg><use href="#i-box"/></svg></span><h3>Server</h3><p>Rust: axum + tokio, one process, one pipeline thread; CSRF and Host checks</p></div>
+      <div class="sd-card sd-row"><span class="sd-ico"><svg><use href="#i-spark"/></svg></span><h3>AI models</h3><p>whisper.cpp + Silero VAD · sherpa-onnx · Qwen2.5 via Ollama (cloud optional)</p></div>
+      <div class="sd-card sd-row"><span class="sd-ico"><svg><use href="#i-search"/></svg></span><h3>Data and media</h3><p>SQLite with FTS5 full-text search · FFmpeg / ffprobe</p></div>
+      <div class="sd-card sd-row"><span class="sd-ico"><svg><use href="#i-download"/></svg></span><h3>Delivery</h3><p>Docker images (CPU + GPU) · GitHub Actions · .exe, .msi, .deb, AppImage, Arch</p></div>
+    </div>
+  </section>
+
+  <section class="sd" aria-label="Slide 11: the working application">
+    <span class="sd-kicker">07 · Results</span><h2>The working application</h2>
+    <div class="sd-shots">
+      <figure><img data-slide-shot="meeting-summary" src="assets/screenshots/meeting-summary-indigo.png" alt="Meeting page with the AI summary, key points, action items and participants" width="1280" height="800"><figcaption>AI summary, key points, action items, participants</figcaption></figure>
+      <figure><img data-slide-shot="meeting-transcript" src="assets/screenshots/meeting-transcript-indigo.png" alt="Transcript with the synced player, speakers and cited Q&amp;A" width="1280" height="800"><figcaption>Transcript: synced player, speakers, cited Q&amp;A</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="sd" aria-label="Slide 12: speed and memory">
+    <span class="sd-kicker">07 · Results</span><h2>Speed and memory</h2>
+    <div class="sd-cols">
+      <div class="sd-card sd-chart">
+        <h3>Processing a 10-minute meeting</h3>
+        <div class="sd-bar"><span>Low · 6 GB, CPU</span><i style="--v:44"></i><b>44 s</b></div>
+        <div class="sd-bar"><span>Mid · 8 GB+, CPU</span><i style="--v:144"></i><b>144 s</b></div>
+        <div class="sd-bar"><span>High · 4 GB GPU</span><i style="--v:125"></i><b>125 s</b></div>
+      </div>
+      <div class="sd-grid2">
+        <div class="sd-card sd-stat"><b>263 &rarr; 20 MB</b><span>idle server memory after the rewrite from Django to Rust</span></div>
+        <div class="sd-card sd-stat"><b>&lt; 0.5 GB</b><span>peak server memory; the LLM loads after speech models are freed</span></div>
+        <div class="sd-card sd-stat"><b>2.9&times;</b><span>faster high tier on a 4 GB GPU</span></div>
+        <div class="sd-card sd-stat"><b>18.7 &rarr; 1.4 %</b><span>CPU of an idle animated theme</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sd" aria-label="Slide 13: testing">
+    <span class="sd-kicker">07 · Results</span><h2>Testing</h2>
+    <div class="sd-grid4">
+      <div class="sd-card sd-stat"><b>86</b><span>unit tests (68 server, 18 desktop), in CI</span></div>
+      <div class="sd-card sd-stat"><b>9</b><span>API tests through the real router</span></div>
+      <div class="sd-card sd-stat"><b>156</b><span>UI page loads, 0 errors</span></div>
+      <div class="sd-card sd-stat"><b>44,858</b><span>API requests in 60 s, 0 errors</span></div>
+    </div>
+    <table class="sd-table sd-table-tight">
+      <thead><tr><th>Same 57 s meeting</th><th>Size</th><th>Processing time</th><th>Server peak</th></tr></thead>
+      <tbody>
+        <tr><th>MP3, 64 kb/s</th><td>455 KB</td><td>63.5 s</td><td>392 MB</td></tr>
+        <tr><th>WAV, 16 kHz PCM</th><td>1.8 MB</td><td>65.0 s</td><td>392 MB</td></tr>
+        <tr><th>MP4 video, AAC</th><td>449 KB</td><td>59.7 s</td><td>391 MB</td></tr>
+        <tr><th>WebM Opus (browser recording)</th><td>183 KB</td><td>58.7 s</td><td>392 MB</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="sd" aria-label="Slide 14: conclusion and future scope">
+    <span class="sd-kicker">08 · Conclusion</span><h2>Conclusion and future scope</h2>
+    <div class="sd-cols">
+      <div class="sd-card">
+        <h3 class="sd-ok">What we delivered</h3>
+        <ul class="sd-list sd-list-sm">
+          <li>Recording to transcript, speakers, notes, search and cited Q&amp;A, all on the user's computer.</li>
+          <li>Fits a 6 GB laptop with no GPU; uses an NVIDIA GPU when present.</li>
+          <li>The Rust rewrite cut idle memory from 263 MB to 20 MB.</li>
+          <li>Windows and Linux installers and Docker images, now at v0.1.7.</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="sd-h3">Future scope</h3>
+        <ul class="sd-future">
+          <li>Live transcript preview while the meeting runs</li>
+          <li>Semantic search with a small embedding model</li>
+          <li>Better diarization with a speaker-count hint</li>
+          <li>Multi-user mode for a team's own server</li>
+          <li>Calendar and meeting-app integration</li>
+          <li>Mobile capture app sending to your own server</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sd sd-title sd-end" aria-label="Slide 15: thank you">
+    <canvas class="sd-scene" aria-hidden="true"></canvas>
+    <div class="sd-body">
+      <span data-logo="tile"><img src="assets/logo.svg" alt="" width="120" height="120"></span>
+      <h1 class="sd-hero">Thank you</h1>
+      <p class="sd-tag">Questions?</p>
+      <p class="sd-sub">privmeet.olittechnologies.co.in · github.com/kashish1809/PrivMeet</p>
+    </div>
+  </section>
+</template>
+
 
 <footer>
   <div class="wrap">
@@ -153,6 +404,7 @@
 
 <script src="js/logo.js"></script>
 <script src="js/site.js"></script>
+<script src="js/pixelart.js"></script>
 <script src="js/present.js"></script>
 </body>
 </html>
