@@ -13,17 +13,44 @@
   if (!deck || !img) return;
 
   var src = function (n) { return "slides/slide-" + (n < 10 ? "0" : "") + n + ".jpg"; };
+  var fsEl = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
   var cache = {};
   function preload(n) {
     if (n < 1 || n > COUNT || cache[n]) return;
     cache[n] = new Image(); cache[n].src = src(n);
   }
 
+  // Transitions, in presentation mode only: the new slide slides in from the side it comes from and
+  // fades in over the old one, then replaces it. A key pressed mid-way finishes the transition at once.
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var incoming = null;
+  function settle() {
+    if (!incoming) return;
+    img.src = incoming.getAttribute("src");
+    incoming.remove(); incoming = null;
+  }
+  function transitionTo(n, forward) {
+    settle();
+    var layer = document.createElement("img");
+    layer.className = "deck-in " + (forward ? "deck-in-next" : "deck-in-prev");
+    layer.alt = ""; layer.setAttribute("aria-hidden", "true");
+    layer.width = 1920; layer.height = 1080;
+    incoming = layer;
+    layer.addEventListener("animationend", function () { if (incoming === layer) settle(); });
+    layer.addEventListener("error", function () { if (incoming === layer) settle(); });
+    layer.addEventListener("load", function () { if (incoming === layer) layer.classList.add("go"); });
+    layer.src = src(n);
+    stage.insertBefore(layer, img.nextSibling);
+  }
+  var presentingNow = function () { return fsEl() === stage || stage.classList.contains("is-fake-full"); };
+
   var current = 1;
   function show(n, fromHash) {
     n = Math.max(1, Math.min(COUNT, n));
+    var changed = n !== current, forward = n > current;
     current = n;
-    img.src = src(n);
+    if (changed && presentingNow() && !reduceMotion) transitionTo(n, forward);
+    else { settle(); img.src = src(n); }
     img.alt = "Slide " + n + " of " + COUNT;
     count.textContent = n + " / " + COUNT;
     bar.style.width = (n / COUNT * 100) + "%";
@@ -60,7 +87,6 @@
   document.getElementById("deck-hit-prev").addEventListener("click", prev);
 
   // full screen
-  var fsEl = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
   function present() {
     var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
     if (req) req.call(stage); else stage.classList.add("is-fake-full");

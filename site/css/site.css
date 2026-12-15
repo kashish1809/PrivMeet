@@ -621,4 +621,11 @@ html[data-mode="light"] .notes-body h3, html[data-mode="light"] .notes-body h4 {
   width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
 .deck-stage:fullscreen .deck-progress { background: rgba(255, 255, 255, .12); }
 .deck-stage.idle, .deck-stage.idle .deck-hit { cursor: none; }
+/* slide transition in presentation mode: the incoming slide sits exactly on the current one (the
+   full-screen img rules size it) and slides in from its side while fading in */
+.deck-in { position: absolute; inset: 0; margin: auto; opacity: 0; pointer-events: none; }
+.deck-in.go { animation: deck-in-next .45s cubic-bezier(.2, .7, .2, 1) forwards; }
+.deck-in-prev.go { animation-name: deck-in-prev; }
+@keyframes deck-in-next { from { opacity: 0; transform: translateX(7%) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes deck-in-prev { from { opacity: 0; transform: translateX(-7%) scale(.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .deck-progress i { transition: none; } }
