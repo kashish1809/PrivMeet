@@ -10,7 +10,7 @@
 #          packaging/arch/PKGBUILD in an archlinux container, then installed
 #          there with pacman as a smoke test.
 #
-# Release notes are the CHANGELOG.md section named after the tag
+# Release notes are the docs/CHANGELOG.md section named after the tag
 # (".github/release-notes.sh v0.1.0-rc2" reads "## [0.1.0-rc2]").
 #
 # There is no JS build step: tauri.conf.json points frontendDist at the
@@ -161,7 +161,7 @@ jobs:
             echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${VERSION} in desktop/src-tauri/tauri.conf.json"
             exit 1
           fi
-      - name: Release notes from CHANGELOG.md
+      - name: Release notes from docs/CHANGELOG.md
         run: bash .github/release-notes.sh "${GITHUB_REF_NAME}" > notes.md
       - uses: actions/download-artifact@v4
         with:

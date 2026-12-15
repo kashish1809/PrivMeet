@@ -36,7 +36,7 @@ cd ../desktop/src-tauri && cargo update -p privmeet --precise X.Y.Z   # or any c
 ```
 
 ## 3. Update the changelog
-In `CHANGELOG.md`:
+In `docs/CHANGELOG.md`:
 1. Rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`.
 2. Add a fresh empty `## [Unreleased]` above it.
 3. Keep the Added, Changed and Fixed headings, and write for users, not for the team.
@@ -50,7 +50,7 @@ of its own, `## [X.Y.Z-rcN] - YYYY-MM-DD`.
 git checkout -b release/vX.Y.Z
 git add desktop/package.json desktop/package-lock.json desktop/src-tauri/tauri.conf.json \
         desktop/src-tauri/Cargo.toml desktop/src-tauri/Cargo.lock \
-        frontend/package.json frontend/package-lock.json CHANGELOG.md
+        frontend/package.json frontend/package-lock.json docs/CHANGELOG.md
 git commit -m "chore(release): vX.Y.Z"
 ```
 Open a pull request, wait for CI, and merge it. Then tag the merge commit on `main`:

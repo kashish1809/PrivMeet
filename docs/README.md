@@ -37,7 +37,7 @@ documents use without explaining.
 | [CLAUDE.md](../CLAUDE.md) | Two lines that pull in `AGENTS.md` and `docs/TASKS.md`, so Claude Code starts with the same rules as every other agent. | Claude Code. |
 | [CONTRIBUTING.md](../.github/CONTRIBUTING.md) | The workflow for people: pick your own task, branch from `main`, touch only your files, commit format, and how a change is reviewed and merged. | Contributors, before their first branch. |
 | [SECURITY.md](../.github/SECURITY.md) | The threat model (single user, no login, localhost only), which versions get fixes, and how to report a vulnerability privately. | Anyone deploying PrivMeet, and security reporters. |
-| [CHANGELOG.md](../CHANGELOG.md) | Notable changes per release, in Keep a Changelog form. | People upgrading, and whoever writes the release notes. |
+| [CHANGELOG.md](CHANGELOG.md) | Notable changes per release, in Keep a Changelog form. | People upgrading, and whoever writes the release notes. |
 | [AUTHORS.md](AUTHORS.md) | Who built which part, and the license. | Anyone citing the project. |
 
 ## Documents in `docs/`

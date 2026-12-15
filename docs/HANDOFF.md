@@ -9,7 +9,7 @@ Read this first if you are taking over a part of PrivMeet. The task history is i
 | Area | State |
 |---|---|
 | Latest release | **0.1.7** (2026-12-15): Windows `.exe` and `.msi`, Linux `.deb`, AppImage and Arch package, Docker images (CPU and GPU) |
-| Releases so far | 0.1.0, 0.1.1, 0.1.2, 0.1.3, 0.1.4, 0.1.6, 0.1.7 (0.1.5 was skipped); notes in [CHANGELOG.md](../CHANGELOG.md) |
+| Releases so far | 0.1.0, 0.1.1, 0.1.2, 0.1.3, 0.1.4, 0.1.6, 0.1.7 (0.1.5 was skipped); notes in [CHANGELOG.md](CHANGELOG.md) |
 | Project site | http://privmeet.olittechnologies.co.in/ (GitHub Pages from `site/`, 13 themes with the app's own landscapes, and a presentation page that shows the slides as a full-screen slideshow) |
 | Report | `report/PrivMeet_Project_Report_Final.pdf` (45 pages), built from `report/main.tex` with XeLaTeX |
 | Presentation | `report/PrivMeet_Final_Presentation.pptx` (15 slides, college template, no footer); the site's copy is in `site/slides/`, rendered by `scripts/render-slides.sh` |
@@ -20,7 +20,7 @@ Read this first if you are taking over a part of PrivMeet. The task history is i
 
 - **Run it locally:** see "Running locally" in [AGENTS.md](../AGENTS.md) (Rust server, then `npm run dev` in `frontend`).
 - **Release:** follow [RELEASING.md](RELEASING.md). Bump the version in the four version files, the two
-  lock files and `packaging/arch/PKGBUILD`, add a `CHANGELOG.md` section, merge, then push the tag
+  lock files and `packaging/arch/PKGBUILD`, add a `docs/CHANGELOG.md` section, merge, then push the tag
   `vX.Y.Z`. The workflows build the installers, the images and the GitHub release.
 - **Install the Arch package from a release:** download the `.pkg.tar.zst` first, then
   `sudo pacman -U ./privmeet-bin-<version>-1-x86_64.pkg.tar.zst`. `pacman -U <url>` fails because no
@@ -157,7 +157,7 @@ to 0.1.7 with their stress tests, the project report, the presentation and the s
 
 **Open:**
 - The Docker Compose run of T3.6 on the 5.7 GB laptop with `docker stats` per service. The 0.1.6 stress
-  test ran the image on that laptop (results in `CHANGELOG.md` and the report, section 6.8), so this is
+  test ran the image on that laptop (results in `docs/CHANGELOG.md` and the report, section 6.8), so this is
   mostly a write-up in `docs/testing/e2e.md`.
 - Decide whether to publish a signature for the Arch package. Until then the "download first"
   install line stays; `docs/RELEASING.md` and the README already give it.
