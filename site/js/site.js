@@ -1,6 +1,16 @@
 // The website's behaviour: the phone menu, fade-in on scroll, the theme switch (it re-colours
 // the page and swaps the screenshots), the screenshot lightbox, the pipeline demo, the
 // count-up numbers, the privacy card demo and the copy button.
+// Clean addresses: /releases and /presentation are served from releases.html and
+// presentation.html; an old link ending in .html is tidied in the address bar (no reload).
+(function () {
+  var p = location.pathname;
+  if (/\.html$/.test(p) && !/404\.html$/.test(p) && history.replaceState) {
+    var clean = p.replace(/index\.html$/, "").replace(/\.html$/, "");
+    history.replaceState(null, "", clean + location.search + location.hash);
+  }
+})();
+
 (function () {
   var root = document.documentElement;
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");

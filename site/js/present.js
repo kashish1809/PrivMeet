@@ -322,5 +322,5 @@
   window.addEventListener("hashchange", function () { show(parseInt(location.hash.slice(1), 10) || 1, { fromHash: true, instant: true }); });
   var start = parseInt(location.hash.slice(1), 10); // read before setStyle rewrites the address
   setStyle(style, false);
-  if (start > 1) { current = 0; show(start, { fromHash: true, instant: true }); }
+  if (start > 1) { current = 0; show(start, { fromHash: true, instant: true }); writeUrl(); } // the address names the slide shown
 })();
