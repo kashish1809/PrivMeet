@@ -13,6 +13,7 @@
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preload" href="assets/monocraft.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/themes.css">
   <script>
     // Theme and font before first paint, so the page never flashes the wrong colours.
     (function () {
@@ -20,7 +21,10 @@
       d.classList.remove("no-js");
       try {
         var t = localStorage.getItem("pm-site-theme");
-        if (["indigo", "teal", "amber", "slate"].indexOf(t) >= 0) d.dataset.theme = t;
+        if (["indigo", "teal", "amber", "slate", "rose", "forest", "dawn", "glacier", "neon", "meadow", "nether", "overworld", "ancient"].indexOf(t) >= 0) d.dataset.theme = t;
+        var light = ["slate", "dawn", "glacier", "meadow", "overworld"].indexOf(d.dataset.theme) >= 0;
+        d.dataset.mode = light ? "light" : "dark";
+        d.classList.toggle("dark", !light);
         if (localStorage.getItem("pm-site-font") === "normal") d.dataset.font = "normal";
       } catch (e) {}
     })();
