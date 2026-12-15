@@ -95,6 +95,14 @@ recording is running.
 6. The right column has a live waveform and your notes and tags for the meeting. They are
    uploaded with the recording.
 
+**In the Linux desktop app** the window cannot share a single tab's sound. Press **Share** and pick
+the screen or the window with the meeting; the app records the computer's sound through an input
+called "PrivMeet system audio", and a note under the tiles says so. Everything the computer plays
+is recorded, so mute other sounds during the meeting. If picking a window fails, the page shows
+**Share again**; the whole screen always works. The camera and the shared screen are not previewed
+in this app, but the recording is not affected. In Chrome or Edge you can still pick one tab with
+**Share tab audio**.
+
 After the upload the meeting page opens and processing starts. If the microphone is refused,
 you can still record a shared tab's audio. If sharing is not available in the browser or the
 desktop window, a note says so and the microphone still records. If the upload fails, the
