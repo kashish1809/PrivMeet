@@ -11,4 +11,4 @@ Only the latest release on `main` gets fixes.
 - Set your own `SECRET_KEY` in `.env` and keep `DEBUG` off outside development.
 
 ## Reporting a vulnerability
-Do not open a public issue. Contact a maintainer listed in [AUTHORS.md](../AUTHORS.md) privately, for example through a GitHub private vulnerability report on the repository. Include steps to reproduce. You will get a reply within 7 days.
+Do not open a public issue. Contact a maintainer listed in [AUTHORS.md](../docs/AUTHORS.md) privately, for example through a GitHub private vulnerability report on the repository. Include steps to reproduce. You will get a reply within 7 days.

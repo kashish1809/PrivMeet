@@ -12,6 +12,6 @@ Technology, Mangaluru, built under the guidance of Mrs. Deeptha Hegde.
 | HM Karthik | 4JK24CI040 | Docker, security, CI and packaging | the Docker images and Compose files, the security review, the summary, action item and Q&A panels, the CI and release workflows, installers and the Arch package |
 | Harsha GP | 4JK24CI041 | Documentation | the docs index and glossary, the user guide, screenshots, the FAQ and the code comments |
 
-What each person picks up next is in [docs/HANDOFF.md](docs/HANDOFF.md).
+What each person picks up next is in [docs/HANDOFF.md](HANDOFF.md).
 
-Licensed under the MIT License; see [LICENSE](LICENSE).
+Licensed under the MIT License; see [LICENSE](../LICENSE).
