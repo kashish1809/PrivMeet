@@ -1946,6 +1946,94 @@ function Lantern({ x, y, w, h, delay }) {
 
 const at = (p, s) => ({ left: `${(p.x / s.w) * 100}%`, top: `${(p.y / s.h) * 100}%` });
 
+/**
+ * One repeating tile of falling water or lava, 8 x 40 art pixels: every column has its own streaks
+ * of different lengths and brightness at seeded heights, brightest at the head, and the tile wraps
+ * top to bottom so it can scroll forever. Cached as a data URL.
+ */
+const fallTiles = {};
+function fallTile(water) {
+  const key = water ? "w" : "l";
+  if (fallTiles[key]) return fallTiles[key];
+  const W = 8;
+  const H = 40;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d");
+  const rand = rng(water ? 1234 : 4321);
+  const tones = water
+    ? ["rgba(232,246,255,0.85)", "rgba(190,226,255,0.6)", "rgba(140,196,250,0.38)"]
+    : ["rgba(255,248,196,0.95)", "rgba(255,205,96,0.75)", "rgba(255,140,40,0.5)"];
+  for (let x = 0; x < W; x += 1) {
+    const n = 2 + Math.floor(rand() * 3);
+    for (let k = 0; k < n; k += 1) {
+      const y0 = Math.floor(rand() * H);
+      const len = (water ? 3 : 4) + Math.floor(rand() * (water ? 6 : 8));
+      const tone = tones[Math.floor(rand() * tones.length)];
+      for (let j = 0; j < len; j += 1) {
+        g.fillStyle = j === 0 ? tones[0] : tone;
+        g.globalAlpha = Math.max(0.25, 1 - j / (len + 1));
+        g.fillRect(x, (y0 + j) % H, 1, 1);
+      }
+    }
+  }
+  fallTiles[key] = { url: c.toDataURL(), w: W, h: H };
+  return fallTiles[key];
+}
+
+/**
+ * Running water or lava over a drawn fall: the tile scrolls down one art pixel at a time over a
+ * faint body of colour, with mist (water) or a glow (lava) at the foot and eight droplets that
+ * splash up and out where it lands. Transform and opacity only, apart from the tile's scroll.
+ */
+function Fall({ f, scene }) {
+  const water = f.tone === "water";
+  const tile = fallTile(water);
+  const rand = rng(97 + Math.round(f.x * 13 + f.y));
+  const drops = Array.from({ length: 8 }, (_, d) => {
+    const side = d % 2 ? 1 : -1;
+    return {
+      x: f.x + f.w / 2 - 0.5 + side * rand() * (f.w / 2),
+      sx: side * (1 + rand() * (water ? 5 : 3)) * PX,
+      sy: -(1.5 + rand() * (water ? 5 : 3)) * PX,
+      delay: -rand() * (water ? 0.8 : 1.4),
+    };
+  });
+  const pct = (v, of) => `${(v / of) * 100}%`;
+  return (
+    <>
+      <span
+        className={cx("pm-fall absolute", water ? "pm-fall-water" : "pm-fall-lava")}
+        style={{
+          ...at(f, scene),
+          width: pct(f.w, scene.w),
+          height: pct(f.h, scene.h),
+          backgroundImage: `url(${tile.url})`,
+          backgroundSize: `${tile.w * PX}px ${tile.h * PX}px`,
+          "--th": `${tile.h * PX}px`,
+        }}
+      />
+      <span
+        className={cx("absolute", water ? "pm-mist" : "pm-glow")}
+        style={{
+          ...at({ x: f.x - 2, y: f.y + f.h - (water ? 3 : f.h) }, scene),
+          width: pct(f.w + 4, scene.w),
+          height: pct(water ? 5 : f.h, scene.h),
+          animationDelay: `${(-(f.x % 7) / 3).toFixed(2)}s`,
+        }}
+      />
+      {drops.map((d, i) => (
+        <span
+          key={i}
+          className={cx("pm-drop absolute size-1", water ? "pm-drop-water" : "pm-drop-lava")}
+          style={{ ...at({ x: d.x, y: f.y + f.h - 1 }, scene), "--sx": `${d.sx.toFixed(1)}px`, "--sy": `${d.sy.toFixed(1)}px`, animationDelay: `${d.delay.toFixed(2)}s` }}
+        />
+      ))}
+    </>
+  );
+}
+
 /** A kite shaped like the PrivMeet mark, on a string down to the dock, swaying. */
 function Kite({ kite, scene }) {
   return (
@@ -2181,11 +2269,7 @@ export function PixelScape({ scene: kind = "lake", seed = 11, orbX = 0.68, class
         />
       ))}
       {scene?.flows?.map((f, i) => (
-        <span
-          key={`fl${i}`}
-          className={cx("pm-flow absolute", f.tone === "water" && "pm-flow-water")}
-          style={{ ...at(f, scene), width: `${(f.w / scene.w) * 100}%`, height: `${(f.h / scene.h) * 100}%` }}
-        />
+        <Fall key={`fl${i}`} f={f} scene={scene} />
       ))}
       {/* The portal is a door: in the hero, clicking it travels to the other world. Mouse only
           (an easter egg; every theme is in Settings), so it stays out of the tab order. */}
