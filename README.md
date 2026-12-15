@@ -171,6 +171,7 @@ git config core.hooksPath .githooks
 | Upload says `No audio stream found` | The file has no audio track, or it is not really a media file. Supported: mp3, wav, mp4, m4a, webm, ogg, opus, flac, mkv, mov. |
 | Recording: "Microphone access was blocked" | Allow the microphone for `127.0.0.1` in the browser's site settings (the icon in the address bar), then press **Try again**. |
 | Recording a Meet / Zoom / Teams tab has no other voices | When sharing, pick the **tab** and tick **Share tab audio**. Windows and Chrome can also share system audio for a whole screen. |
+| Recording in the Linux desktop app has no other voices | Press **Share** and pick the screen or window; the app records the computer's sound through the "PrivMeet system audio" input. If picking a window fails, press **Share again**. The camera and screen previews are not shown in this app; the recording is not affected. |
 | GPU not used | Check the toolkit with the `nvidia-smi` container above, start with `compose.gpu.yml`, and check `"device"` at http://127.0.0.1:8000/api/system/. |
 | No speaker labels | Expected on the low tier. Turn on **Find speakers** under Settings, AI Model, Advanced options (it needs about 0.3 GB more RAM). |
 | Everything else | `scripts/privmeet.sh status` and `scripts/privmeet.sh logs web` show what the stack is doing. |
