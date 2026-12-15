@@ -5,7 +5,7 @@ A release is a version tag `vX.Y.Z` on `main`. When the tag is pushed, CI builds
 | Workflow | What it makes |
 |---|---|
 | `.github/workflows/docker.yml` | `ghcr.io/kashish1809/privmeet:X.Y.Z` (CPU) and `:X.Y.Z-gpu` (CUDA); `:latest` only for a real release, not a pre-release such as `v0.2.0-rc1` |
-| `.github/workflows/build-installers.yml` | Windows NSIS `.exe` and `.msi`, Linux `.deb` and `.AppImage`, the Arch `privmeet-bin` `.pkg.tar.zst`, attached to a GitHub release whose notes come from `CHANGELOG.md` |
+| `.github/workflows/build-installers.yml` | Windows NSIS `.exe` and `.msi`, Linux `.deb` and `.AppImage`, the Arch `privmeet-bin` `.pkg.tar.zst`, attached to a GitHub release whose notes come from `docs/CHANGELOG.md` |
 | `.github/workflows/ci.yml` | the checks on every push, which must be green before you tag |
 
 > **Agents never push.** The person releasing pushes the tag. Everything before the push can be prepared by anyone.
