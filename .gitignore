@@ -9,3 +9,6 @@ frontend/dist/
 # Rust build output (native/*)
 native/*/target/
 native/server/data/
+
+# the website preview assembled by the steps in site/README.md
+_site/
