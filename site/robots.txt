@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://privmeet.olittechnologies.co.in/sitemap.xml
