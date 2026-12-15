@@ -41,7 +41,28 @@
     );
   }
 
+  /** The loading screen's mark: every pixel its own rect, popping in row by row (delay from y),
+   *  with the same eyes and sparkle as the others. */
+  function builtMark(size) {
+    var px = "", eyes = "";
+    CELLS.forEach(function (c) {
+      var re = /M(\d+) (\d+)h(\d+)/g, m;
+      while ((m = re.exec(c[1]))) {
+        var x = +m[1], y = +m[2], w = +m[3];
+        for (var i = 0; i < w; i++) {
+          var d = (y * 26 + (x + i) * 4) + "ms";
+          var r = '<rect class="' + c[0] + ' ld-px" x="' + (x + i) + '" y="' + y + '" width="1" height="1" style="animation-delay:' + d + '"/>';
+          if (c[2] === "eyes") eyes += r; else px += r;
+        }
+      }
+    });
+    return '<svg viewBox="3 0.5 25 28" width="' + size + '" height="' + size + '" shape-rendering="crispEdges" aria-hidden="true">' +
+      px + '<g class="pm-eyes">' + eyes + "</g>" +
+      '<path class="pm-sparkle l-w" d="M25 1h1v1h-1zM25 3h1v1h-1zM24 2h1v1h-1zM26 2h1v1h-1zM25 2h1v1h-1z"/></svg>';
+  }
+
   document.querySelectorAll("[data-logo]").forEach(function (el) {
+    if (el.getAttribute("data-logo") === "loader") { el.innerHTML = builtMark(132); return; }
     var hero = el.getAttribute("data-logo") === "hero";
     el.innerHTML = mark(!hero, hero ? 96 : 34);
     el.style.display = "inline-flex";
