@@ -83,6 +83,15 @@ corpus, so they show that the system works and how its configurations compare, n
 published systems. The Docker Compose deployment was not measured on the low-end laptop itself; the pipeline
 measurements were taken on the same binaries without Docker.
 
+\section{Contributions}
+\begin{itemize}
+  \item A local pipeline from a recording to a transcript, speaker labels, summary, decisions and action items.
+  \item Hardware tiers and one heavy model at a time, so it runs on a 6~GB laptop without a GPU.
+  \item Question answering whose answers cite the [mm:ss] moment and jump to it in the audio.
+  \item A browser recorder that mixes the microphone with a shared tab's or the computer's sound.
+  \item A single Rust server that cut idle memory from 263~MB to 20~MB, and Windows and Linux installers.
+\end{itemize}
+
 \section{Report Organization}
 Chapter~2 surveys speech recognition, diarization, summarization and local inference, and the existing meeting
 tools. Chapter~3 lists the functional and non-functional requirements and the hardware and software used.

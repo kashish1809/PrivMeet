@@ -131,3 +131,45 @@ Testing found three quality issues in the language model output on the 1.5~B mod
 invented task and duplicate items), which were fixed in the parsing and grounding step, and one open issue:
 on some MP3 files diarization finds one speaker too many (the MP3 row of the end-to-end test reported 3
 speakers for a two-person meeting).
+
+\section{Stress and Load Tests}
+After the first release, version 0.1.6 was stress-tested on the 5.7~GB laptop with the Docker image, with
+diarization running locally and transcription and summaries sent to a cloud provider (Groq), the setup a
+user without a GPU is most likely to choose. Table~\ref{tab:stress} lists the scenarios.
+
+\begin{table}[H]
+\centering
+\caption{Stress and load tests on version 0.1.6}
+\label{tab:stress}
+\small
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}Xl@{}}
+\toprule
+\textbf{Scenario} & \textbf{Observed} & \textbf{Result}\\
+\midrule
+Ten uploads at once & accepted in 0.3 s and processed in order & Pass\\
+Five 5-minute meetings in five formats & 70--110 s each, 85--95 transcript lines, all summarised & Pass\\
+Requests during processing & 44,858 API requests in 60 s with no error & Pass\\
+Cloud rate limit reached (5 times) & waited and retried by itself; every summary finished & Pass\\
+Random bytes named \texttt{.mp3} & refused at upload with a clear message & Pass\\
+Truncated MP3 and two minutes of silence & processed; silence gives no transcript lines & Pass\\
+Cancel, retry, backup and restore & stopped, reprocessed and restored correctly & Pass\\
+All pages, themes and widths & 168 page loads with no page error & Pass\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The tests also found six faults, all fixed before the 0.1.6 release: a meeting was marked as crashed when the
+laptop slept during processing; a damaged file was accepted and failed later with a raw FFmpeg message; the
+small local model sometimes repeated itself until it was stopped, which now triggers one retry with a
+repetition penalty; a failed summary marked the whole meeting as failed although its transcript was complete;
+the cloud model wrote ``Thank you'' into silent recordings; and the Models page scrolled sideways on phones.
+Peak memory on the laptop, with the browser, the desktop and the test tools running, was 4.4 of 5.7~GB.
+
+\section{Desktop Recording Tests}
+Recording was also tested inside the Linux desktop app's own web engine (WebKitGTK), with a real webcam and
+screen sharing. The tests showed that the engine's GPU video drawing crashed the page on real camera frames,
+so several engine settings were compared, three runs each, and the one that never crashed was adopted. A
+YouTube talk was then recorded through Share in the same engine: the computer's sound was captured through
+``PrivMeet system audio'' and the processed transcript contained the speaker's words, confirming the whole
+path from a shared call to notes. A fault where choosing a single window failed until the third attempt was
+handled with a ``Share again'' button, which a team member confirmed works.

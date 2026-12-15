@@ -183,6 +183,40 @@ The pixel-art scenes behind the interface were measured too. Pausing their anima
 hidden or after 60 seconds without input brought the busiest theme from 18.7 percent of a CPU core to 1.4
 percent, while nothing changes while the user is active.
 
+\section{Release History}
+After the first release the system was used and tested on real machines, and every problem found was
+fixed in a new release (Table~\ref{tab:releases}). The desktop app checks for updates and installs a new
+version with one click from Settings, so users receive each fix without reinstalling.
+
+\begin{table}[H]
+\centering
+\caption{Releases after the first version}
+\label{tab:releases}
+\small
+\begin{tabularx}{\textwidth}{@{}lL{2.2cm}X@{}}
+\toprule
+\textbf{Version} & \textbf{Date} & \textbf{Main changes}\\
+\midrule
+0.1.0 & 13 Dec 2026 & first release: Windows and Linux installers, Docker images, project website\\
+0.1.1 & 13 Dec 2026 & images run on processors without AVX-512; one-click updates in Settings\\
+0.1.2 & 13 Dec 2026 & the app closes at once; a new version runs on the CPU image until its GPU image is out\\
+0.1.3 & 13 Dec 2026 & ``Update now'' installs the update itself\\
+0.1.4 & 14 Dec 2026 & the recorder no longer hangs on low-end machines; Linux packages install the media
+plug-ins the recorder needs\\
+0.1.6 & 15 Dec 2026 & screen sharing and the camera work in the Linux desktop app, the computer's sound is
+recorded, microphone noise reduction, automatic retries when a cloud provider is busy, and the fixes from the
+stress tests\\
+0.1.7 & 15 Dec 2026 & screen sharing opens on the first click, with ``Share again'' when a window cannot be
+captured\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Recording an online meeting in the Linux desktop app needed the most work. The system web view there
+(WebKitGTK) crashed when it drew live video and shared screens without sound, so the app turns off its GPU
+video drawing and adds the computer's sound as an extra input named ``PrivMeet system audio''. Recording
+works fully; the price is that the camera and screen previews are not shown in that app.
+
 \section{Discussion}
 The results meet the objectives set in Chapter~1. On the target 6~GB laptop, a meeting is processed faster
 than real time on the low tier, and the whole server never used more than about 0.5~GB, with the language

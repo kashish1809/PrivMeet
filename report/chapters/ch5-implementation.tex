@@ -172,3 +172,20 @@ Linux install command:
 curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh
 \end{lstlisting}
 Version 0.1.0, the first release, was published on 13 December 2026 after four release candidates.
+
+\section{Recording an Online Meeting}
+The Record page captures a meeting held in Google Meet, Zoom or Teams without a bot joining the call. The
+microphone comes from \texttt{getUserMedia}; the call's sound comes from the shared tab, window or screen
+(\texttt{getDisplayMedia}). Both are mixed with the Web Audio API into one stream, which \texttt{MediaRecorder}
+encodes as Opus in WebM. The microphone path has a simple noise reduction that the user can switch off: a
+90~Hz high-pass filter removes hum and desk thumps, a 7.5~kHz low-pass filter removes hiss, and an adaptive
+gate lowers the level between words. If the audio engine does not start within 1.5 seconds on a slow
+machine, the recorder falls back to recording the microphone directly, so a recording never hangs.
+
+In the Linux desktop app the web view shares a screen without its sound, so the app creates a virtual input,
+``PrivMeet system audio'', from the speakers' monitor when it starts and removes it when it quits; the
+recorder adds that input when the shared screen has no sound of its own.
+
+\section{In-App Updates}
+The desktop app compares its version with the latest GitHub release. ``Update now'' in Settings installs
+the new version and restarts the app.

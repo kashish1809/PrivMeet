@@ -10,7 +10,7 @@ diarization and Qwen2.5 through Ollama for the notes. A hardware-tier design and
 one-model-at-a-time pipeline let the system run on a laptop with about 6~GB of RAM and no GPU, and use an
 NVIDIA GPU when one is present. Rewriting the backend as a single Rust program reduced its idle memory from
 263~MB to 20~MB. The system is tested at the unit, API, interface and end-to-end levels, ships as Windows
-and Linux installers, Docker images and a one-line Linux install, and was published as version 0.1.0.
+and Linux installers, Docker images and a one-line Linux install, was first published as version 0.1.0 and has since been improved to version 0.1.7.
 
 The project also gave the team practical experience in applying speech and language models under tight
 resource limits, in systems programming with Rust, in building a web interface and a desktop application,
@@ -25,6 +25,10 @@ and in working as a team with branches, reviews, automated tests and continuous 
         the meeting can miss the relevant passage.
   \item The system is single-user with no login, and is therefore limited to the local machine.
   \item A failed meeting is reprocessed from the start; there is no resume from the failed stage.
+  \item In the Linux desktop app the camera and screen previews are not shown, and sharing a single window
+        sometimes needs a second try; recording itself is not affected.
+  \item Recording only one browser tab with its sound works in Chrome and Edge; in other browsers and in the
+        desktop app the whole computer's sound is recorded instead.
 \end{itemize}
 
 \section{Future Work}
@@ -39,4 +43,15 @@ and in working as a team with branches, reviews, automated tests and continuous 
         from meeting platforms automatically.
   \item \textbf{Mobile capture:} a small companion app that records on a phone and sends the audio to the
         user's own server.
+  \item \textbf{Resume after a failure:} keep the result of each finished stage, so a meeting that fails
+        while summarizing is not transcribed again.
+  \item \textbf{Previews in the Linux app:} show the camera and the shared screen again once the system web
+        view draws live video reliably.
 \end{itemize}
+
+\section{Final Remarks}
+PrivMeet shows that useful meeting notes no longer need a cloud service or powerful hardware. Careful choice
+of open models, strict control of memory and a single small server are enough to transcribe, label, summarise
+and search meetings on an ordinary laptop, while the recording never leaves it. The project is released under
+the MIT licence with its source code, installers and documentation, so others can use it, check how their
+data is handled, and build on it.
