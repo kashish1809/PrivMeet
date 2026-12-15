@@ -6,7 +6,26 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 
 ## [Unreleased]
 
-### Added
+## [0.1.8] - 2026-12-15
+**Waterfalls and lava that look the part.** The app's landscapes get real-looking running water and
+lava with splashes, and the project website gains a presentation page, a 404 game and a lot of motion.
+
+### Install
+- **From 0.1.3 or later:** Settings → Updates → **Update to v0.1.8**, or the **Update now** button on the start screen. Meetings and settings are kept.
+- **Windows 10 / 11:** `PrivMeet_0.1.8_x64-setup.exe` or `PrivMeet_0.1.8_x64_en-US.msi`.
+- **Linux, one command:** `curl -fsSL https://privmeet.olittechnologies.co.in/install.sh | sh`.
+- **Debian / Ubuntu:** `sudo apt install ./PrivMeet_0.1.8_amd64.deb`. **Other distributions:** `PrivMeet_0.1.8_amd64.AppImage`.
+- **Arch, CachyOS, Manjaro, EndeavourOS:** download `privmeet-bin-0.1.8-1-x86_64.pkg.tar.zst`, then `sudo pacman -U ./privmeet-bin-0.1.8-1-x86_64.pkg.tar.zst` (from a URL, pacman also asks for a signature file, which is not published).
+- **Docker only:** `docker compose pull && docker compose up -d`. Images: `ghcr.io/kashish1809/privmeet:0.1.8` (CPU) and `:0.1.8-gpu` (NVIDIA).
+
+### Changed in the app
+- **Water and lava** in the Ancient City, Nether Gate and other worlds now fall as uneven pixel
+  streams that move one pixel at a time, water fast and lava slow and heavy, with mist or a glow
+  where they land and droplets that splash up and out. They replace the old evenly spaced stripes,
+  and pause with the rest of the scenery when nobody is looking.
+
+### Website and project
+#### Added
 - The website has a **Presentation** page: the project slides with keyboard, click and swipe
   navigation, thumbnails, a link to each slide, a full-screen slideshow mode and a download of the
   `.pptx`. Slides change with a slide-in transition in presentation mode and always fit the screen.
@@ -21,7 +40,7 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 - `docs/testing/stress.md` (the 0.1.6 stress test), `docs/testing/README.md`, `scripts/README.md`,
   `report/README.md` and `report/build.sh` for building the report on Linux.
 
-### Changed
+#### Changed
 - The final report fills the pages around the Chapter 7 screenshots, and the presentation has no
   footer.
 - The old-backend cleanup scripts moved to `scripts/legacy/`; the two earlier report PDFs moved to
@@ -29,11 +48,13 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 - The user guide, FAQ, README, architecture and desktop docs describe recording as it works since
   0.1.6: noise reduction, the "PrivMeet system audio" input and Share again in the Linux app.
 
-### Fixed
+#### Fixed
 - The release notes page kept only the first four themes; it now keeps whichever theme was picked.
 - Presentation mode stretched and cut off slides on screens that are not 16:9.
 - Website updates could stay hidden for up to four hours behind the browser cache; the pages now
   link versioned CSS and JS.
+- The website also has a 404 page with the lost PrivMeet bubble and **Data Defender**, a small game
+  that opens only when asked; `/releases` and `/presentation` are its addresses now.
 
 ## [0.1.7] - 2026-12-15
 **Sharing a window in the Linux desktop app no longer dead-ends.** A small fix release on top of 0.1.6.
