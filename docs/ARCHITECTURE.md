@@ -35,7 +35,7 @@ flowchart LR
 | Part | Technology | Job |
 |---|---|---|
 | UI | React 19 + Tailwind 4 (Vite build) | Pages: Home, Meetings, New Meeting, Meeting detail, Record / Live, Templates, Models, Settings. Polls the API every 2 s while a meeting is processing; there are no websockets. |
-| Recorder | Web Audio + `MediaRecorder` | Mixes the mic with a shared tab's audio (`getDisplayMedia`) into one stream, records `audio/webm;codecs=opus`, uploads on stop. |
+| Recorder | Web Audio + `MediaRecorder` | Mixes the mic with a shared tab's audio (`getDisplayMedia`) into one stream, records `audio/webm;codecs=opus`, uploads on stop. The mic path has optional noise reduction (90 Hz high-pass, 7.5 kHz low-pass, an adaptive gate). In the Linux desktop app the shared screen has no sound, so the recorder adds the "PrivMeet system audio" input the app creates from the speakers' monitor. If the audio engine does not start within 1.5 s, it records the mic directly. |
 | Desktop app | Tauri 2 (system webview) | Launcher page: checks Docker, runs `docker compose up -d` with the bundled `compose.yml` (+ `compose.gpu.yml` on NVIDIA), opens the app, stops the stack on quit. Grants mic/camera to `127.0.0.1:8000` only. |
 | web | Rust: axum + tokio, rusqlite (SQLite with FTS5), whisper-rs (whisper.cpp), sherpa-rs (sherpa-onnx), reqwest | Upload validation, the meetings API, settings, search, exports, serving the built UI, and the pipeline on one background thread. |
 | ollama | Ollama | Serves the qwen2.5 model of the tier; at most one model loaded. |
@@ -169,7 +169,7 @@ erDiagram
 - **The database** is `DATA_DIR/privmeet.sqlite3`; `db.rs` holds the schema as a list of migrations applied in order at start-up.
 - **Uploads** live in the `data` volume under random file names and are only ever served through `GET /api/meetings/<id>/audio`, which supports HTTP Range so the player can seek. Deleting a meeting deletes its file and its converted copies. Segments and questions go with it (cascade).
 - **Settings** are not in the database. They are `DATA_DIR/settings.json`, written atomically (temp file + rename) by `settings.rs`, which validates every key and never returns a cloud API key, only whether one is set.
-- **Per-browser preferences** live in `localStorage`, so they differ per device and never reach the server: theme, font, default microphone, tab audio, camera and recording title.
+- **Per-browser preferences** live in `localStorage`, so they differ per device and never reach the server: theme, font, default microphone, tab audio, noise reduction, camera and recording title.
 
 ## Feature flags
 `GET /api/system/` returns `features`, the list of optional capabilities this server supports (`settings`, `notes`, `tags`, `filters`, `providers`, `templates`, `models`, `exports`, ...). The frontend shows a control only when its flag is there. This let the backend and frontend halves of the project be built and merged independently, without broken buttons in between. Every endpoint and flag is listed in [API.md](API.md).
