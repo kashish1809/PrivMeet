@@ -1,6 +1,6 @@
 # PrivMeet handoff
 
-Where the project stands on 2026-12-15, after release **0.1.7**, and what each person picks up next.
+Where the project stands on 2026-12-15, after release **0.1.8**, and what each person picks up next.
 Read this first if you are taking over a part of PrivMeet. The task history is in
 [TASKS.md](TASKS.md); the design in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -8,12 +8,13 @@ Read this first if you are taking over a part of PrivMeet. The task history is i
 
 | Area | State |
 |---|---|
-| Latest release | **0.1.7** (2026-12-15): Windows `.exe` and `.msi`, Linux `.deb`, AppImage and Arch package, Docker images (CPU and GPU) |
-| Releases so far | 0.1.0, 0.1.1, 0.1.2, 0.1.3, 0.1.4, 0.1.6, 0.1.7 (0.1.5 was skipped); notes in [CHANGELOG.md](CHANGELOG.md) |
-| Project site | http://privmeet.olittechnologies.co.in/ (GitHub Pages from `site/`, 13 themes with the app's own landscapes, and a presentation page that shows the slides as a full-screen slideshow) |
+| Latest release | **0.1.8** (2026-12-15), real-looking water and lava with splashes in the app: Windows `.exe` and `.msi`, Linux `.deb`, AppImage and Arch package, Docker images (CPU and GPU) |
+| Releases so far | 0.1.0, 0.1.1, 0.1.2, 0.1.3, 0.1.4, 0.1.6, 0.1.7, 0.1.8 (0.1.5 was skipped); notes in [CHANGELOG.md](CHANGELOG.md) |
+| Project site | https://privmeet.olittechnologies.co.in/ (GitHub Pages from `site/`): 13 themes with the app's animated landscapes, a loading screen, `/releases`, `/presentation` (two decks, presenter keys) and a 404 page with the Data Defender game; [site/README.md](../site/README.md) maps the files |
 | Report | `report/PrivMeet_Project_Report_Final.pdf` (45 pages), built from `report/main.tex` with XeLaTeX |
 | Presentation | `report/PrivMeet_Final_Presentation.pptx` (15 slides, college template, no footer); the site's copy is in `site/slides/`, rendered by `scripts/render-slides.sh` |
 | Architecture diagram | the Miro board "PrivMeet architecture" (components and pipeline) |
+| Repository layout | The root keeps only README, LICENSE, the Docker files and `opencode.json`; agent rules are in `agents/` ([agents/README.md](../agents/README.md)), community files in `.github/`, all other documents in `docs/` |
 | Tests | 76 server tests (`cargo test` in `native/server`), desktop crate tests, CI on every pull request; every test pass is listed in [testing/README.md](testing/README.md) |
 
 ## How to work on it
