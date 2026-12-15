@@ -159,8 +159,8 @@ to 0.1.7 with their stress tests, the project report, the presentation and the s
 - The Docker Compose run of T3.6 on the 5.7 GB laptop with `docker stats` per service. The 0.1.6 stress
   test ran the image on that laptop (results in `CHANGELOG.md` and the report, section 6.8), so this is
   mostly a write-up in `docs/testing/e2e.md`.
-- Either publish a signature for the Arch package or keep the "download first" install line in the
-  release notes and `docs/RELEASING.md`.
+- Decide whether to publish a signature for the Arch package. Until then the "download first"
+  install line stays; `docs/RELEASING.md` and the README already give it.
 
 ### Harsha GP: documentation
 
@@ -182,7 +182,6 @@ to 0.1.7 with their stress tests, the project report, the presentation and the s
   header comment on every file in `frontend/src/` and `desktop/launcher/` (D4.6).
 
 **Open:**
-- Add the 0.1.4–0.1.7 behaviour to `docs/USER_GUIDE.md` and `docs/FAQ.md`: Share in the Linux desktop
-  app records the computer's sound ("PrivMeet system audio"), the noise reduction switch on the Record
-  page, and the "Share again" button.
-- Add a FAQ answer on recording one tab's sound: Chrome and Edge only.
+- The 0.1.4–0.1.7 recording behaviour is now in `docs/USER_GUIDE.md` and `docs/FAQ.md` (noise
+  reduction, "PrivMeet system audio", Share again, tab sound in Chrome and Edge). Read it through
+  once and take new screenshots of the Record page and the site's presentation page if wanted.
