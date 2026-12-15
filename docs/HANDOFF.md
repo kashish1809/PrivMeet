@@ -10,11 +10,11 @@ Read this first if you are taking over a part of PrivMeet. The task history is i
 |---|---|
 | Latest release | **0.1.7** (2026-12-15): Windows `.exe` and `.msi`, Linux `.deb`, AppImage and Arch package, Docker images (CPU and GPU) |
 | Releases so far | 0.1.0, 0.1.1, 0.1.2, 0.1.3, 0.1.4, 0.1.6, 0.1.7 (0.1.5 was skipped); notes in [CHANGELOG.md](../CHANGELOG.md) |
-| Project site | http://privmeet.olittechnologies.co.in/ (GitHub Pages from `site/`, 13 themes with the app's own landscapes) |
+| Project site | http://privmeet.olittechnologies.co.in/ (GitHub Pages from `site/`, 13 themes with the app's own landscapes, and a presentation page that shows the slides as a full-screen slideshow) |
 | Report | `report/PrivMeet_Project_Report_Final.pdf` (45 pages), built from `report/main.tex` with XeLaTeX |
-| Presentation | `report/PrivMeet_Final_Presentation.pptx` (15 slides, college template) |
+| Presentation | `report/PrivMeet_Final_Presentation.pptx` (15 slides, college template, no footer); the site's copy is in `site/slides/`, rendered by `scripts/render-slides.sh` |
 | Architecture diagram | the Miro board "PrivMeet architecture" (components and pipeline) |
-| Tests | 76 server tests (`cargo test` in `native/server`), desktop crate tests, CI on every pull request |
+| Tests | 76 server tests (`cargo test` in `native/server`), desktop crate tests, CI on every pull request; every test pass is listed in [testing/README.md](testing/README.md) |
 
 ## How to work on it
 
