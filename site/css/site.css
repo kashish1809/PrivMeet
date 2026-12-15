@@ -522,3 +522,46 @@ html[data-mode="light"] .notes-body h3, html[data-mode="light"] .notes-body h4 {
 @media (max-width: 640px) { .release-files { grid-template-columns: minmax(0, 1fr); } }
 #releases, .release, .notes-body { min-width: 0; }
 .notes-body code { overflow-wrap: anywhere; }
+
+/* ---- The hero's overlays (js/scene.js): motes and the Nether / Overworld portal ---- */
+.scene-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.hero .wrap { pointer-events: none; }
+.hero .wrap a, .hero .wrap button, .hero-copy { pointer-events: auto; }
+.mote { position: absolute; width: 4px; height: 4px; }
+.mote-ember { background: #fdba74; box-shadow: 0 0 6px 2px rgb(251 146 60 / 0.7); }
+.mote-violet { background: #f0abfc; box-shadow: 0 0 6px 2px rgb(192 132 252 / 0.7); }
+.mote-soul { background: #a5f3fc; box-shadow: 0 0 6px 2px rgb(34 211 238 / 0.7); }
+.mote-smoke { width: 8px; height: 8px; background: rgb(244 244 245 / 0.8); }
+@keyframes pm-rise {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-36px); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) { .mote { animation: pm-rise 4.5s ease-out infinite; } }
+.portal {
+  position: absolute; z-index: 3; pointer-events: auto; cursor: pointer;
+  background: transparent; border: 0; padding: 0; border-radius: 2px;
+  transition: box-shadow 0.2s;
+}
+.portal:hover, .portal:focus-visible { box-shadow: 0 0 24px 6px rgb(168 85 247 / 0.6); outline: none; }
+/* The warp: a violet swirl spreading from the portal over the page (the app's pm-warp). */
+@keyframes pm-warp {
+  0% { clip-path: circle(0 at var(--cx) var(--cy)); opacity: 1; }
+  42% { clip-path: circle(150% at var(--cx) var(--cy)); opacity: 1; }
+  58% { clip-path: circle(150% at var(--cx) var(--cy)); opacity: 1; }
+  100% { clip-path: circle(150% at var(--cx) var(--cy)); opacity: 0; }
+}
+.pm-warp {
+  position: fixed; inset: 0; z-index: 200; overflow: hidden; pointer-events: none;
+  background: radial-gradient(circle at var(--cx) var(--cy), #8650de 0, #4c1a96 40%, #1e0838 100%);
+  animation: pm-warp 1.6s ease-in-out forwards;
+}
+@keyframes pm-warp-spin {
+  from { transform: translate(-50%, -50%) rotate(0deg) scale(0.7); }
+  to { transform: translate(-50%, -50%) rotate(360deg) scale(1.1); }
+}
+.pm-warp-spiral {
+  position: absolute; left: var(--cx); top: var(--cy); width: 180vmax; height: 180vmax;
+  background-size: 100% 100%; image-rendering: pixelated; border-radius: 50%;
+  animation: pm-warp-spin 1.6s ease-in-out forwards;
+}
