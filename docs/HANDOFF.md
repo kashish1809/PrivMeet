@@ -128,10 +128,28 @@ to 0.1.7 with their stress tests, the project report, the presentation and the s
 - Bring back the camera and screen previews in the Linux app once WebKitGTK draws video without
   crashing.
 
-### HM Karthik: Docker, security, CI, packaging
+### HM Karthik: Docker, security, CI and packaging
 
-**Done:** the Dockerfile and Compose files, the security pass, the notes panels, the CI, Docker and
-installer workflows, the Arch package, the launchers and the release documents.
+**Tasks done:** T3.1–T3.5, W3.1–W3.5, T3.6 (partly), WT3.6 and the PKGBUILD fix (#83).
+
+**What was built, by area:**
+- **Docker:** the `Dockerfile` (UI build stage, runtime stage, GPU build argument), `.dockerignore`,
+  `compose.yml` with the web app and Ollama services, `.env.example` listing every setting.
+- **Security:** the security pass of T3.3: a real secret key required, huge uploads refused before their
+  body is read, upload checks, CSRF and audio range requests verified.
+- **Notes panels:** `frontend/src/components/SummaryPanel.jsx` (AI Summary and Key Points),
+  `ActionItemsPanel.jsx` (the table and the compact card), `QABox.jsx` (questions with [mm:ss] citations
+  that seek the audio).
+- **Workflows (`.github/workflows/`):** `ci.yml` (server tests, frontend build, desktop check),
+  `docker.yml` (CPU and GPU images to GHCR, `latest` only for real releases), `build-installers.yml`
+  (Windows NSIS and MSI, Linux deb and AppImage, a release that fails when the tag is not the app
+  version).
+- **Packaging (`packaging/`):** `arch/PKGBUILD` for `privmeet-bin`, the Windows installer images in
+  `windows/` (NSIS header and sidebar, WiX banner and dialog) and `render_logo.py`; the `.deb`
+  dependencies and publisher in `desktop/src-tauri/tauri.conf.json`.
+- **Launchers and docs:** `scripts/privmeet.sh` and `scripts/privmeet.ps1` (up, down, logs, update,
+  status), `README.md`, `docs/ARCHITECTURE.md`, `docs/RELEASING.md`, `docs/testing/e2e.md` (the
+  end-to-end and resource test) and `docs/testing/release.md` (the release dry run).
 
 **Review** (changed by Vinayak for 0.1.4, in your area):
 - `packaging/arch/PKGBUILD`: `depends` now has `gst-plugins-good` and `gst-plugins-base`, which the
