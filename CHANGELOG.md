@@ -12,6 +12,11 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
   `.pptx`. Slides change with a slide-in transition in presentation mode and always fit the screen.
 - A second deck on that page, **PrivMeet style**: the same slides in the website's look, in any of
   the thirteen themes, each with its own landscape.
+- Presentation mode gains a control bar with a timer, jumping to a slide by number, a black or white
+  screen (B, W), a laser pointer (L) and a list of keys (?).
+- The website's landscapes move like the app's (lanterns, lights, sparks, water, beams, fires, kites,
+  planes, stars), pausing when off screen or idle; a loading screen builds the PrivMeet bubble pixel
+  by pixel; the hero gets a shimmer, a button shine and a hover light on the feature cards.
 - `docs/HANDOFF.md`: the state of the project and each team member's work and next tasks.
 - `docs/testing/stress.md` (the 0.1.6 stress test), `docs/testing/README.md`, `scripts/README.md`,
   `report/README.md` and `report/build.sh` for building the report on Linux.
