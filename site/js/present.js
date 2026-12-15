@@ -44,12 +44,15 @@
   }
   /** Site slides with a landscape draw it once they are in the page (the canvas needs a size). */
   var SHOTS = ["indigo", "teal", "amber", "slate"], LIGHT = ["slate", "dawn", "glacier", "meadow", "overworld"];
+  var THEMED = { "meeting-summary": SHOTS, "home": SHOTS }; // every other screenshot exists in Indigo only
   function paint(root, still) {
     // screenshots in the current theme where they exist, else Indigo (dark themes) or Slate (light ones)
+    // (only some screens were captured in every theme: see docs/screenshots)
     var t = document.documentElement.dataset.theme || "indigo";
     if (SHOTS.indexOf(t) < 0) t = LIGHT.indexOf(t) >= 0 ? "slate" : "indigo";
     Array.prototype.forEach.call(root.querySelectorAll("img[data-slide-shot]"), function (im) {
-      im.src = "assets/screenshots/" + im.dataset.slideShot + "-" + t + ".png";
+      var shot = im.dataset.slideShot, have = THEMED[shot] || ["indigo"];
+      im.src = "assets/screenshots/" + shot + "-" + (have.indexOf(t) >= 0 ? t : "indigo") + ".png";
     });
     if (!window.PixelArt) return;
     Array.prototype.forEach.call(root.querySelectorAll("canvas.sd-scene"), function (c) {
