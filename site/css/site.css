@@ -569,3 +569,42 @@ html[data-mode="light"] .notes-body h3, html[data-mode="light"] .notes-body h4 {
   background-size: 100% 100%; image-rendering: pixelated; border-radius: 50%;
   animation: pm-warp-spin 1.6s ease-in-out forwards;
 }
+
+/* ---------------------------------------------------------------- presentation page (presentation.html) */
+.deck-page .intro { max-width: 760px; }
+.deck { margin-top: 26px; outline: none; }
+.deck:focus-visible .deck-stage { box-shadow: 0 0 0 3px var(--p400); }
+.deck-stage {
+  position: relative; aspect-ratio: 16 / 9; background: #fff; border-radius: 14px; overflow: hidden;
+  border: 1px solid var(--border); box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+}
+.deck-stage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.deck-hit { position: absolute; top: 0; bottom: 0; width: 50%; border: 0; background: none; cursor: pointer; padding: 0; }
+.deck-hit-prev { left: 0; cursor: w-resize; }
+.deck-hit-next { right: 0; cursor: e-resize; }
+.deck-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0, 0, 0, .08); }
+.deck-progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--grad-from), var(--grad-to)); transition: width .25s ease; }
+.deck-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.deck-count { min-width: 64px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.deck-gap { flex: 1; }
+.deck-thumbs-title { font-size: 20px; margin: 40px 0 14px; }
+.deck-thumbs { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.deck-thumb {
+  display: block; width: 100%; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden;
+  background: #fff; cursor: pointer; position: relative;
+}
+.deck-thumb img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.deck-thumb span {
+  position: absolute; left: 6px; top: 6px; min-width: 22px; padding: 1px 6px; border-radius: 6px;
+  background: rgba(0, 0, 0, .62); color: #fff; font-size: 12px; text-align: center;
+}
+.deck-thumb:hover, .deck-thumb:focus-visible { border-color: var(--p400); outline: none; }
+.deck-thumb[aria-current="true"] { border-color: var(--p500); box-shadow: 0 0 0 2px var(--p500); }
+
+/* full screen: the slide fills the screen on black, nothing else */
+.deck-stage:fullscreen { border: 0; border-radius: 0; box-shadow: none; background: #000; aspect-ratio: auto; }
+.deck-stage:-webkit-full-screen { border: 0; border-radius: 0; background: #000; }
+.deck-stage.is-fake-full { position: fixed; inset: 0; z-index: 1000; border-radius: 0; background: #000; aspect-ratio: auto; }
+.deck-stage:fullscreen .deck-progress { background: rgba(255, 255, 255, .12); }
+.deck-stage.idle, .deck-stage.idle .deck-hit { cursor: none; }
+@media (prefers-reduced-motion: reduce) { .deck-progress i { transition: none; } }
