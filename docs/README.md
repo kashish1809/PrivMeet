@@ -56,6 +56,12 @@ documents use without explaining.
 | [USER_GUIDE.md](USER_GUIDE.md) | The app screen by screen for someone using it: Home, New Meeting, Record / Live, the meeting page (Summary, Transcript, Action Items, Notes, Share, Download), Meetings, Templates, Models, Settings, what stays on the machine, and a troubleshooting table. | People using PrivMeet, and anyone demoing it. |
 | [FAQ.md](FAQ.md) | Short answers, each linking to the full document: privacy (does audio leave, what a cloud provider sees, telemetry, no login), hardware (will it run, is a GPU needed, why it is slow), data (where it is stored, backup, moving, the Django import, uninstalling) and use (file types, languages, length, fixing names, offline). | People deciding whether to install, and users with one question. |
 
+## Test records in `docs/testing/`
+
+| Document | What it is for | Who reads it |
+|---|---|---|
+| [testing/README.md](testing/README.md) | The index of the test passes: UI, frontend, desktop, end-to-end, release dry run and the 0.1.6 stress test, each with its owner. | Anyone checking what was tested, or planning the next test pass. |
+
 ## Tool and editor configuration in the root
 
 These are not documentation, but they sit in the repository root, so here is what each one is.
