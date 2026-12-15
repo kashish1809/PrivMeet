@@ -4,15 +4,26 @@ The project page, published with GitHub Pages by `.github/workflows/pages.yml` o
 to `main` that touches `site/**` (or the screenshots, logo or font it uses), and by hand from
 the Actions tab.
 
-Plain HTML, CSS and JS: no framework, no build step, no dependency.
+Plain HTML, CSS and JS: no framework and no dependency at runtime. Two files are generated from the
+app's own code with `npm run build:site` in `frontend/` (see below); everything else is written by hand.
 
 | File | What it is |
 |---|---|
 | `index.html` | Every section: hero, features, privacy, screenshots, pipeline, hardware, download, FAQ, credits |
-| `css/site.css` | The app's look: the Indigo, Teal, Amber and Slate scales from `frontend/src/ui/theme.css`, the pixel buttons, the logo animation |
+| `releases.html`, `js/releases.js` | The release notes, read from the GitHub API, with `assets/releases.json` as the fallback |
+| `install.sh` | The one-line Linux installer served at `/install.sh` |
+| `css/site.css` | The site's look: layout, the pixel buttons, the light-theme rules, the portal and mote effects |
+| `css/themes.css` | **Generated** from `frontend/src/ui/theme.css`: the colour scales of all thirteen themes |
+| `js/pixelart.js` | **Generated** from `frontend/src/ui/siteScene.js`: the app's landscape renderer (`window.PixelArt`) |
+| `js/scene.js` | Draws the hero landscape with `pixelart.js`, the rising motes, and the Nether/Overworld portal travel |
 | `js/logo.js` | The animated pixel speech-bubble mark (same cells as `frontend/src/ui/Logo.jsx`) |
-| `js/scene.js` | The hero's pixel landscape on a canvas, in the style of `PixelScape.jsx` |
 | `js/site.js` | Menu, fade-in on scroll, theme and font switch, lightbox, pipeline demo, copy button |
+
+Regenerate the two generated files whenever the app's themes or landscapes change:
+
+```bash
+cd frontend && npm run build:site
+```
 
 `assets/` is not in the repo. The workflow fills it from the files the app already has, so they
 never drift: `docs/screenshots/*.png`, `docs/ui/logo.svg` and
@@ -36,5 +47,4 @@ Then open http://127.0.0.1:8765. Delete `_site/` afterwards; it is not committed
 
 Every claim comes from the repo docs: `README.md`, `docs/USER_GUIDE.md`, `docs/FAQ.md`,
 `docs/ARCHITECTURE.md`, `docs/BENCHMARKS.md` and `CHANGELOG.md`. When a release changes the
-version, update the download links (`v0.1.0-rc4` in `index.html`) and, once 0.1.0 is out, the
-`PRIVMEET_VERSION` pin in the Docker quick start.
+version, update the download links and the version line in `index.html` (they name `v0.1.7` today).
