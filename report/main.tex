@@ -15,8 +15,14 @@
 % ---------------------------------------------------------------- page and type
 \usepackage[a4paper,top=1in,bottom=1in,left=1in,right=1in,headheight=15pt,headsep=18pt,footskip=30pt]{geometry}
 \usepackage{fontspec}
-\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
-\setmonofont{Latin Modern Mono}[Scale=0.95]
+% Times New Roman where installed (Windows); otherwise TeX Gyre Termes, a Times clone that ships
+% with TeX Live, loaded by file name because XeTeX on Linux does not see TeX's own fonts by name.
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{%
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+    ItalicFont=*-italic, BoldItalicFont=*-bolditalic]}
+\IfFontExistsTF{Latin Modern Mono}{\setmonofont{Latin Modern Mono}[Scale=0.95]}{%
+  \setmonofont{lmmono10}[Extension=.otf, UprightFont=*-regular, ItalicFont=lmmonoslant10-regular,
+    BoldFont=lmmonolt10-bold, Scale=0.95]}
 \usepackage{setspace}
 \onehalfspacing
 \setlength{\emergencystretch}{3em}
@@ -192,8 +198,9 @@
 \pagenumbering{roman}
 \pagestyle{frontnumbers}
 \include{frontmatter/acknowledgement}
-\include{frontmatter/abstract}
+% the Abstract page has no border (\include ships the page before a later switch)
 \pagebordersfalse
+\include{frontmatter/abstract}
 
 \cleardoublepage
 \tableofcontents
