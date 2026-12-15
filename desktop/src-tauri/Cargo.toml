@@ -2,7 +2,7 @@
 name = "privmeet"
 version = "0.1.7"
 description = "PrivMeet desktop shell"
-authors = ["Kashish R Shetty", "K Vinayak Kamath", "HM Karthik"]
+authors = ["Kashish R Shetty", "K Vinayak Kamath", "HM Karthik", "Harsha GP"]
 license = "MIT"
 edition = "2021"
 rust-version = "1.77"

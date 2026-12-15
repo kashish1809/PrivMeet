@@ -2,6 +2,12 @@
   "name": "privmeet-desktop",
   "private": true,
   "version": "0.1.7",
+  "contributors": [
+    "K Vinayak Kamath",
+    "Kashish R Shetty",
+    "HM Karthik",
+    "Harsha GP"
+  ],
   "description": "PrivMeet desktop shell: a Tauri 2 window around the launcher page and the local stack",
   "scripts": {
     "tauri": "tauri",

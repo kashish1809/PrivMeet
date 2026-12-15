@@ -2,6 +2,12 @@
   "name": "privmeet-frontend",
   "private": true,
   "version": "0.1.7",
+  "contributors": [
+    "K Vinayak Kamath",
+    "Kashish R Shetty",
+    "HM Karthik",
+    "Harsha GP"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",
