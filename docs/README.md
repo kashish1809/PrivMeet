@@ -33,6 +33,14 @@ documents use without explaining.
 | Document | What it is for | Who reads it |
 |---|---|---|
 | [README.md](../README.md) | What PrivMeet is, requirements, `docker compose` quick start, the first-run download, GPU use, running without Docker, the hardware tier table, environment variables and troubleshooting. | Anyone installing or running the app. |
+
+## Agent files in `agents/`
+
+The rules for AI coding agents. [agents/README.md](../agents/README.md) maps every agent file, including
+the ones each tool needs in its own folder.
+
+| Document | What it is for | Who reads it |
+|---|---|---|
 | [AGENTS.md](../agents/AGENTS.md) | The rules every AI coding agent follows: the task protocol, branch and commit format, and the project rules for backend, frontend, security and memory. | AI agents, and people reviewing an agent's branch. |
 | [.claude/CLAUDE.md](../.claude/CLAUDE.md) | Two lines that pull in `agents/AGENTS.md` and `docs/TASKS.md`, so Claude Code starts with the same rules as every other agent. | Claude Code. |
 
