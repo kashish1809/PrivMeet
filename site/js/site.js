@@ -34,19 +34,26 @@
   }
 
   // ---- Theme switch ----
-  var META = { indigo: "#080C1A", teal: "#0B171E", amber: "#171315", slate: "#EAECFC" };
+  // The app's themes; light ones get the site's light styles and the app's day landscapes.
+  var LIGHT = ["slate", "dawn", "glacier", "meadow", "overworld"];
+  // Screenshots exist for the four mockup themes; the others show Indigo's or Slate's.
+  var SHOTS = ["indigo", "teal", "amber", "slate"];
   var swatches = document.querySelectorAll("[data-theme-pick]");
   function setTheme(id, swap) {
+    var light = LIGHT.indexOf(id) >= 0;
     root.dataset.theme = id;
+    root.dataset.mode = light ? "light" : "dark";
+    root.classList.toggle("dark", !light); // the app's renderer reads it: night or day
     store("pm-site-theme", id);
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute("content", META[id]);
+    if (m) m.setAttribute("content", getComputedStyle(root).getPropertyValue(light ? "--z50" : "--z950").trim());
     swatches.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.themePick === id)); });
     if (swap) swapShots(id);
     if (window.PM_SCENE_REDRAW) window.PM_SCENE_REDRAW();
   }
   var NAMES = { indigo: "Indigo", teal: "Teal", amber: "Amber", slate: "Slate light" };
   function swapShots(id) {
+    if (SHOTS.indexOf(id) < 0) id = LIGHT.indexOf(id) >= 0 ? "slate" : "indigo";
     document.querySelectorAll("[data-shot]").forEach(function (b) {
       var img = b.querySelector("img");
       var src = "assets/screenshots/" + b.dataset.shot + "-" + id + ".png";

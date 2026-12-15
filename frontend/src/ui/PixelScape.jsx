@@ -1979,6 +1979,19 @@ function Kite({ kite, scene }) {
  * Stars across the whole page background on dark themes, sparse at the top and denser toward
  * the horizon of the landscape below, a few twinkling. Nothing on light themes.
  */
+/**
+ * Draw one landscape onto `canvas` without React, for the project website (site/), which loads
+ * it as the bundle `site/js/pixelart.js` (npm run build:site). The art fills the canvas's
+ * parent box; the colours come from the page's --color-primary-* / --color-zinc-* variables
+ * and its data-theme, exactly as in the app. Returns the scene's overlays (lanterns, blinks).
+ */
+export function drawScene(canvas, { scene = "lake", seed = 11, orbX = 0.68 } = {}) {
+  const box = canvas.parentElement || canvas;
+  const w = Math.max(40, Math.ceil(box.clientWidth / PX));
+  const h = Math.max(20, Math.ceil(box.clientHeight / PX));
+  return paintCrisp(canvas, w, h, (g) => render(g, w, h, seed, { scene, orbX }, palette()));
+}
+
 export function PixelStars({ className }) {
   const box = useRef(null);
   const canvas = useRef(null);

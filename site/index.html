@@ -13,6 +13,7 @@
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preload" href="assets/monocraft.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/themes.css">
   <script>
     // Theme and font before first paint, so the page never flashes the wrong colours.
     (function () {
@@ -20,7 +21,10 @@
       d.classList.remove("no-js");
       try {
         var t = localStorage.getItem("pm-site-theme");
-        if (["indigo", "teal", "amber", "slate"].indexOf(t) >= 0) d.dataset.theme = t;
+        if (["indigo", "teal", "amber", "slate", "rose", "forest", "dawn", "glacier", "neon", "meadow", "nether", "overworld", "ancient"].indexOf(t) >= 0) d.dataset.theme = t;
+        var light = ["slate", "dawn", "glacier", "meadow", "overworld"].indexOf(d.dataset.theme) >= 0;
+        d.dataset.mode = light ? "light" : "dark";
+        d.classList.toggle("dark", !light);
         if (localStorage.getItem("pm-site-font") === "normal") d.dataset.font = "normal";
       } catch (e) {}
     })();
@@ -78,7 +82,7 @@
 </header>
 
 <main id="main">
-  <!-- Hero: the pixel landscape is drawn on the canvas by js/scene.js -->
+  <!-- Hero: the app's own pixel landscape (js/pixelart.js), drawn by js/scene.js -->
   <section class="hero" id="top" aria-labelledby="hero-title">
     <canvas id="scene" aria-hidden="true"></canvas>
     <div class="wrap">
@@ -91,7 +95,7 @@
           <a class="btn btn-primary" href="#download"><svg aria-hidden="true"><use href="#i-download"/></svg>Download for free</a>
           <a class="btn" href="#docker"><svg aria-hidden="true"><use href="#i-box"/></svg>Docker quick start</a>
         </div>
-        <p class="release-note">v0.1.3 · Windows and Linux · MIT licensed · <a href="releases.html">release notes</a></p>
+        <p class="release-note">v0.1.7 · Windows and Linux · MIT licensed · <a href="releases.html">release notes</a></p>
       </div>
     </div>
   </section>
@@ -145,8 +149,8 @@
         </article>
         <article class="card feature reveal" style="--d:.12s">
           <div class="tile"><svg aria-hidden="true"><use href="#i-palette"/></svg></div>
-          <h3>Eleven themes</h3>
-          <p>Indigo, Teal, Amber, Slate and seven more, each with its own pixel landscape, plus a custom theme from one accent colour. Pixel font or a normal one.</p>
+          <h3>Thirteen themes</h3>
+          <p>Indigo, Teal, Amber, Slate and nine more, each with its own pixel world (a starlit lake, a fjord, a desert, a neon grid, a blocky nether...), plus a custom theme from one accent colour. Pixel font or a normal one.</p>
         </article>
       </div>
     </div>
@@ -204,12 +208,21 @@
     <div class="wrap">
       <span class="kicker reveal">Screenshots</span>
       <h2 id="screens-title" class="reveal">See it in every theme</h2>
-      <p class="intro reveal">Pick a theme: the screenshots and this page change with it, the way the app re-colours everything from one setting.</p>
+      <p class="intro reveal">Pick a theme: this page and the landscape at the top change with it, drawn by the app's own code, the way the app re-colours everything from one setting. Screenshots are shown for the first four.</p>
       <div class="themes reveal" role="group" aria-label="Theme">
         <button class="swatch" type="button" data-theme-pick="indigo" aria-pressed="true"><i style="background:linear-gradient(135deg,#5b3cdd,#151d36)"></i>Indigo</button>
         <button class="swatch" type="button" data-theme-pick="teal" aria-pressed="false"><i style="background:linear-gradient(135deg,#14b8a6,#0e1d25)"></i>Teal</button>
         <button class="swatch" type="button" data-theme-pick="amber" aria-pressed="false"><i style="background:linear-gradient(135deg,#f59e0b,#1e1a1d)"></i>Amber</button>
         <button class="swatch" type="button" data-theme-pick="slate" aria-pressed="false"><i style="background:linear-gradient(135deg,#c6c6fc,#eaecfc)"></i>Slate (light)</button>
+        <button class="swatch" type="button" data-theme-pick="rose" aria-pressed="false"><i style="background:linear-gradient(135deg,#f43f78,#1e151d)"></i>Sakura</button>
+        <button class="swatch" type="button" data-theme-pick="forest" aria-pressed="false"><i style="background:linear-gradient(135deg,#10b981,#121f19)"></i>Pine</button>
+        <button class="swatch" type="button" data-theme-pick="dawn" aria-pressed="false"><i style="background:linear-gradient(135deg,#f05a33,#fdf5ee)"></i>Dawn (light)</button>
+        <button class="swatch" type="button" data-theme-pick="glacier" aria-pressed="false"><i style="background:linear-gradient(135deg,#0ea5e9,#edf5fa)"></i>Glacier (light)</button>
+        <button class="swatch" type="button" data-theme-pick="neon" aria-pressed="false"><i style="background:linear-gradient(135deg,#ff2bc2,#0d0619)"></i>Neon Drive</button>
+        <button class="swatch" type="button" data-theme-pick="meadow" aria-pressed="false"><i style="background:linear-gradient(135deg,#26a947,#f6f9f2)"></i>Meadow (light)</button>
+        <button class="swatch" type="button" data-theme-pick="nether" aria-pressed="false"><i style="background:linear-gradient(135deg,#a855f7,#120a0b)"></i>Nether Gate</button>
+        <button class="swatch" type="button" data-theme-pick="overworld" aria-pressed="false"><i style="background:linear-gradient(135deg,#56a32f,#f2f7fb)"></i>Overworld (light)</button>
+        <button class="swatch" type="button" data-theme-pick="ancient" aria-pressed="false"><i style="background:linear-gradient(135deg,#06b6d4,#0b0d11)"></i>Ancient City</button>
       </div>
       <div class="shots-main reveal">
         <button class="shot" type="button" data-shot="home"><img src="assets/screenshots/home-indigo.png" alt="Home in the Indigo theme: a welcome card with a New Meeting button, quick actions and recent meetings" width="1280" height="800" loading="lazy"><span>Home</span></button>
@@ -293,7 +306,7 @@
     <div class="wrap">
       <span class="kicker reveal">Download</span>
       <h2 id="dl-title" class="reveal">Get PrivMeet</h2>
-      <p class="intro reveal">The desktop app checks Docker, starts PrivMeet, opens it in its own window and stops it when you quit. It runs the server version it was released with, and updates itself from Settings → Updates. The current release is <b style="font-weight:400">v0.1.3</b>; see the <a href="releases.html">release notes</a>.</p>
+      <p class="intro reveal">The desktop app checks Docker, starts PrivMeet, opens it in its own window and stops it when you quit. It runs the server version it was released with, and updates itself from Settings → Updates. The current release is <b style="font-weight:400">v0.1.7</b>; see the <a href="releases.html">release notes</a>.</p>
       <div class="install reveal" id="install-linux">
         <div>
           <h3>Linux in one command</h3>
@@ -309,23 +322,23 @@
           <h3><span class="tile"><svg aria-hidden="true"><use href="#i-windows"/></svg></span>Windows 10 / 11</h3>
           <p>Installer or MSI package. Without Docker Desktop, the app installs it on first launch (Windows asks for permission).</p>
           <div class="files">
-            <a class="btn btn-primary" data-asset="PrivMeet_0.1.3_x64-setup.exe" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.3/PrivMeet_0.1.3_x64-setup.exe"><span>Installer (.exe)</span><small>x64</small></a>
-            <a class="btn" data-asset="PrivMeet_0.1.3_x64_en-US.msi" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.3/PrivMeet_0.1.3_x64_en-US.msi"><span>MSI package</span><small>x64</small></a>
+            <a class="btn btn-primary" data-asset="PrivMeet_0.1.7_x64-setup.exe" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.7/PrivMeet_0.1.7_x64-setup.exe"><span>Installer (.exe)</span><small>x64</small></a>
+            <a class="btn" data-asset="PrivMeet_0.1.7_x64_en-US.msi" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.7/PrivMeet_0.1.7_x64_en-US.msi"><span>MSI package</span><small>x64</small></a>
           </div>
         </div>
         <div class="card reveal" style="--d:.06s">
           <h3><span class="tile"><svg aria-hidden="true"><use href="#i-linux"/></svg></span>Linux</h3>
           <p>Debian and Ubuntu package, or an AppImage for other distributions. The app installs Docker on first launch when it is missing (it asks for your password), or use the commands below.</p>
           <div class="files">
-            <a class="btn btn-primary" data-asset="PrivMeet_0.1.3_amd64.deb" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.3/PrivMeet_0.1.3_amd64.deb"><span>Debian / Ubuntu (.deb)</span><small>amd64</small></a>
-            <a class="btn" data-asset="PrivMeet_0.1.3_amd64.AppImage" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.3/PrivMeet_0.1.3_amd64.AppImage"><span>AppImage</span><small>amd64</small></a>
+            <a class="btn btn-primary" data-asset="PrivMeet_0.1.7_amd64.deb" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.7/PrivMeet_0.1.7_amd64.deb"><span>Debian / Ubuntu (.deb)</span><small>amd64</small></a>
+            <a class="btn" data-asset="PrivMeet_0.1.7_amd64.AppImage" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.7/PrivMeet_0.1.7_amd64.AppImage"><span>AppImage</span><small>amd64</small></a>
           </div>
         </div>
         <div class="card reveal" style="--d:.12s">
           <h3><span class="tile"><svg aria-hidden="true"><use href="#i-box"/></svg></span>Arch Linux</h3>
           <p>For Arch, CachyOS, Manjaro and EndeavourOS.</p>
           <div class="files">
-            <a class="btn btn-primary" data-asset="privmeet-bin-0.1.3-1-x86_64.pkg.tar.zst" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.3/privmeet-bin-0.1.3-1-x86_64.pkg.tar.zst"><span>Arch package</span><small>x86_64</small></a>
+            <a class="btn btn-primary" data-asset="privmeet-bin-0.1.7-1-x86_64.pkg.tar.zst" href="https://github.com/kashish1809/PrivMeet/releases/download/v0.1.7/privmeet-bin-0.1.7-1-x86_64.pkg.tar.zst"><span>Arch package</span><small>x86_64</small></a>
             <a class="btn" href="https://github.com/kashish1809/PrivMeet/releases"><span>All releases</span><small>GitHub</small></a>
           </div>
         </div>
@@ -334,20 +347,20 @@
       <div class="cmds reveal" aria-label="Install from a terminal">
         <div class="term cmd">
           <div class="term-bar"><span>Debian / Ubuntu</span><button class="btn btn-sm" type="button" data-copy="deb-cmd">Copy</button></div>
-<pre id="deb-cmd"><span class="p">$ </span>curl -LO https://github.com/kashish1809/PrivMeet/releases/download/v0.1.3/PrivMeet_0.1.3_amd64.deb
-<span class="p">$ </span>sudo apt install ./PrivMeet_0.1.3_amd64.deb</pre>
+<pre id="deb-cmd"><span class="p">$ </span>curl -LO https://github.com/kashish1809/PrivMeet/releases/download/v0.1.7/PrivMeet_0.1.7_amd64.deb
+<span class="p">$ </span>sudo apt install ./PrivMeet_0.1.7_amd64.deb</pre>
         </div>
         <div class="term cmd">
           <div class="term-bar"><span>AppImage</span><button class="btn btn-sm" type="button" data-copy="appimage-cmd">Copy</button></div>
-<pre id="appimage-cmd"><span class="p">$ </span>curl -LO https://github.com/kashish1809/PrivMeet/releases/download/v0.1.3/PrivMeet_0.1.3_amd64.AppImage
-<span class="p">$ </span>chmod +x PrivMeet_0.1.3_amd64.AppImage
-<span class="p">$ </span>./PrivMeet_0.1.3_amd64.AppImage</pre>
+<pre id="appimage-cmd"><span class="p">$ </span>curl -LO https://github.com/kashish1809/PrivMeet/releases/download/v0.1.7/PrivMeet_0.1.7_amd64.AppImage
+<span class="p">$ </span>chmod +x PrivMeet_0.1.7_amd64.AppImage
+<span class="p">$ </span>./PrivMeet_0.1.7_amd64.AppImage</pre>
         </div>
         <div class="term cmd">
           <div class="term-bar"><span>Arch / CachyOS</span><button class="btn btn-sm" type="button" data-copy="arch-cmd">Copy</button></div>
-<pre id="arch-cmd"><span class="p">$ </span>curl -LO https://github.com/kashish1809/PrivMeet/releases/download/v0.1.3/privmeet-bin-0.1.3-1-x86_64.pkg.tar.zst
+<pre id="arch-cmd"><span class="p">$ </span>curl -LO https://github.com/kashish1809/PrivMeet/releases/download/v0.1.7/privmeet-bin-0.1.7-1-x86_64.pkg.tar.zst
 <span class="p">$ </span>sudo pacman -S --needed docker docker-compose
-<span class="p">$ </span>sudo pacman -U privmeet-bin-0.1.3-1-x86_64.pkg.tar.zst
+<span class="p">$ </span>sudo pacman -U privmeet-bin-0.1.7-1-x86_64.pkg.tar.zst
 <span class="p">$ </span>sudo systemctl enable --now docker</pre>
         </div>
       </div>
@@ -456,6 +469,7 @@
 </footer>
 
 <script src="js/logo.js"></script>
+<script src="js/pixelart.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/site.js"></script>
 </body>
