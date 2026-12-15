@@ -50,8 +50,11 @@
       while ((m = re.exec(c[1]))) {
         var x = +m[1], y = +m[2], w = +m[3];
         for (var i = 0; i < w; i++) {
-          var d = (y * 26 + (x + i) * 4) + "ms";
-          var r = '<rect class="' + c[0] + ' ld-px" x="' + (x + i) + '" y="' + y + '" width="1" height="1" style="animation-delay:' + d + '"/>';
+          // each pixel flies in from a scattered spot (a seeded spread), spinning, the upper rows first
+          var k = (x + i) * 31 + y * 17, ang = (k % 360) * Math.PI / 180, dist = 18 + (k % 23);
+          var d = (y * 18 + ((x + i) * 7) % 120) + "ms";
+          var r = '<rect class="' + c[0] + ' ld-px" x="' + (x + i) + '" y="' + y + '" width="1" height="1" style="animation-delay:' + d +
+            ";--dx:" + (Math.cos(ang) * dist).toFixed(1) + "px;--dy:" + (Math.sin(ang) * dist).toFixed(1) + "px;--r:" + ((k % 2 ? 1 : -1) * (90 + k % 180)) + 'deg"/>';
           if (c[2] === "eyes") eyes += r; else px += r;
         }
       }
