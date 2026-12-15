@@ -31,6 +31,35 @@
     });
     return svg;
   }
+  /** One repeating tile of falling water or lava, 8 x 40 art pixels: every column has its own
+   *  streaks of different lengths and brightness at seeded heights, and the tile wraps top to
+   *  bottom so it can scroll forever. Cached as a data URL. */
+  var tiles = {};
+  function flowTile(water) {
+    var key = water ? "w" : "l";
+    if (tiles[key]) return tiles[key];
+    var W = 8, H = 40, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    var g = c.getContext("2d"), r = rng(water ? 1234 : 4321);
+    var tones = water
+      ? ["rgba(232,246,255,0.85)", "rgba(190,226,255,0.6)", "rgba(140,196,250,0.38)"]
+      : ["rgba(255,248,196,0.95)", "rgba(255,205,96,0.75)", "rgba(255,140,40,0.5)"];
+    for (var x = 0; x < W; x++) {
+      var n = 2 + Math.floor(r() * 3);
+      for (var k = 0; k < n; k++) {
+        var y0 = Math.floor(r() * H), len = (water ? 3 : 4) + Math.floor(r() * (water ? 6 : 8));
+        var t = tones[Math.floor(r() * tones.length)];
+        for (var j = 0; j < len; j++) {
+          // the head of a streak is brightest, its tail fades
+          g.fillStyle = j === 0 ? tones[0] : t;
+          g.globalAlpha = Math.max(0.25, 1 - j / (len + 1));
+          g.fillRect(x, (y0 + j) % H, 1, 1);
+        }
+      }
+    }
+    return (tiles[key] = { url: c.toDataURL(), w: W, h: H });
+  }
+
   // a tiny seeded random, so the stars sit in the same places on every redraw
   function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
 
@@ -49,8 +78,18 @@
       var e = add(size(pos(span("ov-spark" + (p.tone === "cyan" ? " ov-spark-cyan" : "")), p, s), 1, 1, s));
       e.style.animationDelay = (p.delay || 0) + "s";
     });
+    // running water and lava: a seeded pixel texture of uneven streaks that scrolls down in
+    // art-pixel steps, with foam and mist where water lands and a slow glow on lava
+    var unit = (layer.offsetWidth || s.w * 4) / s.w; // CSS px per art pixel (layout size, so a scaled slide is right too)
     (s.flows || []).forEach(function (f) {
-      add(size(pos(span("ov-flow" + (f.tone === "water" ? " ov-flow-water" : "")), f, s), f.w, f.h, s));
+      var water = f.tone === "water", tile = flowTile(water);
+      var e = add(size(pos(span("ov-flow " + (water ? "ov-flow-water" : "ov-flow-lava")), f, s), f.w, f.h, s));
+      e.style.backgroundImage = "url(" + tile.url + ")";
+      e.style.backgroundSize = (tile.w * unit) + "px " + (tile.h * unit) + "px";
+      e.style.setProperty("--th", (tile.h * unit) + "px");
+      e.style.setProperty("--steps", String(tile.h));
+      var foot = add(size(pos(span(water ? "ov-mist" : "ov-glow"), { x: f.x - 2, y: f.y + f.h - (water ? 3 : f.h) }, s), f.w + 4, water ? 5 : f.h, s));
+      foot.style.animationDelay = (-(f.x % 7) / 3).toFixed(2) + "s";
     });
     (s.lanterns || []).forEach(function (l) {
       var e = add(size(pos(pixels(5, 5, [[0, 0, 5, 3, "lt-body"], [1, 3, 1, 1, "lt-body"], [1, 1, 1, 1, "lt-eye"], [3, 1, 1, 1, "lt-eye"]]), l, s), 5, 5, s));

@@ -550,8 +550,12 @@ html[data-mode="light"] .notes-body h3, html[data-mode="light"] .notes-body h4 {
 .ov-spark { background: #fef08a; box-shadow: 0 0 6px 2px rgb(253 224 71 / 0.6); }
 .ov-spark-cyan { background: #a5f3fc; box-shadow: 0 0 6px 2px rgb(34 211 238 / 0.7); }
 .ov-star { background: #fff; box-shadow: 0 0 6px 1px rgb(255 255 255 / 0.6); }
-.ov-flow { background-image: repeating-linear-gradient(to bottom, rgb(255 226 122 / 0.55) 0 3px, transparent 3px 12px); mix-blend-mode: screen; }
-.ov-flow-water { background-image: repeating-linear-gradient(to bottom, rgb(200 225 255 / 0.5) 0 2px, transparent 2px 10px); }
+.ov-flow { background-repeat: repeat; image-rendering: pixelated; mix-blend-mode: screen; }
+.ov-flow-water { background-color: rgb(70 130 220 / 0.26); }
+.ov-flow-lava { background-color: rgb(255 110 20 / 0.22); }
+.ov-mist, .ov-glow { position: absolute; display: block; pointer-events: none; }
+.ov-mist { background: radial-gradient(ellipse at 50% 70%, rgb(235 248 255 / 0.7), rgb(200 230 255 / 0.25) 45%, transparent 72%); }
+.ov-glow { background: radial-gradient(ellipse at 50% 50%, rgb(255 150 40 / 0.35), transparent 70%); mix-blend-mode: screen; }
 .ov-lantern { filter: drop-shadow(0 0 6px var(--p300)); }
 .ov-lantern .lt-body { fill: var(--p100); } .ov-lantern .lt-eye { fill: var(--p500); }
 .ov-kite { filter: none; }
@@ -566,7 +570,9 @@ html[data-mode="light"] .notes-body h3, html[data-mode="light"] .notes-body h4 {
 .ov-plane { position: absolute; left: 0; top: 0; height: 100%; display: block; } .ov-plane .pl-w { fill: #fff; } .ov-plane .pl-c { fill: var(--p200); }
 @keyframes ov-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 @keyframes ov-blink { 0%, 60%, 100% { opacity: 1; } 70%, 90% { opacity: 0.15; } }
-@keyframes ov-flow { from { background-position: 0 0; } to { background-position: 0 24px; } }
+@keyframes ov-flow { from { background-position: 0 0; } to { background-position: 0 var(--th, 160px); } }
+@keyframes ov-mist { 0%, 100% { transform: scale(1, 1); opacity: .75; } 50% { transform: scale(1.12, 1.25); opacity: 1; } }
+@keyframes ov-glow { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @keyframes ov-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-25%); } }
 @keyframes ov-sweep { 0%, 100% { transform: rotate(-18deg); opacity: 0.25; } 50% { transform: rotate(14deg); opacity: 0.55; } }
 @keyframes ov-flicker { 0%, 100% { transform: scaleY(1); opacity: 1; } 33% { transform: scaleY(0.8); opacity: 0.85; } 66% { transform: scaleY(1.15); opacity: 0.95; } }
@@ -574,8 +580,11 @@ html[data-mode="light"] .notes-body h3, html[data-mode="light"] .notes-body h4 {
 @media (prefers-reduced-motion: no-preference) {
   .ov-spark, .ov-star, .ov-light-amber { animation: ov-twinkle 3s ease-in-out infinite; }
   .ov-light-red, .ov-light-cyan { animation: ov-blink 2.4s steps(1, end) infinite; }
-  .ov-flow { animation: ov-flow 0.9s linear infinite; }
-  .ov-flow-water { animation-duration: 0.6s; }
+  /* step one art pixel at a time, as the art would: water falls fast, lava pours slow and heavy */
+  .ov-flow-water { animation: ov-flow 1.1s steps(40) infinite; }
+  .ov-flow-lava { animation: ov-flow 2.8s steps(40) infinite; }
+  .ov-mist { animation: ov-mist 1.6s ease-in-out infinite; }
+  .ov-glow { animation: ov-glow 3.2s ease-in-out infinite; }
   .ov-lantern { animation: ov-bob 4s ease-in-out infinite; }
   .ov-beam { animation: ov-sweep 7s ease-in-out infinite; }
   .ov-fire { animation: ov-flicker 0.9s steps(3, end) infinite; }
