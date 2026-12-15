@@ -70,7 +70,20 @@
       next.src = src;
     });
   }
-  swatches.forEach(function (b) { b.addEventListener("click", function () { setTheme(b.dataset.themePick, true); }); });
+  // A new theme spreads out in a circle from the button that was clicked (the View Transitions API
+  // snapshots the page once, so nothing runs while idle); without it, or for reduced motion, it
+  // switches at once.
+  swatches.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var id = b.dataset.themePick;
+      if (id === root.dataset.theme) return;
+      if (!document.startViewTransition || reduce.matches) return setTheme(id, true);
+      var r = b.getBoundingClientRect();
+      root.style.setProperty("--vx", (r.left + r.width / 2) + "px");
+      root.style.setProperty("--vy", (r.top + r.height / 2) + "px");
+      document.startViewTransition(function () { setTheme(id, true); });
+    });
+  });
   // The hero's portal (js/scene.js) travels between the Nether and the Overworld.
   window.PM_SET_THEME = function (id) { setTheme(id, true); };
   setTheme(root.dataset.theme || "indigo", true);

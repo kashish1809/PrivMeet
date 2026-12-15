@@ -953,3 +953,8 @@ html[data-mode="light"] .pm-loader-star { background: var(--p400); }
   background: linear-gradient(90deg, var(--p300), var(--p500), var(--p200)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lost-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
 @media (prefers-reduced-motion: no-preference) { .lost-mark .pm-eyes { animation-duration: 3.5s; } }
+
+/* switching theme: the new one spreads in a circle from the clicked swatch (js/site.js) */
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: theme-reveal .65s cubic-bezier(.4, 0, .2, 1); }
+@keyframes theme-reveal { from { clip-path: circle(0 at var(--vx, 50%) var(--vy, 50%)); } to { clip-path: circle(150% at var(--vx, 50%) var(--vy, 50%)); } }
