@@ -199,8 +199,8 @@ Yes for names: open the meeting, click the speaker's name in the **Participants*
 the right one. If two speakers are really one person, use **Merge into…**. Both survive a
 reload and show up in search and in every export.
 
-Editing the text of a single line is supported by the server but has no button in the app yet;
-[API.md](API.md) documents the endpoint.
+Lines can be fixed too: on the **Transcript** tab, use a line's edit button to correct its text or
+move it to another speaker. The change shows in search and in the exports.
 
 ### Does it work without an internet connection?
 
