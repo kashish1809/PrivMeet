@@ -147,8 +147,8 @@ A checkout that once ran PrivMeet's earlier Python backend still has `backend/` 
 delete what it never tracked, so clear it out once:
 
 ```
-scripts/cleanup-old-backend.sh              # --dry-run first if you like
-powershell -ExecutionPolicy Bypass -File scripts\cleanup-old-backend.ps1   # Windows
+scripts/legacy/cleanup-old-backend.sh              # --dry-run first if you like
+powershell -ExecutionPolicy Bypass -File scripts\legacy\cleanup-old-backend.ps1   # Windows
 ```
 
 It moves the recordings, the speaker models and the old database into `native/server/data`,

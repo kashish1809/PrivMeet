@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Remove the Python backend a checkout from before the Rust server still has on disk.
 #
-#   scripts/cleanup-old-backend.sh [--dry-run]
+#   scripts/legacy/cleanup-old-backend.sh [--dry-run]
 #
 # `backend/` was deleted from git, but git never removes files it does not track, so every
 # checkout that once ran the old backend still carries its virtualenv, caches and models:

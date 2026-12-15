@@ -1,6 +1,6 @@
 # Remove the Python backend a checkout from before the Rust server still has on disk.
 #
-#   powershell -ExecutionPolicy Bypass -File scripts\cleanup-old-backend.ps1 [-DryRun]
+#   powershell -ExecutionPolicy Bypass -File scripts\legacy\cleanup-old-backend.ps1 [-DryRun]
 #
 # `backend/` was deleted from git, but git never removes files it does not track, so every
 # checkout that once ran the old backend still carries its virtualenv, caches and models:
