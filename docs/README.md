@@ -75,6 +75,9 @@ These are not documentation, but they sit in the repository root, so here is wha
 | [native/README.md](../native/README.md) | The backend crate `privmeet-server`: how to build and run it, its commands (`seed-demo`, `import-django`, `process-file`), the source files, and the environment variables. | Backend work. |
 | [frontend/README.md](../frontend/README.md) | The Vite + React + Tailwind app: `npm run dev`, `npm run build`, and where pages, components, `src/ui/` and the API helpers live. | Frontend work. |
 | [desktop/README.md](../desktop/README.md) | The Tauri 2 shell and its plain-HTML launcher: the commands it exposes, the compose files it starts, media permissions and packaging. | Desktop work. |
+| [site/README.md](../site/README.md) | The project website on GitHub Pages: how it is published, its files, and how its landscapes and themes are generated from the app. | Whoever changes the website. |
+| [scripts/README.md](../scripts/README.md) | Every helper script: the stack launchers, the model download, the benchmark and memory tools, and the legacy backend cleanup. | Anyone running the stack without the desktop app, or measuring it. |
+| [report/README.md](../report/README.md) | The project report and presentation: which PDF to hand in, the LaTeX sources, and how to build them on Linux and Windows. | Whoever edits or hands in the report. |
 
 ## Design sources in `docs/ui/`
 
