@@ -41,7 +41,7 @@
   }
   /** Site slides with a landscape draw it once they are in the page (the canvas needs a size). */
   var SHOTS = ["indigo", "teal", "amber", "slate"], LIGHT = ["slate", "dawn", "glacier", "meadow", "overworld"];
-  function paint(root) {
+  function paint(root, still) {
     // screenshots in the current theme where they exist, else Indigo (dark themes) or Slate (light ones)
     var t = document.documentElement.dataset.theme || "indigo";
     if (SHOTS.indexOf(t) < 0) t = LIGHT.indexOf(t) >= 0 ? "slate" : "indigo";
@@ -50,7 +50,12 @@
     });
     if (!window.PixelArt) return;
     Array.prototype.forEach.call(root.querySelectorAll("canvas.sd-scene"), function (c) {
-      try { window.PixelArt.drawScene(c, { scene: "lake", seed: 11, orbX: 0.76 }); } catch (e) { /* decoration only */ }
+      var sc;
+      try { sc = window.PixelArt.drawScene(c, { scene: "lake", seed: 11, orbX: 0.76 }); } catch (e) { return; /* decoration only */ }
+      if (still || !window.PM_OVERLAYS) return; // thumbnails stay still: cheaper, and they are tiny
+      var ov = c.nextElementSibling && c.nextElementSibling.classList.contains("sd-ov") ? c.nextElementSibling : null;
+      if (!ov) { ov = document.createElement("div"); ov.className = "sd-ov scene-layer"; ov.setAttribute("aria-hidden", "true"); c.after(ov); }
+      window.PM_OVERLAYS(ov, sc);
     });
   }
   function fill(target, n) {
@@ -139,7 +144,7 @@
       var cap = document.createElement("span"); cap.textContent = i;
       b.appendChild(cap); li.appendChild(b); thumbs.appendChild(li);
     }
-    if (style === "site") { rescaleThumbs(); Array.prototype.forEach.call(thumbs.querySelectorAll(".deck-thumb-site"), paint); }
+    if (style === "site") { rescaleThumbs(); Array.prototype.forEach.call(thumbs.querySelectorAll(".deck-thumb-site"), function (t) { paint(t, true); }); }
   }
   function rescaleThumbs() {
     var t = thumbs.querySelector(".deck-thumb-site");
