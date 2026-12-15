@@ -71,6 +71,8 @@
     });
   }
   swatches.forEach(function (b) { b.addEventListener("click", function () { setTheme(b.dataset.themePick, true); }); });
+  // The hero's portal (js/scene.js) travels between the Nether and the Overworld.
+  window.PM_SET_THEME = function (id) { setTheme(id, true); };
   setTheme(root.dataset.theme || "indigo", true);
 
   // ---- Font switch (the app's Settings -> Appearance -> Font) ----
