@@ -86,10 +86,34 @@ to 0.1.7 with their stress tests, the project report, the presentation and the s
 - Look again at the extra speaker on MP3 files (`docs/testing/e2e.md`).
 - Stretch S1, a live transcript preview, if there is time.
 
-### Kashish R Shetty: meeting pages, desktop app
+### Kashish R Shetty: meeting pages and desktop app
 
-**Done:** the meeting list, upload, meeting detail and all R2 pages, the Tauri desktop app, launcher, tray,
-first-run checks, settings, diagnostics and one-click updates.
+**Tasks done:** T2.1–T2.6, A2.1–A2.5, AT2.6 and R2.1–R2.20.
+
+**What was built, by area:**
+- **API helpers:** `frontend/src/api.js` (requests with the CSRF token, uploads with progress, feature
+  flags through `getSystem()`, `hasFeature()` and `useFeatures()`), `frontend/src/format.js`,
+  `frontend/src/index.css`.
+- **Meetings list:** `pages/MeetingList.jsx`, `components/MeetingRow.jsx`, `meetingGroups.js`,
+  `ListFilters.jsx` and `meetingFilters.js` (status, date, tag, sort), `BulkBar.jsx` (select, delete,
+  download).
+- **New Meeting:** `pages/NewMeeting.jsx`, `UploadDropzone.jsx`, `UploadQueue.jsx` (several files with a
+  progress bar each), `UploadOptions.jsx` and `languages.js` (template, language, translate).
+- **Meeting page:** `pages/MeetingDetail.jsx`, `MeetingHeader.jsx`, `TranscriptPanel.jsx`,
+  `TranscriptRow.jsx`, `SpeakerFilter.jsx`, `transcriptText.js`, `Player.jsx` and `mediaClock.js`,
+  `ParticipantsCard.jsx` (rename, talk time, suggestions, merge), `NotesTab.jsx` (autosave, tags),
+  `ProcessingSteps.jsx` and `notifyWhenReady.js`, `RegenerateDialog.jsx`.
+- **Share and export:** `DownloadMenu.jsx`, `exportCsv.js` (CSV with formula guard), `ShareMenu.jsx`,
+  `printMeeting.js` (print and PDF).
+- **Quality of use:** `shortcuts.js` and `ShortcutsDialog.jsx`, `PageBoundary.jsx`, `Skeletons.jsx`,
+  `ConnectionBanner.jsx`.
+- **Desktop app (`desktop/`):** `src-tauri/src/lib.rs` (app setup, single instance, About),
+  `backend.rs` (starting and stopping the Docker stack, image pulls), `media.rs` (mic, camera and screen
+  permissions in the web view), `tray.rs`, `preflight.rs` (first-run checks), `diagnostics.rs`,
+  `window_title.rs`, `capabilities/`, `tauri.conf.json`, and the launcher `launcher/index.html`,
+  `launcher.js`, `launcher.css` with desktop settings, help and diagnostics.
+- **Tests and docs:** `native/server/src/api_tests.rs` (9 API tests), `docs/testing/frontend.md`,
+  `docs/testing/desktop.md`, `desktop/README.md`.
 
 **Review** (changed by Vinayak for 0.1.6 and 0.1.7, in your area):
 - `desktop/src-tauri/src/media.rs`: `prepare_environment()` turns off WebKitGTK's OpenGL video drawing,
