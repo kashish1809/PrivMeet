@@ -4,65 +4,98 @@
 
 \section{The Working System}
 The screenshots in this section were taken from the released application with its demo meetings, at
-1280$\times$800 pixels in the default Indigo theme.
+1280$\times$800 pixels in the default Indigo theme. Each is followed by what the screen lets the user do.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=0.92\textwidth]{home-indigo.png}
+\includegraphics[width=0.88\textwidth]{home-indigo.png}
 \caption{Home page with quick actions and recent meetings}
 \label{fig:home}
 \end{figure}
 
-\begin{figure}[H]
+The Home page greets the user by name and offers the three most common jobs as quick actions: start a
+recording, upload a file and pick a note template. Below them, the most recent meetings show their date,
+length, number of participants and a status pill, so a meeting that is still processing or has failed is
+visible at once. The sidebar's status card says whether everything runs locally or a cloud provider is on.
+
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=0.92\textwidth]{new-meeting-indigo.png}
+\includegraphics[width=0.88\textwidth]{new-meeting-indigo.png}
 \caption{New Meeting page: upload with template and language options}
 \label{fig:new}
 \end{figure}
 
-\begin{figure}[H]
+The New Meeting page accepts several files at once by drag and drop or a file picker, and uploads them in
+order with a progress bar each. Before uploading, the user can choose a note template, the spoken language
+or automatic detection, and whether the transcript should be translated to English.
+
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=0.92\textwidth]{record-indigo.png}
+\includegraphics[width=0.88\textwidth]{record-indigo.png}
 \caption{Record page: microphone and shared-tab capture}
 \label{fig:record}
 \end{figure}
 
-\begin{figure}[H]
+The Record page records the microphone and, with Share on, the sound of a meeting tab, window or the
+whole computer, shown as a live waveform. A title, notes and tags can be typed while recording; they are
+sent with the recording when it stops, and the user is taken straight to the new meeting.
+
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=0.92\textwidth]{meeting-summary-indigo.png}
+\includegraphics[width=0.88\textwidth]{meeting-summary-indigo.png}
 \caption{Meeting page, Summary tab, with action items and participants}
 \label{fig:summary}
 \end{figure}
 
-\begin{figure}[H]
+The meeting page opens on the Summary tab: the AI summary and its key points, with the action items
+and the participants beside them. Each participant shows their share of the talking time and can be
+renamed in place; names the model heard in the meeting are offered as suggestions, never applied alone.
+
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=0.92\textwidth]{meeting-transcript-indigo.png}
+\includegraphics[width=0.88\textwidth]{meeting-transcript-indigo.png}
 \caption{Transcript tab with synchronised player, speakers and Q\&A}
 \label{fig:transcript}
 \end{figure}
 
-\begin{figure}[H]
+The Transcript tab plays the recording and highlights the line being spoken. Clicking a line jumps the
+audio to it; speaker chips filter the lines, the search box counts and steps through matches, and any line
+can be corrected or moved to another speaker. Questions asked below the transcript are answered with
+[mm:ss] citations that jump to the moment in the audio.
+
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=0.92\textwidth]{meeting-action-items-indigo.png}
+\includegraphics[width=0.88\textwidth]{meeting-action-items-indigo.png}
 \caption{Action Items tab with owners and due dates}
 \label{fig:actions}
 \end{figure}
 
-\begin{figure}[H]
+The Action Items tab lists every task with its owner and due date. Items can be ticked off, edited,
+added or deleted, and exported as a spreadsheet or as calendar to-dos with their due dates.
+
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=0.92\textwidth]{meetings-indigo.png}
+\includegraphics[width=0.88\textwidth]{meetings-indigo.png}
 \caption{Meetings list with search and filters}
 \label{fig:meetings}
 \end{figure}
 
-\begin{figure}[H]
+The Meetings list searches titles, notes, summaries and every transcript line at once, and shows the
+matching lines with their timestamps. Filters by status, date and tag and four sort orders narrow the list,
+and a select mode deletes or downloads several meetings together.
+
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=0.92\textwidth]{models-indigo.png}
+\includegraphics[width=0.88\textwidth]{models-indigo.png}
 \caption{Models page: hardware, speech, summary and speaker models}
 \label{fig:models}
 \end{figure}
 
-\begin{figure}[H]
+The Models page shows the detected hardware tier and lets the user choose the Whisper size and the
+language model, download a new model with a progress bar, switch speaker detection on or off, and see how
+much disk the recordings, models and database use.
+
+\begin{figure}[!htb]
 \centering
 \begin{tabular}{@{}cc@{}}
 \includegraphics[width=0.48\textwidth]{home-teal.png} & \includegraphics[width=0.48\textwidth]{home-amber.png}\\
@@ -74,6 +107,11 @@ The screenshots in this section were taken from the released application with it
 \label{fig:themes}
 \end{figure}
 
+Every theme changes the colours of the whole interface and draws its own pixel-art landscape behind
+the pages, from a starlit lake to a desert and a sunrise; light and dark themes keep body text at WCAG AA
+contrast. The landscapes pause when the window is hidden or idle, so they cost almost no processor time.
+
+\FloatBarrier
 \section{Processing Speed and Memory}
 Table~\ref{tab:tierresults} gives the stage timings for a 10-minute meeting on each tier, measured with the
 first (Python) backend, whose model choices the final server keeps. The real-time factor (RTF) is processing
