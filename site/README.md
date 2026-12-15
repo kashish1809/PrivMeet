@@ -83,4 +83,4 @@ Then open http://127.0.0.1:8765. Delete `_site/` afterwards; it is not committed
 
 Every claim comes from the repo docs: `README.md`, `docs/USER_GUIDE.md`, `docs/FAQ.md`,
 `docs/ARCHITECTURE.md`, `docs/BENCHMARKS.md` and `docs/CHANGELOG.md`. When a release changes the
-version, update the download links and the version line in `index.html` (they name `v0.1.7` today).
+version, update the download links and the version line in `index.html` (they name `v0.1.8` today).
