@@ -195,14 +195,14 @@
   function leave() {
     if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     stage.classList.remove("is-fake-full");
-    runTimer(false); stage.classList.remove("hud-on", "idle");
+    runTimer(false); stage.classList.remove("hud-on", "idle", "blanked", "laser-on"); toggleHelp(false); if (blank) blank.dataset.kind = "";
     rescale();
   }
   presentBtn.addEventListener("click", present);
   function onFsChange() {
     settle();
     document.documentElement.classList.toggle("deck-presenting", fsEl() === stage);
-    if (fsEl() !== stage && !stage.classList.contains("is-fake-full")) { deck.focus({ preventScroll: true }); runTimer(false); stage.classList.remove("hud-on", "idle"); }
+    if (fsEl() !== stage && !stage.classList.contains("is-fake-full")) { deck.focus({ preventScroll: true }); runTimer(false); stage.classList.remove("hud-on", "idle", "blanked", "laser-on"); toggleHelp(false); if (blank) blank.dataset.kind = ""; }
     requestAnimationFrame(rescale);
   }
   document.addEventListener("fullscreenchange", onFsChange);
@@ -223,6 +223,49 @@
     document.getElementById("hud-next").addEventListener("click", function (e) { e.stopPropagation(); if (e.detail) e.currentTarget.blur(); next(); wake(); });
     document.getElementById("hud-exit").addEventListener("click", function (e) { e.stopPropagation(); leave(); });
   }
+  // blank screen (B black, W white), the laser pointer (L), jump by number, the keys help (?)
+  var blank = document.getElementById("deck-blank");
+  var laser = document.getElementById("deck-laser");
+  var jumpBox = document.getElementById("deck-jump");
+  var help = document.getElementById("deck-help");
+  var laserBtn = document.getElementById("hud-laser");
+  function setBlank(kind) {
+    if (!blank) return;
+    var on = blank.dataset.kind !== kind;
+    blank.dataset.kind = on ? kind : "";
+    stage.classList.toggle("blanked", on);
+  }
+  function setLaser(on) {
+    stage.classList.toggle("laser-on", on);
+    if (laserBtn) laserBtn.setAttribute("aria-pressed", String(on));
+  }
+  stage.addEventListener("pointermove", function (e) {
+    if (!stage.classList.contains("laser-on") || !laser) return;
+    var r = stage.getBoundingClientRect();
+    laser.style.transform = "translate(" + (e.clientX - r.left) + "px," + (e.clientY - r.top) + "px)";
+  });
+  var typed = "", typedTimer = 0;
+  function typeDigit(d) {
+    typed = (typed + d).slice(-3);
+    if (jumpBox) { jumpBox.textContent = "Go to " + typed; jumpBox.classList.add("on"); }
+    clearTimeout(typedTimer);
+    typedTimer = setTimeout(function () { typed = ""; if (jumpBox) jumpBox.classList.remove("on"); }, 2500);
+  }
+  function jump() {
+    if (!typed) return false;
+    var n = parseInt(typed, 10); typed = "";
+    if (jumpBox) jumpBox.classList.remove("on");
+    if (n >= 1) show(Math.min(n, total()));
+    return true;
+  }
+  function toggleHelp(on) {
+    if (!help) return;
+    help.hidden = on === undefined ? !help.hidden : !on;
+  }
+  if (laserBtn) laserBtn.addEventListener("click", function (e) { e.stopPropagation(); if (e.detail) e.currentTarget.blur(); setLaser(!stage.classList.contains("laser-on")); });
+  var helpBtn = document.getElementById("hud-help");
+  if (helpBtn) helpBtn.addEventListener("click", function (e) { e.stopPropagation(); if (e.detail) e.currentTarget.blur(); toggleHelp(); });
+
   // the timer: time since Present was pressed, R resets it
   var started = 0, tick = 0;
   function fmt(ms) { var t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s2 = t % 60;
@@ -241,6 +284,14 @@
     if (!presenting && !deck.contains(document.activeElement)) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     var k = e.key;
+    if (presenting && /^[0-9]$/.test(k)) { typeDigit(k); e.preventDefault(); return; }
+    if (presenting && (k === "Enter" || k === "g" || k === "G") && jump()) { e.preventDefault(); return; }
+    if (presenting && help && !help.hidden && (k === "Escape" || k === "?")) { toggleHelp(false); e.preventDefault(); return; }
+    if (presenting && (k === "b" || k === "B" || k === ".")) { setBlank("black"); e.preventDefault(); return; }
+    if (presenting && (k === "w" || k === "W" || k === ",")) { setBlank("white"); e.preventDefault(); return; }
+    if (presenting && (k === "l" || k === "L")) { setLaser(!stage.classList.contains("laser-on")); e.preventDefault(); return; }
+    if (presenting && k === "?") { toggleHelp(true); e.preventDefault(); return; }
+    if (presenting && stage.classList.contains("blanked") && k !== "Escape") { setBlank(blank.dataset.kind); }
     if (k === "ArrowRight" || k === "PageDown" || k === " " || k === "Enter" || k === "n") next();
     else if (k === "ArrowLeft" || k === "PageUp" || k === "Backspace" || k === "p") prev();
     else if (k === "Home") show(1);
