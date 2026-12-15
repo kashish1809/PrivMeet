@@ -94,8 +94,13 @@
 <main id="main">
   <section class="block lost">
     <div class="wrap narrow">
-      <span class="lost-mark pm-bob" data-logo="hero"><img src="/assets/logo.svg" alt="" width="96" height="96"></span>
-      <p class="lost-code" aria-hidden="true">404</p>
+      <div class="lost-scene" aria-hidden="true">
+        <span class="lost-q"><svg viewBox="0 0 5 7" shape-rendering="crispEdges"><path d="M1 0h3v1h-3zM0 1h1v2h-1zM4 1h1v2h-1zM3 3h1v1h-1zM2 4h1v1h-1zM2 6h1v1h-1z"/></svg></span>
+        <span class="lost-bang"><svg viewBox="0 0 1 7" shape-rendering="crispEdges"><path d="M0 0h1v5h-1zM0 6h1v1h-1z"/></svg></span>
+        <button class="lost-buddy" type="button" tabindex="-1" title="Hi!"><span class="lost-mark" data-logo="hero"><img src="/assets/logo.svg" alt="" width="96" height="96"></span></button>
+        <span class="lost-shadow"></span>
+      </div>
+      <p class="lost-code" aria-hidden="true"><span>4</span><span>0</span><span>4</span></p>
       <h1 class="notes-title">This page wandered off</h1>
       <p class="intro">Nothing lives at this address. Maybe the link was mistyped, or the page moved. Your meetings are safe either way: they never leave your own computer.</p>
       <div class="lost-actions">
@@ -148,5 +153,6 @@
 
 <script src="/js/logo.js"></script>
 <script src="/js/site.js"></script>
+<script src="/js/lost.js"></script>
 </body>
 </html>

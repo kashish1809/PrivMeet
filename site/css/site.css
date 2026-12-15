@@ -957,14 +957,48 @@ html[data-mode="light"] .pm-loader-star { background: var(--p400); }
 @keyframes btn-shine { 0% { background-position: 130% 0; } 18%, 100% { background-position: -30% 0; } }
 .pm-still .hero .actions .btn-primary::after { animation-play-state: paused; }
 
-/* ---------------------------------------------------------------- 404 page */
-.lost { text-align: center; padding-top: 90px; }
+/* ---------------------------------------------------------------- 404 page (js/lost.js) */
+.lost { position: relative; overflow: hidden; text-align: center; padding-top: 70px; min-height: 78vh; }
+.lost .wrap { position: relative; z-index: 1; }
 .lost .intro { margin-inline: auto; }
+.lost-star { position: absolute; width: 2px; height: 2px; background: #fff; opacity: 0; animation: ld-star 3s ease-in-out infinite; }
+html[data-mode="light"] .lost-star { background: var(--p300); }
+.lost-scene { position: relative; width: 200px; height: 170px; margin: 0 auto; }
+.lost-buddy { all: unset; position: absolute; left: 50%; top: 34px; translate: -50% 0; cursor: pointer; }
 .lost-mark { display: inline-flex; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--p500) 55%, transparent)); }
-.lost-code { font-family: var(--font-pixel); font-size: clamp(64px, 14vw, 140px); line-height: 1; margin: 18px 0 6px;
-  background: linear-gradient(90deg, var(--p300), var(--p500), var(--p200)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lost-shadow { position: absolute; left: 50%; bottom: 0; width: 84px; height: 10px; translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / .45), transparent); }
+html[data-mode="light"] .lost-shadow { background: radial-gradient(closest-side, rgb(30 30 80 / .22), transparent); }
+.lost-q, .lost-bang { position: absolute; top: -8px; left: calc(50% + 34px); width: 30px; height: 42px; fill: var(--p300); opacity: 0; }
+.lost-bang { left: calc(50% + 44px); width: 9px; fill: #fbbf24; }
+.lost-q svg, .lost-bang svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--p400) 70%, transparent)); }
+.lost-code { font-family: var(--font-pixel); font-size: clamp(64px, 14vw, 140px); line-height: 1; margin: 10px 0 6px; display: flex; justify-content: center; gap: .08em; }
+.lost-code span { display: inline-block; background: linear-gradient(180deg, var(--p200), var(--p500)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lost-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
-@media (prefers-reduced-motion: no-preference) { .lost-mark .pm-eyes { animation-duration: 3.5s; } }
+@media (prefers-reduced-motion: no-preference) {
+  /* the bubble drifts and sways, looking around; its shadow breathes with it */
+  .lost-buddy { animation: lost-float 3.6s ease-in-out infinite; }
+  .lost-shadow { animation: lost-shadow 3.6s ease-in-out infinite; }
+  .lost-mark .pm-eyes { animation-duration: 3.2s; }
+  /* a "?" pops over its head now and then */
+  .lost-q { animation: lost-q 4.2s 1.6s ease-out infinite; }
+  /* the digits drop in one by one, bounce, then sway */
+  .lost-code span { opacity: 0; animation: lost-drop .9s cubic-bezier(.3, 1.5, .5, 1) forwards, lost-sway 4s 1.8s ease-in-out infinite; }
+  .lost-code span:nth-child(2) { animation-delay: .18s, 2.1s; }
+  .lost-code span:nth-child(3) { animation-delay: .36s, 2.4s; }
+  /* click: jump, spin, "!" */
+  .surprised .lost-buddy { animation: lost-jump .8s cubic-bezier(.3, 1.4, .5, 1); }
+  .surprised .lost-bang { animation: lost-bang .8s ease-out; }
+  .surprised .lost-q { animation: none; opacity: 0; }
+}
+@keyframes lost-float { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-16px) rotate(5deg); } }
+@keyframes lost-shadow { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(.7); opacity: .5; } }
+@keyframes lost-q { 0% { opacity: 0; transform: translateY(8px) scale(.4); } 12% { opacity: 1; transform: translateY(-4px) scale(1.1); }
+  20% { transform: none; } 55% { opacity: 1; transform: translateY(-2px) rotate(8deg); } 70%, 100% { opacity: 0; transform: translateY(-12px); } }
+@keyframes lost-drop { 0% { opacity: 0; transform: translateY(-120%); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes lost-sway { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-5px) rotate(-3deg); } }
+@keyframes lost-jump { 0% { transform: none; } 35% { transform: translateY(-46px) rotate(200deg) scale(1.1); } 70% { transform: translateY(-10px) rotate(360deg); } 100% { transform: none; } }
+@keyframes lost-bang { 0% { opacity: 0; transform: translateY(10px) scale(.3); } 25% { opacity: 1; transform: translateY(-6px) scale(1.2); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 
 /* switching theme: the new one spreads in a circle from the clicked swatch (js/site.js) */
 ::view-transition-old(root) { animation: none; }
