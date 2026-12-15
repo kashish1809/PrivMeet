@@ -43,3 +43,67 @@ Read this first if you are taking over a part of PrivMeet. The task history is i
   within seconds.
 - An upload over the size limit (2 GB) shows "network error" instead of "file too big".
 - Diarization sometimes finds one speaker too many on compressed MP3 files.
+
+## Handoff by person
+
+Each person keeps the files the ownership table in [TASKS.md](TASKS.md) gives them. Changes another
+person made in your files during the 0.1.4–0.1.7 releases are listed under "Review", so you know what
+to look at first.
+
+### K Vinayak Kamath: backend pipeline, AI, UI, recorder
+
+**Done:** the Rust server and pipeline, hardware tiers, the UI design system and screens, the recorder,
+all releases from 0.1.4 to 0.1.7, the stress tests, the project report, the presentation and the site's
+themes and portal travel.
+
+**Open:**
+- Make Cancel stop speaker detection quickly on long meetings (`native/server/src/diarize.rs`).
+- Show "file too big" instead of "network error" for uploads over the limit.
+- Look again at the extra speaker on MP3 files (`docs/testing/e2e.md`).
+- Stretch S1, a live transcript preview, if there is time.
+
+### Kashish R Shetty: meeting pages, desktop app
+
+**Done:** the meeting list, upload, meeting detail and all R2 pages, the Tauri desktop app, launcher, tray,
+first-run checks, settings, diagnostics and one-click updates.
+
+**Review** (changed by Vinayak for 0.1.6 and 0.1.7, in your area):
+- `desktop/src-tauri/src/media.rs`: `prepare_environment()` turns off WebKitGTK's OpenGL video drawing,
+  and the app creates and removes the "PrivMeet system audio" input with `pactl`.
+- `desktop/src-tauri/src/lib.rs`: the app now uses `build().run()` so the audio input is removed on exit.
+- `desktop/src-tauri/tauri.conf.json`: the `.deb` depends on `gstreamer1.0-plugins-good` and `-base`.
+
+**Open:**
+- Run the installed 0.1.7 app on Linux through `docs/testing/desktop.md`: Share with a YouTube video,
+  the transcript, the camera note and "Share again".
+- The Firefox column of `docs/testing/frontend.md`.
+- Bring back the camera and screen previews in the Linux app once WebKitGTK draws video without
+  crashing.
+
+### HM Karthik: Docker, security, CI, packaging
+
+**Done:** the Dockerfile and Compose files, the security pass, the notes panels, the CI, Docker and
+installer workflows, the Arch package, the launchers and the release documents.
+
+**Review** (changed by Vinayak for 0.1.4, in your area):
+- `packaging/arch/PKGBUILD`: `depends` now has `gst-plugins-good` and `gst-plugins-base`, which the
+  recorder needs in the Linux app.
+
+**Open:**
+- The Docker Compose run of T3.6 on the 5.7 GB laptop with `docker stats` per service. The 0.1.6 stress
+  test ran the image on that laptop (results in `CHANGELOG.md` and the report, section 6.8), so this is
+  mostly a write-up in `docs/testing/e2e.md`.
+- Either publish a signature for the Arch package or keep the "download first" install line in the
+  release notes and `docs/RELEASING.md`.
+
+### Harsha GP: documentation
+
+**Done:** the docs index and glossary, the user guide, screenshots, FAQ, stale-comment clean-up and file
+header comments.
+
+**Open:**
+- Add the 0.1.4–0.1.7 behaviour to `docs/USER_GUIDE.md` and `docs/FAQ.md`: Share in the Linux desktop
+  app records the computer's sound ("PrivMeet system audio"), the noise reduction switch on the Record
+  page, and the "Share again" button.
+- Add a FAQ answer on recording one tab's sound: Chrome and Edge only.
+- Add this page to `docs/README.md` if it is not listed yet.
