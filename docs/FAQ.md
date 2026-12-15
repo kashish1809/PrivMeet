@@ -173,6 +173,26 @@ case the pipeline is tested on. The summary is written in chunks and then combin
 transcript does not overflow the model's context window. Very long recordings are best
 processed on the mid or high tier.
 
+### How do I record an online meeting's sound?
+
+Open the meeting (Meet, Zoom, Teams) and PrivMeet's **Record** page, press **Share** and pick what to
+share. Which sound you get depends on where PrivMeet is open:
+
+- **Chrome or Edge:** pick the meeting's **tab** and tick **Share tab audio**. Only that tab's sound
+  is recorded, mixed with your microphone.
+- **The Linux desktop app and Firefox:** a single tab cannot be shared with its sound. Pick the
+  screen or the meeting window; the computer's sound is recorded through the "PrivMeet system audio"
+  input, so mute other sounds while recording.
+
+The details are in [USER_GUIDE.md](USER_GUIDE.md#record--live).
+
+### Why does the Linux desktop app show no camera or screen preview?
+
+The Linux system web view (WebKitGTK) crashed when it drew live video, so the app turns that drawing
+off. The camera and a shared screen are still recorded and processed; only the preview is missing,
+and a note on the tile says so. If picking a window fails the first time, press **Share again**;
+sharing the whole screen always works.
+
 ### Can I fix a name or a line in the transcript?
 
 Yes for names: open the meeting, click the speaker's name in the **Participants** card and type
