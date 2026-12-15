@@ -1,2 +1,2 @@
-@AGENTS.md
+@agents/AGENTS.md
 @docs/TASKS.md

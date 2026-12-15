@@ -4,7 +4,7 @@ description: Start a PrivMeet task, e.g. /start-task T2.3 Kashish or /start-task
 
 The person asked to start task: $ARGUMENTS
 
-Follow the "Task protocol" in AGENTS.md exactly:
+Follow the "Task protocol" in agents/AGENTS.md exactly:
 1. Confirm who the person is (Vinayak, Kashish, Karthik or Harsha) and that the task is theirs.
 2. Read the task in docs/TASKS.md. Check that every "Needs" task is merged into main.
 3. Create the task's branch from fresh main. Never push.

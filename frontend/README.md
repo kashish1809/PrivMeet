@@ -13,7 +13,7 @@ npm run build    # writes dist/ with base /static/, which the PrivMeet server se
 ```
 
 Start the server first (`native/server/target/release/privmeet-server`, see the root
-`AGENTS.md`). `src/api.js` needs the `csrftoken` cookie that `GET /api/system/`
+`agents/AGENTS.md`). `src/api.js` needs the `csrftoken` cookie that `GET /api/system/`
 sets, so the first write after a cold start is only safe once the app has loaded
 once — it does that itself in `App.jsx`.
 

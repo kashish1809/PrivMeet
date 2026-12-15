@@ -94,7 +94,7 @@ start anything.
 ## Decisions
 
 - **Identifier `com.privmeet.app`.** Used by the AppImage/deb/NSIS/MSI bundlers and
-  stored per user, so changing it later strands existing settings. AGENTS.md asks
+  stored per user, so changing it later strands existing settings. agents/AGENTS.md asks
   for it to be agreed with Vinayak; confirm before the first release.
 - **No `devUrl`.** The launcher is static. `frontendDist` pointing at a folder with
   no dev server keeps `tauri dev` and `tauri build` on the same code path.

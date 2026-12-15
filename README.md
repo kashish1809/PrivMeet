@@ -186,5 +186,5 @@ git config core.hooksPath .githooks
 ## Project
 - Website: http://privmeet.olittechnologies.co.in/ · Project report: [report/PrivMeet_Project_Report_Final.pdf](report/PrivMeet_Project_Report_Final.pdf) · Presentation: [report/PrivMeet_Final_Presentation.pptx](report/PrivMeet_Final_Presentation.pptx)
 - How it works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · API: [docs/API.md](docs/API.md) · Benchmarks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) · Releasing: [docs/RELEASING.md](docs/RELEASING.md)
-- Design and team plan: [docs/PLAN.md](docs/PLAN.md), [docs/TASKS.md](docs/TASKS.md), handoff: [docs/HANDOFF.md](docs/HANDOFF.md); rules for AI agents: [AGENTS.md](AGENTS.md)
+- Design and team plan: [docs/PLAN.md](docs/PLAN.md), [docs/TASKS.md](docs/TASKS.md), handoff: [docs/HANDOFF.md](docs/HANDOFF.md); rules for AI agents: [agents/AGENTS.md](agents/AGENTS.md)
 - [CONTRIBUTING.md](.github/CONTRIBUTING.md) · [CHANGELOG.md](docs/CHANGELOG.md) · [AUTHORS.md](docs/AUTHORS.md) · License: [MIT](LICENSE). The bundled Monocraft pixel font is under the SIL Open Font License (`frontend/src/ui/fonts/MONOCRAFT-OFL.txt`).

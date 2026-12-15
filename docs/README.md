@@ -23,9 +23,9 @@ documents use without explaining.
 | Checking speed, memory or quality numbers | [BENCHMARKS.md](BENCHMARKS.md) |
 | Cutting a release | [RELEASING.md](RELEASING.md) |
 | Reporting a security problem | [SECURITY.md](../.github/SECURITY.md) |
-| Contributing code | [CONTRIBUTING.md](../.github/CONTRIBUTING.md), then [AGENTS.md](../AGENTS.md) |
+| Contributing code | [CONTRIBUTING.md](../.github/CONTRIBUTING.md), then [AGENTS.md](../agents/AGENTS.md) |
 | Working on one part of the code | [native/README.md](../native/README.md), [frontend/README.md](../frontend/README.md) or [desktop/README.md](../desktop/README.md) |
-| An AI coding agent | [AGENTS.md](../AGENTS.md) |
+| An AI coding agent | [AGENTS.md](../agents/AGENTS.md) |
 | Looking for the design | [docs/ui/](ui/) and [PLAN.md](PLAN.md) |
 
 ## Documents in the repository root
@@ -33,7 +33,7 @@ documents use without explaining.
 | Document | What it is for | Who reads it |
 |---|---|---|
 | [README.md](../README.md) | What PrivMeet is, requirements, `docker compose` quick start, the first-run download, GPU use, running without Docker, the hardware tier table, environment variables and troubleshooting. | Anyone installing or running the app. |
-| [AGENTS.md](../AGENTS.md) | The rules every AI coding agent follows: the task protocol, branch and commit format, and the project rules for backend, frontend, security and memory. | AI agents, and people reviewing an agent's branch. |
+| [AGENTS.md](../agents/AGENTS.md) | The rules every AI coding agent follows: the task protocol, branch and commit format, and the project rules for backend, frontend, security and memory. | AI agents, and people reviewing an agent's branch. |
 | [CLAUDE.md](../CLAUDE.md) | Two lines that pull in `AGENTS.md` and `docs/TASKS.md`, so Claude Code starts with the same rules as every other agent. | Claude Code. |
 
 ## Documents in `.github/`

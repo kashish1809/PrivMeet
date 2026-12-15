@@ -18,7 +18,7 @@ Read this first if you are taking over a part of PrivMeet. The task history is i
 
 ## How to work on it
 
-- **Run it locally:** see "Running locally" in [AGENTS.md](../AGENTS.md) (Rust server, then `npm run dev` in `frontend`).
+- **Run it locally:** see "Running locally" in [AGENTS.md](../agents/AGENTS.md) (Rust server, then `npm run dev` in `frontend`).
 - **Release:** follow [RELEASING.md](RELEASING.md). Bump the version in the four version files, the two
   lock files and `packaging/arch/PKGBUILD`, add a `docs/CHANGELOG.md` section, merge, then push the tag
   `vX.Y.Z`. The workflows build the installers, the images and the GitHub release.

@@ -1,6 +1,6 @@
 # Contributing to PrivMeet
 
-The work is planned in [docs/TASKS.md](../docs/TASKS.md). Each person has two tasks per day: task A (main) and task B (second). AI agents (OpenCode, Claude Code) follow [AGENTS.md](../AGENTS.md); people follow the same rules below.
+The work is planned in [docs/TASKS.md](../docs/TASKS.md). Each person has two tasks per day: task A (main) and task B (second). AI agents (OpenCode, Claude Code) follow [AGENTS.md](../agents/AGENTS.md); people follow the same rules below.
 
 ## Workflow
 1. Pick only your own task from `docs/TASKS.md`. Check that every task under "Needs" is already merged into `main`.
@@ -42,7 +42,7 @@ both reached status "queued" and the page moved to #/m/<id>.
 - **Low-end first.** It must run on about 6 GB of RAM with no GPU.
 - Do not add PyTorch, transformers, websockets, DRF, a router library, TypeScript or a UI kit. Ask before adding any dependency.
 - The UI matches [docs/ui/mockup.webp](../docs/ui/mockup.webp) and uses `frontend/src/ui/` components.
-- [AGENTS.md](../AGENTS.md) has the full list.
+- [AGENTS.md](../agents/AGENTS.md) has the full list.
 
 ## Local setup
-See "Running locally" in [AGENTS.md](../AGENTS.md). Full setup docs arrive with task T3.5.
+See "Running locally" in [AGENTS.md](../agents/AGENTS.md). Full setup docs arrive with task T3.5.
