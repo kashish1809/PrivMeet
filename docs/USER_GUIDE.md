@@ -86,8 +86,10 @@ recording is running.
      before you press Record.
    - **Share** starts or stops sharing a tab or window.
    - **Record** starts, then pauses and resumes. A paused recording keeps its place.
-   - **More** opens the input device picker, the "include tab or system audio" switch, a
-     download of the recording and a discard.
+   - **More** opens the input device picker, the "include tab or system audio" switch,
+     **Reduce background noise** (on by default: it cuts hum, hiss and room noise between
+     sentences from the microphone, and can be switched during a recording), a download of the
+     recording and a discard.
    - **Leave** stops the recording and uploads it. **Stop Recording** in the header does the
      same.
 6. The right column has a live waveform and your notes and tags for the meeting. They are
