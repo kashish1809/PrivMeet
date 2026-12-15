@@ -106,4 +106,3 @@ header comments.
   app records the computer's sound ("PrivMeet system audio"), the noise reduction switch on the Record
   page, and the "Share again" button.
 - Add a FAQ answer on recording one tab's sound: Chrome and Edge only.
-- Add this page to `docs/README.md` if it is not listed yet.
