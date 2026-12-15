@@ -601,10 +601,24 @@ html[data-mode="light"] .notes-body h3, html[data-mode="light"] .notes-body h4 {
 .deck-thumb:hover, .deck-thumb:focus-visible { border-color: var(--p400); outline: none; }
 .deck-thumb[aria-current="true"] { border-color: var(--p500); box-shadow: 0 0 0 2px var(--p500); }
 
-/* full screen: the slide fills the screen on black, nothing else */
-.deck-stage:fullscreen { border: 0; border-radius: 0; box-shadow: none; background: #000; aspect-ratio: auto; }
-.deck-stage:-webkit-full-screen { border: 0; border-radius: 0; background: #000; }
-.deck-stage.is-fake-full { position: fixed; inset: 0; z-index: 1000; border-radius: 0; background: #000; aspect-ratio: auto; }
+/* full screen: the whole slide fits the screen at its own 16:9 shape, centred on black (letterboxed on
+   other screen shapes), never stretched or cut off. One selector per rule: a browser drops a whole rule
+   whose selector list has one it does not know, such as -webkit-full-screen in Firefox. */
+.deck-stage:fullscreen { width: 100vw !important; height: 100vh !important; max-width: none; aspect-ratio: auto !important;
+  border: 0; border-radius: 0; box-shadow: none; background: #000;
+  display: flex; align-items: center; justify-content: center; }
+.deck-stage:-webkit-full-screen { width: 100vw !important; height: 100vh !important; max-width: none; aspect-ratio: auto !important;
+  border: 0; border-radius: 0; box-shadow: none; background: #000;
+  display: flex; align-items: center; justify-content: center; }
+.deck-stage.is-fake-full { position: fixed; inset: 0; z-index: 1000; width: 100vw !important; height: 100vh !important; max-width: none; aspect-ratio: auto !important;
+  border: 0; border-radius: 0; box-shadow: none; background: #000;
+  display: flex; align-items: center; justify-content: center; }
+.deck-stage:fullscreen img { max-width: 100vw; max-height: 100vh; object-fit: contain;
+  width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
+.deck-stage:-webkit-full-screen img { max-width: 100vw; max-height: 100vh; object-fit: contain;
+  width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
+.deck-stage.is-fake-full img { max-width: 100vw; max-height: 100vh; object-fit: contain;
+  width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
 .deck-stage:fullscreen .deck-progress { background: rgba(255, 255, 255, .12); }
 .deck-stage.idle, .deck-stage.idle .deck-hit { cursor: none; }
 @media (prefers-reduced-motion: reduce) { .deck-progress i { transition: none; } }
