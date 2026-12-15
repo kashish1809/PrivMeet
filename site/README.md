@@ -40,7 +40,18 @@ scripts/render-slides.sh                         # needs LibreOffice and Poppler
 SLIDES_DOCKER_IMAGE=<image> scripts/render-slides.sh   # or through a Docker image that has both
 ```
 
-If the deck gains or loses slides, change `COUNT` at the top of `js/present.js`. The `.pptx` itself is
+If the deck gains or loses slides, change `OFFICIAL_COUNT` at the top of `js/present.js`.
+
+The page has a second deck, **PrivMeet style**, chosen with the switch above the slideshow
+(`presentation.html?style=site`). Its 15 slides are HTML in `<template id="site-deck">` in
+`presentation.html`, each a 1920x1080 `section.sd` that `present.js` scales to fit, styled by the
+`.sd` rules at the end of `css/site.css` from the theme's colours. A row of the thirteen theme
+buttons restyles them; the title and closing slides draw that theme's landscape with
+`js/pixelart.js`, and slide 11 shows the theme's screenshots where they exist. Edit the text of
+these slides in the template; nothing needs rendering.
+
+The deploy stamps every `css/` and `js/` link with the commit (`site.css?v=5a4133c1`), because the
+host lets browsers cache those files for four hours. The `.pptx` itself is
 copied into `assets/` by the workflow for the page's download button.
 
 `assets/` is not in the repo. The workflow fills it from the files the app already has, so they
