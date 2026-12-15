@@ -24,6 +24,7 @@ on:
       - "docs/screenshots/**"
       - "docs/ui/logo.svg"
       - "frontend/src/ui/fonts/**"
+      - "report/PrivMeet_Final_Presentation.pptx"
       - ".github/workflows/pages.yml"
   workflow_run:
     workflows: ["Build installers"]
@@ -54,6 +55,7 @@ jobs:
           cp docs/screenshots/*.png _site/assets/screenshots/
           cp docs/ui/logo.svg _site/assets/logo.svg
           cp frontend/src/ui/fonts/monocraft.woff2 frontend/src/ui/fonts/MONOCRAFT-OFL.txt _site/assets/
+          cp report/PrivMeet_Final_Presentation.pptx _site/assets/   # the download on presentation.html
           touch _site/.nojekyll
           # the releases as the API gives them, for releases.html when the API cannot be reached
           curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
