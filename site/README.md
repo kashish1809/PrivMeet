@@ -17,7 +17,10 @@ app's own code with `npm run build:site` in `frontend/` (see below); everything 
 | `js/pixelart.js` | **Generated** from `frontend/src/ui/siteScene.js`: the app's landscape renderer (`window.PixelArt`) |
 | `js/scene.js` | Draws the hero landscape with `pixelart.js`, the rising motes, and the Nether/Overworld portal travel |
 | `js/logo.js` | The animated pixel speech-bubble mark (same cells as `frontend/src/ui/Logo.jsx`) |
-| `js/site.js` | Menu, fade-in on scroll, theme and font switch, lightbox, pipeline demo, copy button |
+| `js/site.js` | Menu, fade-in on scroll, theme and font switch, lightbox, pipeline demo, copy button, the feature cards' hover light |
+| `js/overlays.js` | Every moving part of the landscapes, as in the app: motes, lights, sparks, water and lava, lanterns, beams, fires, kites, planes, stars. Pauses off screen, with the tab hidden and after 60 s idle |
+| `js/loader.js` | The loading screen: the bubble builds pixel by pixel, then the screen opens in a circle. Once per visit, never for reduced motion, at most 2.5 s |
+| `presentation.html`, `js/present.js` | The presentation page: two decks, transitions, full screen, and the presenter keys (number + Enter, B/W, L, R, ?) |
 
 Regenerate the two generated files whenever the app's themes or landscapes change:
 
