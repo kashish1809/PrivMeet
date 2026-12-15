@@ -894,3 +894,25 @@ html[data-mode="light"] .sd-zone { border-color: var(--z300); }
   opacity: 0; transform: translateY(8px); animation: ld-word .5s .7s cubic-bezier(.2, .8, .2, 1) forwards; }
 @keyframes ld-word { to { opacity: 1; transform: none; } }
 @keyframes ld-fade { to { opacity: 1; } }
+
+/* ---------------------------------------------------------------- a little flare (cheap: hover-only or slow) */
+/* the headline's accent words shimmer slowly */
+@media (prefers-reduced-motion: no-preference) {
+  .hero h1 .grad { background-size: 200% 100%; animation: grad-shimmer 7s ease-in-out infinite alternate; }
+  html[data-mode="light"] .hero h1 .grad { background-size: 200% 100%; }
+}
+@keyframes grad-shimmer { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+.pm-still .hero h1 .grad { animation-play-state: paused; }
+/* feature cards: a soft light under the pointer while hovering (js/site.js sets --mx / --my) */
+.feature { position: relative; isolation: isolate; }
+.feature::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--p500) 22%, transparent), transparent 70%); }
+.feature:hover::before { opacity: 1; }
+/* the hero's main button: a light sweeps across it every few seconds */
+.hero .actions .btn-primary::after { content: ""; position: absolute; inset: 3px; pointer-events: none; opacity: .0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .35) 50%, transparent 65%) no-repeat; background-size: 250% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero .actions .btn-primary::after { opacity: 1; animation: btn-shine 5s ease-in-out 2s infinite; }
+}
+@keyframes btn-shine { 0% { background-position: 130% 0; } 18%, 100% { background-position: -30% 0; } }
+.pm-still .hero .actions .btn-primary::after { animation-play-state: paused; }
