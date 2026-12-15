@@ -573,6 +573,16 @@ html[data-mode="light"] .notes-body h3, html[data-mode="light"] .notes-body h4 {
 @keyframes ov-flow { from { background-position: 0 0; } to { background-position: 0 var(--th, 160px); } }
 @keyframes ov-mist { 0%, 100% { transform: scale(1, 1); opacity: .75; } 50% { transform: scale(1.12, 1.25); opacity: 1; } }
 @keyframes ov-glow { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+/* splash droplets: up and out to the top of the arc, then down and out a little more, fading */
+.ov-drop { position: absolute; display: block; pointer-events: none; opacity: 0; }
+.ov-drop-water { background: #e6f4ff; box-shadow: 0 0 4px 1px rgb(190 225 255 / 0.6); }
+.ov-drop-lava { background: #ffd27a; box-shadow: 0 0 6px 2px rgb(255 140 40 / 0.6); }
+@keyframes ov-splash {
+  0% { transform: translate(0, 0); opacity: 0; animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+  10% { opacity: 1; }
+  45% { transform: translate(calc(var(--sx) * .55), var(--sy)); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  100% { transform: translate(var(--sx), 0); opacity: 0; }
+}
 @keyframes ov-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-25%); } }
 @keyframes ov-sweep { 0%, 100% { transform: rotate(-18deg); opacity: 0.25; } 50% { transform: rotate(14deg); opacity: 0.55; } }
 @keyframes ov-flicker { 0%, 100% { transform: scaleY(1); opacity: 1; } 33% { transform: scaleY(0.8); opacity: 0.85; } 66% { transform: scaleY(1.15); opacity: 0.95; } }
@@ -585,6 +595,8 @@ html[data-mode="light"] .notes-body h3, html[data-mode="light"] .notes-body h4 {
   .ov-flow-lava { animation: ov-flow 2.8s steps(40) infinite; }
   .ov-mist { animation: ov-mist 1.6s ease-in-out infinite; }
   .ov-glow { animation: ov-glow 3.2s ease-in-out infinite; }
+  .ov-drop-water { animation: ov-splash .8s infinite; }
+  .ov-drop-lava { animation: ov-splash 1.4s infinite; }
   .ov-lantern { animation: ov-bob 4s ease-in-out infinite; }
   .ov-beam { animation: ov-sweep 7s ease-in-out infinite; }
   .ov-fire { animation: ov-flicker 0.9s steps(3, end) infinite; }

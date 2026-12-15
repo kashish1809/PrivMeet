@@ -90,6 +90,16 @@
       e.style.setProperty("--steps", String(tile.h));
       var foot = add(size(pos(span(water ? "ov-mist" : "ov-glow"), { x: f.x - 2, y: f.y + f.h - (water ? 3 : f.h) }, s), f.w + 4, water ? 5 : f.h, s));
       foot.style.animationDelay = (-(f.x % 7) / 3).toFixed(2) + "s";
+      // the splash: pixel droplets jump up and out in small arcs where the fall lands and drop back
+      var sr = rng(97 + Math.round(f.x * 13 + f.y));
+      for (var d = 0; d < 8; d++) {
+        var side = d % 2 ? 1 : -1;
+        var drop = add(size(pos(span("ov-drop " + (water ? "ov-drop-water" : "ov-drop-lava")),
+          { x: f.x + f.w / 2 - 0.5 + side * sr() * (f.w / 2), y: f.y + f.h - 1 }, s), 1, 1, s));
+        drop.style.setProperty("--sx", (side * (1 + sr() * (water ? 5 : 3)) * unit).toFixed(1) + "px");
+        drop.style.setProperty("--sy", (-(1.5 + sr() * (water ? 5 : 3)) * unit).toFixed(1) + "px");
+        drop.style.animationDelay = (-sr() * (water ? 0.8 : 1.4)).toFixed(2) + "s";
+      }
     });
     (s.lanterns || []).forEach(function (l) {
       var e = add(size(pos(pixels(5, 5, [[0, 0, 5, 3, "lt-body"], [1, 3, 1, 1, "lt-body"], [1, 1, 1, 1, "lt-eye"], [3, 1, 1, 1, "lt-eye"]]), l, s), 5, 5, s));
