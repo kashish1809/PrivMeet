@@ -14,6 +14,9 @@
   var thumbs = document.getElementById("deck-thumbs");
   var presentBtn = document.getElementById("deck-present");
   var styleBtns = document.querySelectorAll("[data-deck-style]");
+  var hud = document.getElementById("deck-hud");
+  var hudCount = document.getElementById("hud-count");
+  var hudTimer = document.getElementById("hud-timer");
   var tpl = document.getElementById("site-deck");
   if (!deck || !frame) return;
 
@@ -110,6 +113,7 @@
     if (changed && !opts.instant && presentingNow() && !reduceMotion) transitionTo(n, forward);
     else { settle(); fill(frame, n); }
     count.textContent = n + " / " + total();
+    if (hudCount) hudCount.textContent = n + " / " + total();
     bar.style.width = (n / total() * 100) + "%";
     Array.prototype.forEach.call(thumbs.children, function (li, i) {
       li.firstChild.setAttribute("aria-current", i + 1 === n ? "true" : "false");
@@ -185,27 +189,51 @@
   function present() {
     var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
     if (req) req.call(stage); else stage.classList.add("is-fake-full");
+    started = 0; runTimer(true); wake();
     rescale();
   }
   function leave() {
     if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     stage.classList.remove("is-fake-full");
+    runTimer(false); stage.classList.remove("hud-on", "idle");
     rescale();
   }
   presentBtn.addEventListener("click", present);
   function onFsChange() {
     settle();
     document.documentElement.classList.toggle("deck-presenting", fsEl() === stage);
-    if (fsEl() !== stage) deck.focus({ preventScroll: true });
+    if (fsEl() !== stage && !stage.classList.contains("is-fake-full")) { deck.focus({ preventScroll: true }); runTimer(false); stage.classList.remove("hud-on", "idle"); }
     requestAnimationFrame(rescale);
   }
   document.addEventListener("fullscreenchange", onFsChange);
   document.addEventListener("webkitfullscreenchange", onFsChange);
+  // the control bar: shown while the pointer moves (or a control has focus), hidden with the pointer
+  // after 2.5 s of stillness
   var hideTimer;
-  stage.addEventListener("mousemove", function () {
-    stage.classList.remove("idle"); clearTimeout(hideTimer);
-    hideTimer = setTimeout(function () { stage.classList.add("idle"); }, 2000);
-  });
+  function wake() {
+    stage.classList.remove("idle"); stage.classList.add("hud-on"); clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () {
+      if (hud && hud.contains(document.activeElement)) return;
+      stage.classList.add("idle"); stage.classList.remove("hud-on");
+    }, 2500);
+  }
+  stage.addEventListener("mousemove", wake);
+  if (hud) {
+    document.getElementById("hud-prev").addEventListener("click", function (e) { e.stopPropagation(); if (e.detail) e.currentTarget.blur(); prev(); wake(); });
+    document.getElementById("hud-next").addEventListener("click", function (e) { e.stopPropagation(); if (e.detail) e.currentTarget.blur(); next(); wake(); });
+    document.getElementById("hud-exit").addEventListener("click", function (e) { e.stopPropagation(); leave(); });
+  }
+  // the timer: time since Present was pressed, R resets it
+  var started = 0, tick = 0;
+  function fmt(ms) { var t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s2 = t % 60;
+    return (h ? h + ":" : "") + (m < 10 ? "0" : "") + m + ":" + (s2 < 10 ? "0" : "") + s2; }
+  function runTimer(on) {
+    clearInterval(tick);
+    if (!on || !hudTimer) return;
+    if (!started) started = Date.now();
+    hudTimer.textContent = fmt(Date.now() - started);
+    tick = setInterval(function () { hudTimer.textContent = fmt(Date.now() - started); }, 1000);
+  }
 
   // ---- keyboard: on the deck, or anywhere while presenting
   document.addEventListener("keydown", function (e) {
@@ -219,6 +247,7 @@
     else if (k === "End") show(total());
     else if (k === "f" || k === "F5") { if (presenting) leave(); else present(); }
     else if (k === "Escape" && presenting) leave();
+    else if ((k === "r" || k === "R") && presenting) { started = Date.now(); runTimer(true); wake(); }
     else return;
     e.preventDefault();
   });
@@ -237,7 +266,7 @@
     .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-font"] });
 
   window.addEventListener("hashchange", function () { show(parseInt(location.hash.slice(1), 10) || 1, { fromHash: true, instant: true }); });
+  var start = parseInt(location.hash.slice(1), 10); // read before setStyle rewrites the address
   setStyle(style, false);
-  var start = parseInt(location.hash.slice(1), 10);
   if (start > 1) { current = 0; show(start, { fromHash: true, instant: true }); }
 })();

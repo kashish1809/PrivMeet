@@ -117,6 +117,14 @@
           <button class="deck-hit deck-hit-prev" type="button" id="deck-hit-prev" tabindex="-1" aria-hidden="true"></button>
           <button class="deck-hit deck-hit-next" type="button" id="deck-hit-next" tabindex="-1" aria-hidden="true"></button>
           <div class="deck-progress" aria-hidden="true"><i id="deck-bar"></i></div>
+          <div class="deck-hud" id="deck-hud" role="toolbar" aria-label="Presentation controls">
+            <button type="button" id="hud-prev" aria-label="Previous slide">&larr;</button>
+            <span class="hud-count" id="hud-count">1 / 15</span>
+            <button type="button" id="hud-next" aria-label="Next slide">&rarr;</button>
+            <span class="hud-sep" aria-hidden="true"></span>
+            <span class="hud-timer" id="hud-timer" title="Time since you pressed Present (R resets)">00:00</span>
+            <button type="button" id="hud-exit" aria-label="Leave presentation mode">Exit</button>
+          </div>
         </div>
         <div class="deck-bar">
           <button class="btn btn-sm" type="button" id="deck-prev" aria-label="Previous slide">&larr;</button>
