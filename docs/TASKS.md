@@ -20,6 +20,8 @@ Harsha joined after Day 5 with a **docs track** of 6 tasks (`D4.1`–`D4.6`). It
 - `docs/ui/mockup-v1.webp` is the old mockup. Use it only for the **layout** of screens v2 does not draw (Record / Live, Settings, the Meetings list filters). Colors, cards, buttons and the sidebar always come from v2.
 
 ## Status (2026-12-09)
+
+**Handoff (2026-12-15, after 0.1.7):** [HANDOFF.md](HANDOFF.md) has the current state, the known limits and each person's next tasks. It supersedes the "Still open" column below.
 Days 1–5 are done and merged into `main` for all three people. Days 1 and 2 task text is in git history (`git log -p docs/TASKS.md`); Days 3–5 stay below for reference.
 
 ### Where everyone is

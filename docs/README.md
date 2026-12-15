@@ -17,6 +17,7 @@ documents use without explaining.
 | Running PrivMeet on your own machine | [README.md](../README.md) |
 | Using the app, screen by screen | [USER_GUIDE.md](USER_GUIDE.md) |
 | A quick answer about privacy, hardware, data or file types | [FAQ.md](FAQ.md) |
+| Taking over a part of the project | [HANDOFF.md](HANDOFF.md) |
 | Planning work, or reviewing a task | [TASKS.md](TASKS.md) |
 | Calling the HTTP API | [API.md](API.md) |
 | Checking speed, memory or quality numbers | [BENCHMARKS.md](BENCHMARKS.md) |
@@ -44,6 +45,7 @@ documents use without explaining.
 | Document | What it is for | Who reads it |
 |---|---|---|
 | [README.md](README.md) | This index and the glossary. | Everyone, once. |
+| [HANDOFF.md](HANDOFF.md) | Where the project stands after 0.1.7, how to run and release it, the known limits, and what each person picks up next. | Anyone taking over a part of PrivMeet. |
 | [TASKS.md](TASKS.md) | The plan of record: every task with its owner, branch, files, "Needs" and "Done when", the table of finished tasks, the UI v2 spec, the contracts between frontend and backend, the feature-flag list and the day plan. | The team, and any agent about to start a task. |
 | [PLAN.md](PLAN.md) | The original design, written for the Django + Celery backend. The goals and the low-end memory rules still hold; the current design is in `ARCHITECTURE.md`. | Anyone asking why the app is built the way it is. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The parts of the system (a Mermaid diagram), the path a recording takes through the pipeline, how one heavy model stays in RAM at a time, and the data model. | New contributors, and anyone writing about the project. |
