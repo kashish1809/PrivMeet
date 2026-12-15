@@ -9,7 +9,9 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 ### Added
 - The website has a **Presentation** page: the project slides with keyboard, click and swipe
   navigation, thumbnails, a link to each slide, a full-screen slideshow mode and a download of the
-  `.pptx`.
+  `.pptx`. Slides change with a slide-in transition in presentation mode and always fit the screen.
+- A second deck on that page, **PrivMeet style**: the same slides in the website's look, in any of
+  the thirteen themes, each with its own landscape.
 - `docs/HANDOFF.md`: the state of the project and each team member's work and next tasks.
 - `docs/testing/stress.md` (the 0.1.6 stress test), `docs/testing/README.md`, `scripts/README.md`,
   `report/README.md` and `report/build.sh` for building the report on Linux.
@@ -24,6 +26,9 @@ The section named after a release tag (`## [0.1.0-rc2]` for `v0.1.0-rc2`) become
 
 ### Fixed
 - The release notes page kept only the first four themes; it now keeps whichever theme was picked.
+- Presentation mode stretched and cut off slides on screens that are not 16:9.
+- Website updates could stay hidden for up to four hours behind the browser cache; the pages now
+  link versioned CSS and JS.
 
 ## [0.1.7] - 2026-12-15
 **Sharing a window in the Linux desktop app no longer dead-ends.** A small fix release on top of 0.1.6.
