@@ -1004,3 +1004,24 @@ html[data-mode="light"] .lost-shadow { background: radial-gradient(closest-side,
 ::view-transition-old(root) { animation: none; }
 ::view-transition-new(root) { animation: theme-reveal .65s cubic-bezier(.4, 0, .2, 1); }
 @keyframes theme-reveal { from { clip-path: circle(0 at var(--vx, 50%) var(--vy, 50%)); } to { clip-path: circle(150% at var(--vx, 50%) var(--vy, 50%)); } }
+/* Data Defender, the 404 page's game (js/game.js); hidden until "Play" */
+.dd-box { margin: 46px auto 0; max-width: 700px; }
+.dd-panel { margin-top: 4px; text-align: left; }
+.dd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.dd-title { font-size: 20px; margin: 0; }
+.dd-help { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.dd-help kbd { font-family: var(--font-pixel); font-size: 12px; padding: 1px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text); }
+.dd-canvas { display: block; margin: 0 auto; image-rendering: pixelated; touch-action: none; cursor: crosshair; outline: none;
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--p700) 22%, var(--card)), var(--card) 70%);
+  border: 1px solid var(--border); border-radius: 16px; }
+.dd-canvas:focus-visible { box-shadow: 0 0 0 3px var(--p400); }
+.dd-stage { position: relative; width: fit-content; margin: 0 auto; }
+.dd-hud { position: absolute; left: 14px; right: 14px; top: 10px; display: flex; justify-content: space-between; pointer-events: none;
+  font-family: var(--font-pixel); font-size: 14px; color: var(--text); }
+.dd-hud b { display: block; font-size: 18px; font-weight: 400; }
+.dd-hud small { display: block; font-size: 11px; color: var(--muted); }
+.dd-msg { position: absolute; left: 0; right: 0; bottom: 18px; display: grid; gap: 6px; justify-items: center; pointer-events: none;
+  font-family: var(--font-pixel); text-align: center; padding: 0 12px; }
+.dd-msg strong { font-size: 16px; font-weight: 400; color: var(--text); }
+.dd-msg span { font-size: 12px; color: var(--muted); }
+.dd-msg[hidden] { display: none; }

@@ -108,6 +108,23 @@
         <a class="btn" href="/releases">Release notes</a>
         <a class="btn" href="/presentation">Presentation</a>
       </div>
+
+      <div class="dd-box">
+        <button class="btn" type="button" id="dd-open" aria-expanded="false" aria-controls="dd-panel">Bored? Play Data Defender</button>
+        <div class="dd-panel" id="dd-panel" hidden>
+          <div class="dd-head">
+            <h2 class="dd-title">Data Defender</h2>
+            <button class="btn btn-sm" type="button" id="dd-close">Close</button>
+          </div>
+          <p class="dd-help">Upload clouds and tracker eyes want your meeting notes. Click or tap them before they reach
+            the bubble; <kbd>Space</kbd> pops the closest. Lose all three notes and it is over.</p>
+          <div class="dd-stage">
+            <canvas id="dd-canvas" class="dd-canvas" tabindex="0" role="img" aria-label="Data Defender, a small game. Press Space to start."></canvas>
+            <div class="dd-hud" aria-hidden="true"><span><b id="dd-score">0000</b><small id="dd-best">BEST 0000</small></span><span id="dd-notes">NOTES 3/3</span></div>
+            <div class="dd-msg" id="dd-msg" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 </main>
@@ -154,5 +171,6 @@
 <script src="/js/logo.js"></script>
 <script src="/js/site.js"></script>
 <script src="/js/lost.js"></script>
+<script src="/js/game.js"></script>
 </body>
 </html>
