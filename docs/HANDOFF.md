@@ -164,8 +164,22 @@ to 0.1.7 with their stress tests, the project report, the presentation and the s
 
 ### Harsha GP: documentation
 
-**Done:** the docs index and glossary, the user guide, screenshots, FAQ, stale-comment clean-up and file
-header comments.
+**Tasks done:** D4.1–D4.6.
+
+**What was built, by area:**
+- **Docs index and glossary:** `docs/README.md`, every document with what it is for and who reads it, a
+  start-by-role table and a twelve-term glossary (D4.1).
+- **User guide:** `docs/USER_GUIDE.md`, every screen in the order a user meets it, the recorder controls,
+  the meeting tabs with Share and Download, the settings, what leaves the machine, and troubleshooting
+  (D4.2).
+- **Screenshots:** `docs/screenshots/`, 20 PNGs at 1280×800 of every screen in Indigo plus Home and the
+  meeting page in Teal, Amber and Slate, placed in the user guide with alt text (D4.3). These are also the
+  screenshots in the project report and the presentation.
+- **FAQ:** `docs/FAQ.md`, privacy, hardware, data and use, each answer linking to the full document
+  (D4.4).
+- **Code comments:** stale comments about the old Django backend rewritten or removed across
+  `native/server/src/`, `frontend/src/`, `desktop/src-tauri/src/` and `desktop/launcher/` (D4.5), and a
+  header comment on every file in `frontend/src/` and `desktop/launcher/` (D4.6).
 
 **Open:**
 - Add the 0.1.4–0.1.7 behaviour to `docs/USER_GUIDE.md` and `docs/FAQ.md`: Share in the Linux desktop
