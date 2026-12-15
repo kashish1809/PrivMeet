@@ -871,3 +871,26 @@ html[data-mode="light"] .sd-zone { border-color: var(--z300); }
 .deck-help dt { color: #a5b4fc; font-variant-numeric: tabular-nums; }
 .deck-help dd { margin: 0; }
 .hud-laser[aria-pressed="true"], #hud-laser[aria-pressed="true"] { background: rgb(255 59 59 / .3); }
+
+/* ---------------------------------------------------------------- loading screen (js/loader.js) */
+.pm-loader { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: var(--bg);
+  clip-path: circle(150% at 50% 46%); transition: clip-path .7s cubic-bezier(.7, 0, .3, 1); }
+.pm-loader::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(600px 400px at 50% 46%, color-mix(in srgb, var(--p600) 30%, transparent), transparent 70%); }
+.pm-seen .pm-loader { display: none; }
+.pm-loader.done { clip-path: circle(0 at 50% 46%); }
+.pm-loader-in { position: relative; display: grid; justify-items: center; gap: 14px; }
+.pm-loader-mark { display: inline-flex; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--p500) 60%, transparent)); }
+.pm-loader-mark svg { overflow: visible; }
+.pm-loader-mark img { opacity: 0; } /* the plain mark only shows if JS is off */
+.ld-px { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ld-pop .32s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+@keyframes ld-pop { from { opacity: 0; transform: translateY(-3px) scale(.2); } to { opacity: 1; transform: none; } }
+.pm-loader-dots { display: flex; gap: 8px; height: 14px; opacity: 0; animation: ld-fade .3s .85s forwards; }
+.pm-loader-dots i { width: 10px; height: 10px; background: var(--p300); animation: ld-bounce .9s 1s ease-in-out infinite; }
+.pm-loader-dots i:nth-child(2) { animation-delay: 1.15s; }
+.pm-loader-dots i:nth-child(3) { animation-delay: 1.3s; }
+@keyframes ld-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-8px); opacity: 1; } }
+.pm-loader-word { font-family: var(--font-pixel); font-size: 28px; letter-spacing: .08em; color: var(--text);
+  opacity: 0; transform: translateY(8px); animation: ld-word .5s .7s cubic-bezier(.2, .8, .2, 1) forwards; }
+@keyframes ld-word { to { opacity: 1; transform: none; } }
+@keyframes ld-fade { to { opacity: 1; } }
