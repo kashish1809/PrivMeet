@@ -935,3 +935,12 @@ html[data-mode="light"] .pm-loader-star { background: var(--p400); }
 }
 @keyframes btn-shine { 0% { background-position: 130% 0; } 18%, 100% { background-position: -30% 0; } }
 .pm-still .hero .actions .btn-primary::after { animation-play-state: paused; }
+
+/* ---------------------------------------------------------------- 404 page */
+.lost { text-align: center; padding-top: 90px; }
+.lost .intro { margin-inline: auto; }
+.lost-mark { display: inline-flex; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--p500) 55%, transparent)); }
+.lost-code { font-family: var(--font-pixel); font-size: clamp(64px, 14vw, 140px); line-height: 1; margin: 18px 0 6px;
+  background: linear-gradient(90deg, var(--p300), var(--p500), var(--p200)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lost-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
+@media (prefers-reduced-motion: no-preference) { .lost-mark .pm-eyes { animation-duration: 3.5s; } }
