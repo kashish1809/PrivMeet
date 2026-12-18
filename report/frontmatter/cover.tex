@@ -1,47 +1,62 @@
-% Cover page, as in the department's Project_Report_Front_Pages template.
+% Cover page: the wording of the department's Project_Report_Front_Pages template, in the design of
+% the printed department cover (bold centred type, student and guide names in red).
+\definecolor{covername}{HTML}{C0202B}
 \begin{titlepage}
 \pageborderstrue
+\enlargethispage{40pt}
 \centering
 \singlespacing
-{\fontsize{16}{20}\selectfont\bfseries VISVESVARAYA TECHNOLOGICAL UNIVERSITY\par}
-\vspace{2pt}
-{\small Jnana Sangama, Belagavi - 590018\par}
-\vspace{8pt}
-\includegraphics[width=1.17in]{vtu-logo.jpeg}\par
-\vspace{8pt}
-{\fontsize{14}{18}\selectfont\bfseries Project Report\par}
-\vspace{2pt}
-{\itshape on\par}
+\bfseries
+\vspace*{-34pt}
+{\fontsize{16}{20}\selectfont VISVESVARAYA TECHNOLOGICAL UNIVERSITY\par}
+\vspace{5pt}
+{\fontsize{14}{18}\selectfont Jnana Sangama, Belagavi - 590018\par}
+\vspace{9pt}
+\includegraphics[width=1.2in]{vtu-logo-cover.png}\par
+\vspace{9pt}
+{Project Report on\par}
 \vspace{4pt}
-{\fontsize{16}{20}\selectfont\bfseries ``\projecttitle''\par}
-\vspace{10pt}
-{\small Submitted in partial fulfillment of the requirements for\\ the award of the degree of\par}
-\vspace{4pt}
-{\bfseries BACHELOR OF ENGINEERING\par}
-{\itshape in\par}
-{\bfseries COMPUTER SCIENCE AND ENGINEERING\\ (ARTIFICIAL INTELLIGENCE AND MACHINE LEARNING)\par}
+{\fontsize{16}{20}\selectfont ``\projecttitle''\par}
+\vspace{7pt}
+{\normalfont\itshape Submitted in partial fulfillment of the requirements for the award of the degree of\par}
+\vspace{7pt}
+{\fontsize{13}{16}\selectfont BACHELOR OF ENGINEERING\par}
+\vspace{5pt}
+{in\par}
+\vspace{5pt}
+{\fontsize{13}{18}\selectfont COMPUTER SCIENCE AND ENGINEERING\\ (ARTIFICIAL INTELLIGENCE AND MACHINE LEARNING)\par}
 \vspace{6pt}
-{\itshape by\par}
-\vspace{4pt}
-\begin{tabular}{@{}l@{\hspace{3.5em}}l@{}}
-\textbf{Name} & \textbf{USN}\\[2pt]
-HM Karthik & 4JK24CI040\\
-Harsha GP & 4JK24CI041\\
-K Vinayak Kamath & 4JK24CI053\\
-Kashish R Shetty & 4JK24CI056\\
-\end{tabular}\par
-\vspace{8pt}
-{\itshape Under the guidance of\par}
-\vspace{2pt}
-{\bfseries \guidename\par}
+{by\par}
+\vspace{10pt}
+{\fontsize{13}{19}\selectfont
+\begin{tabular}{@{}l@{\hspace{7em}}l@{}}
+Name & USN\\[2pt]
+\color{covername}HM Karthik & \color{covername}4JK24CI040\\
+\color{covername}Harsha GP & \color{covername}4JK24CI041\\
+\color{covername}K Vinayak Kamath & \color{covername}4JK24CI053\\
+\color{covername}Kashish R Shetty & \color{covername}4JK24CI056\\
+\end{tabular}\par}
+\vspace{10pt}
+{Under the guidance of\par}
+\vspace{5pt}
+{\fontsize{14}{18}\selectfont\color{covername}\guidename\par}
+\vspace{5pt}
 {\guidedesignation\par}
+\vspace{5pt}
 {Department of CSE (AI \& ML)\par}
 \vspace{8pt}
-\includegraphics[width=0.73in]{ajiet-logo.jpeg}\par
+\includegraphics[width=0.95in]{ajiet-logo-cover.png}\par
+\vspace{8pt}
+{\fontsize{13}{18}\selectfont DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING\\ (ARTIFICIAL INTELLIGENCE AND MACHINE LEARNING)\par}
 \vspace{4pt}
-{\bfseries\small DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING\\ (ARTIFICIAL INTELLIGENCE AND MACHINE LEARNING)\par}
+{\fontsize{15}{19}\selectfont A J INSTITUTE OF ENGINEERING AND TECHNOLOGY\par}
 \vspace{4pt}
-\includegraphics[width=5.2in]{ajiet-banner.jpeg}\par
+{\fontsize{11}{15}\selectfont
+NH-66, Kottara Chowki, Mangaluru -575006, D. K District, Karnataka, INDIA.\par
+A Unit of Laxmi Memorial Education Trust\textsuperscript{\textregistered}\par
+% a little wider than the text block, still inside the border
+\makebox[\textwidth][c]{(Approved by AICTE, New Delhi. Affiliated to Visvesvaraya Technological University, Belagavi)}\par
+Accredited by NAAC \& NBA (BE: CV, CSE, ECE, ISE, ME)\par
 \vspace{2pt}
-{\bfseries \academicyear\par}
+\academicyear\par}
 \end{titlepage}
