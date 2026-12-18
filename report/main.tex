@@ -105,6 +105,28 @@
     \draw[line width=1.5pt] ($(current page.south west)+(28pt,28pt)$) rectangle ($(current page.north east)+(-28pt,-28pt)$);
   \end{tikzpicture}}\fi}
 
+% ---------------------------------------------------------------- front pages in the cover's design
+% The college letterhead of the Certificate and the Declaration, set in the cover's type, then the
+% page title (#1). It starts level with the first line of the cover.
+\newcommand{\frontletterhead}[1]{%
+  {\singlespacing\centering\bfseries
+  \vspace*{-34pt}
+  {\fontsize{16}{20}\selectfont A J INSTITUTE OF ENGINEERING AND TECHNOLOGY\par}
+  \vspace{5pt}
+  {\fontsize{11}{15}\selectfont
+  NH-66, Kottara Chowki, Mangaluru -575006, D. K District, Karnataka, INDIA.\par
+  A Unit of Laxmi Memorial Education Trust\textsuperscript{\textregistered}\par
+  \makebox[\textwidth][c]{(Approved by AICTE, New Delhi. Affiliated to Visvesvaraya Technological University, Belagavi)}\par
+  Accredited by NAAC \& NBA (BE: CV, CSE, ECE, ISE, ME)\par}
+  \vspace{7pt}
+  {\fontsize{13}{18}\selectfont Department of Computer Science and Engineering\\ (Artificial Intelligence \& Machine Learning)\par}
+  \vspace{8pt}
+  \includegraphics[width=0.95in]{ajiet-logo-cover.png}\par
+  \vspace{10pt}
+  {\fontsize{16}{20}\selectfont #1\par}}}
+% Page depth of the cover's last line, so that the front pages also end level with it.
+\newlength{\frontdepth}\setlength{\frontdepth}{7.5pt}
+
 % ---------------------------------------------------------------- contents and lists
 \renewcommand{\contentsname}{TABLE OF CONTENTS}
 \renewcommand{\listfigurename}{LIST OF FIGURES}
