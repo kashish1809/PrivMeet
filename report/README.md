@@ -4,6 +4,7 @@
 |---|---|
 | `PrivMeet_Project_Report_Final.pdf` | **The report to hand in** (45 pages), with the improved diagrams and no border on the Abstract page. |
 | `PrivMeet_Final_Presentation.pptx` | The final presentation, 15 slides on the college template, built from the report. |
+| `PrivMeet_Site_Style_Presentation.pptx` | The same 15 slides in the website's PrivMeet style (Indigo), built by `scripts/site-deck/`. |
 | `archive/PrivMeet_Project_Report.pdf` | The first build of the report, kept for comparison. |
 | `archive/PrivMeet_Project_Report_improved_diagrams.pdf` | The build with the improved figures, before the final page fixes. |
 

@@ -12,3 +12,6 @@ native/server/data/
 
 # the website preview assembled by the steps in site/README.md
 _site/
+
+scripts/site-deck/node_modules/
+scripts/site-deck/package-lock.json

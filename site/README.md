@@ -56,8 +56,10 @@ buttons restyles them; the title and closing slides draw that theme's landscape 
 these slides in the template; nothing needs rendering.
 
 The deploy stamps every `css/` and `js/` link with the commit (`site.css?v=5a4133c1`), because the
-host lets browsers cache those files for four hours. The `.pptx` itself is
-copied into `assets/` by the workflow for the page's download button.
+host lets browsers cache those files for four hours. Both `.pptx` files are
+copied into `assets/` by the workflow for the page's download button, which serves the deck that is
+selected: `report/PrivMeet_Final_Presentation.pptx`, or `report/PrivMeet_Site_Style_Presentation.pptx`
+for the PrivMeet style (rebuilt with `scripts/site-deck/`, see its README).
 
 `assets/` is not in the repo. The workflow fills it from the files the app already has, so they
 never drift: `docs/screenshots/*.png`, `docs/ui/logo.svg` and

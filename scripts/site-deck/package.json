@@ -1,0 +1,6 @@
+{
+  "name": "privmeet-site-deck",
+  "private": true,
+  "description": "Builds report/PrivMeet_Site_Style_Presentation.pptx; see scripts/site-deck/README.md",
+  "dependencies": { "pptxgenjs": "^3.12.0" }
+}
