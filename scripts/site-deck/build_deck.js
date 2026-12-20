@@ -1,19 +1,49 @@
-// Build report/PrivMeet_Site_Style_Presentation.pptx: the "PrivMeet style" deck from
-// site/presentation.html (Indigo theme) as an editable PowerPoint file.
-//   node build_deck.js <art dir> docs/screenshots report/PrivMeet_Site_Style_Presentation.pptx
-// <art dir> comes from capture.py (landscapes, slide background, logo, icons).
+// Build the "PrivMeet style" deck of site/presentation.html, in one of the site's thirteen themes,
+// as an editable PowerPoint file.
+//   node build_deck.js <art dir> docs/screenshots report/site-style [theme ...]
+// writes report/site-style/PrivMeet_Site_Style_<Name>.pptx for each theme (all thirteen when none
+// is named). <art dir> comes from capture.py: <art dir>/<theme>/ (landscapes, slide background,
+// logo, the theme's palette.json) and <art dir>/icons/.
+const fs = require("fs");
 const path = require("path");
 const pptxgen = require("pptxgenjs");
-const [ART, SHOTS, OUT] = process.argv.slice(2);
-const art = (f) => path.join(ART, f);
+const [ART, SHOTS, OUTDIR, ...picked] = process.argv.slice(2);
+// theme id -> the name in the file name (the names on the site's theme buttons)
+const THEMES = { indigo: "Indigo", teal: "Teal", amber: "Amber", slate: "Slate", rose: "Sakura", forest: "Pine",
+  dawn: "Dawn", glacier: "Glacier", neon: "Neon_Drive", meadow: "Meadow", nether: "Nether_Gate",
+  overworld: "Overworld", ancient: "Ancient_City" };
+const icon = (f) => path.join(ART, "icons", f);
+const fileFor = (theme) => path.join(OUTDIR, `PrivMeet_Site_Style_${THEMES[theme]}.pptx`);
 
-// Indigo theme, from site/css/themes.css
+async function build(THEME) {
+const art = (f) => path.join(ART, THEME, f);
+
+// The theme's colours, resolved by the browser from site/css (palette.json), and the mixes the
+// .sd rules of site/css/site.css make from them.
+const P = JSON.parse(fs.readFileSync(art("palette.json"), "utf8"));
+const LIGHT = P.mode === "light";
+const hex = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => hex(a).map((v, i) => Math.round(v * t + hex(b)[i] * (1 - t)).toString(16).padStart(2, "0")).join("").toUpperCase();
 const K = {
-  bg: "080C1A", card: "151D36", border: "1E2647", text: "ECEDF8", muted: "9AA0C6",
-  p200: "C4C0FA", p300: "AFA1FC", p400: "8579F0", p500: "5B52E8", p600: "4942E3", grad: "5243E0",
-  z600: "3F4A7A", ok: "37C87C", warn: "F5B544",
-  cardHi: "1C2152", head: "191F45", okCard: "13302F", warnCard: "2A2730", pill: "1A1C4A",
+  bg: P.bg, card: P.card, border: P.border, text: P.text, muted: P.muted, ok: P.ok, warn: P.warn,
+  accent: LIGHT ? P.p700 : P.p300,                   // kicker, stats, table heads (light themes use the darker step)
+  em: LIGHT ? P.p600 : P.p300,                       // "Your data." on the title slide
+  grad: mix(P["grad-from"], P["grad-to"], 0.5),      // the gradient tiles, as one colour
+  head: mix(P.p600, P.card, 0.14),
+  cardHi: mix(P.p600, P.card, 0.2),
+  usHead: mix(P.p600, P.card, 0.28),
+  core: P.p500,
+  client: mix(P.p400, P.border, 0.6),
+  zone: LIGHT ? P.z300 : P.z600,
+  zoneFill: mix(P.card, P.bg, 0.4),
+  okCard: mix(P.ok, P.card, 0.14),
+  warnCard: mix(P.warn, P.card, 0.1),
+  p600: P.p600,
+  pill: mix(P.p600, P.bg, 0.22), pillLine: mix(P.p400, P.bg, 0.5), pillText: LIGHT ? P.p800 : P.p200,
 };
+// Slide 11's screenshots: the theme's own where they were captured, else Indigo (dark) or Slate
+// (light), the same rule as js/present.js.
+const SHOT_THEME = ["indigo", "teal", "amber", "slate"].includes(THEME) ? THEME : LIGHT ? "slate" : "indigo";
 const HEAD = "Consolas", BODY = "Calibri";
 
 const pres = new pptxgen();
@@ -26,16 +56,16 @@ const px = (v) => v / 144;           // web px -> inches
 const pt = (v) => v / 2;             // web px font size -> points
 
 pres.defineSlideMaster({
-  title: "PM_CONTENT", background: { path: art("bg-content.png") },
+  title: "PM_CONTENT", background: { path: art("bg-content.jpg") },
   objects: [
     { placeholder: { options: { name: "kicker", type: "body", x: px(130), y: px(84), w: px(1660), h: px(40),
-      fontFace: HEAD, fontSize: pt(24), color: K.p300, charSpacing: 3, margin: 0, valign: "top", align: "left" }, text: "" } },
+      fontFace: HEAD, fontSize: pt(24), color: K.accent, charSpacing: 3, margin: 0, valign: "top", align: "left" }, text: "" } },
     { placeholder: { options: { name: "title", type: "title", x: px(130), y: px(130), w: px(1660), h: px(100),
       fontFace: HEAD, fontSize: pt(74), bold: true, color: K.text, margin: 0, valign: "top", align: "left" }, text: "" } },
   ],
 });
-pres.defineSlideMaster({ title: "PM_TITLE", background: { path: art("bg-title.png") }, objects: [] });
-pres.defineSlideMaster({ title: "PM_END", background: { path: art("bg-end.png") }, objects: [] });
+pres.defineSlideMaster({ title: "PM_TITLE", background: { path: art("bg-title.jpg") }, objects: [] });
+pres.defineSlideMaster({ title: "PM_END", background: { path: art("bg-end.jpg") }, objects: [] });
 
 let n = 0;
 function content(kicker, title, notes) {
@@ -55,7 +85,7 @@ function card(s, x, y, w, h, o = {}) {
 function ico(s, name, x, y, size = px(84)) {
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w: size, h: size, rectRadius: size * 0.26, fill: { color: K.grad }, line: { type: "none" } });
   const i = size * 0.52;
-  s.addImage({ path: art(`ico-${name}.png`), x: x + (size - i) / 2, y: y + (size - i) / 2, w: i, h: i, altText: name + " icon" });
+  s.addImage({ path: icon(`ico-${name}.png`), x: x + (size - i) / 2, y: y + (size - i) / 2, w: i, h: i, altText: name + " icon" });
 }
 function num(s, label, x, y, size = px(64), fs = pt(32)) {
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w: size, h: size, rectRadius: size * 0.28, fill: { color: K.grad }, line: { type: "none" } });
@@ -63,8 +93,8 @@ function num(s, label, x, y, size = px(64), fs = pt(32)) {
 }
 const H3 = (s, text, x, y, w, o = {}) => T(s, text, Object.assign({ x, y, w, h: px(50), fontFace: HEAD, fontSize: pt(34), bold: true, color: K.text }, o));
 function table(s, head, rows, o) {
-  const hdr = head.map((h, i) => ({ text: h, options: { fontFace: HEAD, fontSize: o.hfs || pt(25), bold: true, color: K.p300,
-    fill: { color: o.usCol === i ? "232A66" : K.head } } }));
+  const hdr = head.map((h, i) => ({ text: h, options: { fontFace: HEAD, fontSize: o.hfs || pt(25), bold: true, color: K.accent,
+    fill: { color: o.usCol === i ? K.usHead : K.head } } }));
   const body = rows.map((r) => r.map((c, i) => ({ text: c, options: {
     fontFace: BODY, fontSize: o.fs || pt(29), color: i === 0 || o.usCol === i ? K.text : K.muted, bold: i === 0 || o.usCol === i,
     fill: { color: o.usCol === i ? K.cardHi : K.card } } })));
@@ -77,9 +107,9 @@ function table(s, head, rows, o) {
   const s = pres.addSlide({ masterName: "PM_TITLE" }); n++;
   s.addImage({ path: art("logo.png"), x: px(140), y: px(110), w: px(96), h: px(96), altText: "PrivMeet logo" });
   T(s, "MINI PROJECT · DEPT. OF CSE (AI & ML) · AJIET, MANGALURU", { x: px(264), y: px(110), w: px(1400), h: px(96), valign: "middle",
-    fontFace: HEAD, fontSize: pt(24), color: K.p300, charSpacing: 3 });
+    fontFace: HEAD, fontSize: pt(24), color: K.accent, charSpacing: 3 });
   T(s, "PrivMeet", { x: px(140), y: px(262), w: px(1300), h: px(170), fontFace: HEAD, fontSize: pt(150), bold: true, color: K.text, valign: "middle" });
-  T(s, [{ text: "Your meetings. ", options: { color: K.text } }, { text: "Your data.", options: { color: K.p300 } }, { text: " Your control.", options: { color: K.text } }],
+  T(s, [{ text: "Your meetings. ", options: { color: K.text } }, { text: "Your data.", options: { color: K.em } }, { text: " Your control.", options: { color: K.text } }],
     { x: px(140), y: px(450), w: px(1400), h: px(70), fontFace: HEAD, fontSize: pt(46), bold: true });
   T(s, "A self-hosted AI meeting notes system", { x: px(140), y: px(528), w: px(1300), h: px(50), fontSize: pt(32) });
   const team = [["HM Karthik", "4JK24CI040"], ["Harsha GP", "4JK24CI041"], ["K Vinayak Kamath", "4JK24CI053"], ["Kashish R Shetty", "4JK24CI056"]];
@@ -210,20 +240,20 @@ function gridCards(s, items) {
       { x: x + px(14), y, w: w - px(28), h, align: "center", valign: "middle" });
   };
   // client zone
-  card(s, px(130), px(270), px(420), px(470), { fill: "0E1428", line: K.z600, dash: "dash" });
+  card(s, px(130), px(270), px(420), px(470), { fill: K.zoneFill, line: K.zone, dash: "dash" });
   T(s, "Browser or desktop app", { x: px(156), y: px(284), w: px(380), h: px(34), fontFace: HEAD, fontSize: pt(21) });
-  box(px(158), px(340), px(364), px(170), "React web UI", "pages, player, editors", { line: "4F4FA6" });
-  box(px(158), px(540), px(364), px(170), "Recorder", "mic + shared call sound", { line: "4F4FA6" });
+  box(px(158), px(340), px(364), px(170), "React web UI", "pages, player, editors", { line: K.client });
+  box(px(158), px(540), px(364), px(170), "Recorder", "mic + shared call sound", { line: K.client });
   // arrows
   [["API calls", 425], ["upload", 625]].forEach(([t, y]) => {
-    s.addShape(pres.shapes.LINE, { x: px(565), y: px(y), w: px(110), h: 0, line: { color: K.p300, width: 2, endArrowType: "triangle" } });
+    s.addShape(pres.shapes.LINE, { x: px(565), y: px(y), w: px(110), h: 0, line: { color: K.accent, width: 2, endArrowType: "triangle" } });
     T(s, t, { x: px(550), y: px(y - 44), w: px(140), h: px(34), fontFace: HEAD, fontSize: pt(21), align: "center" });
   });
   // main zone
   const mx = 690, mw = 1100;
-  card(s, px(mx), px(270), px(mw), px(470), { fill: "0E1428", line: K.z600, dash: "dash" });
+  card(s, px(mx), px(270), px(mw), px(470), { fill: K.zoneFill, line: K.zone, dash: "dash" });
   T(s, "Your computer · 127.0.0.1:8000 only", { x: px(mx + 26), y: px(284), w: px(mw - 52), h: px(34), fontFace: HEAD, fontSize: pt(21) });
-  box(px(mx + 28), px(340), px(mw - 56), px(190), "privmeet-server", "one Rust program · JSON API · CSRF\npipeline thread, one job at a time", { fill: K.cardHi, line: K.p500, bfs: pt(36) });
+  box(px(mx + 28), px(340), px(mw - 56), px(190), "privmeet-server", "one Rust program · JSON API · CSRF\npipeline thread, one job at a time", { fill: K.cardHi, line: K.core, bfs: pt(36) });
   const tw = (mw - 56 - 2 * 18) / 3;
   [["Ollama", "Qwen2.5 model"], ["FFmpeg", "convert, probe"], ["SQLite + FTS5", "meetings, search"]].forEach(([b, sub], i) =>
     box(px(mx + 28 + i * (tw + 18)), px(556), px(tw), px(156), b, sub));
@@ -232,8 +262,8 @@ function gridCards(s, items) {
   let x = 130;
   ["Local first", "One process, one queue", "One heavy model at a time", "Hardware-aware tiers"].forEach((t) => {
     const w = t.length * 15.5 + 50;
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: px(x), y: px(930), w: px(w), h: px(56), rectRadius: px(28), fill: { color: K.pill }, line: { color: "4A44A8", width: 1 } });
-    T(s, t, { x: px(x), y: px(930), w: px(w), h: px(56), align: "center", valign: "middle", fontFace: HEAD, fontSize: pt(25), color: K.p200 });
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: px(x), y: px(930), w: px(w), h: px(56), rectRadius: px(28), fill: { color: K.pill }, line: { color: K.pillLine, width: 1 } });
+    T(s, t, { x: px(x), y: px(930), w: px(w), h: px(56), align: "center", valign: "middle", fontFace: HEAD, fontSize: pt(25), color: K.pillText });
     x += w + 18;
   });
 }
@@ -250,7 +280,7 @@ function gridCards(s, items) {
     T(s, String(i + 1), { x: px(x + w / 2 - 22), y: px(y - 22), w: px(44), h: px(44), align: "center", valign: "middle", fontFace: HEAD, fontSize: pt(22), bold: true, color: "FFFFFF" });
     T(s, [{ text: b, options: { fontFace: HEAD, fontSize: pt(31), bold: true, color: K.text, breakLine: true } }, { text: sub, options: { fontSize: pt(24) } }],
       { x: px(x + 8), y: px(y + 20), w: px(w - 16), h: px(h - 30), align: "center", valign: "middle" });
-    if (i < 5) T(s, "→", { x: px(x + w + 2), y: px(y), w: px(36), h: px(h), align: "center", valign: "middle", fontSize: pt(32), color: K.p300 });
+    if (i < 5) T(s, "→", { x: px(x + w + 2), y: px(y), w: px(36), h: px(h), align: "center", valign: "middle", fontSize: pt(32), color: K.accent });
   });
   T(s, "One heavy model in memory at a time. A failed meeting keeps its error and can be retried.", { x: px(130), y: px(505), w: px(1660), h: px(50), align: "center", fontSize: pt(28) });
   table(s, ["Tier", "When", "Whisper", "Language model", "Speakers"], [
@@ -281,12 +311,12 @@ function gridCards(s, items) {
 // ---- 11 the working application
 {
   const s = content("07 · Results", "The working application");
-  const shots = [["meeting-summary-indigo.png", "AI summary, key points, action items, participants"], ["meeting-transcript-indigo.png", "Transcript: synced player, speakers, cited Q&A"]];
+  const shots = [[`meeting-summary-${SHOT_THEME}.png`, "AI summary, key points, action items, participants"], ["meeting-transcript-indigo.png", "Transcript: synced player, speakers, cited Q&A"]];
   const w = (1660 - 44) / 2, h = w * 800 / 1280;
   shots.forEach(([f, cap], i) => {
     const x = px(130 + i * (w + 44)), y = px(300);
     s.addImage({ path: path.join(SHOTS, f), x, y, w: px(w), h: px(h), rounding: false, altText: cap,
-      shadow: { type: "outer", color: "000000", opacity: 0.35, blur: 18, offset: 8, angle: 90 } });
+      shadow: { type: "outer", color: "000000", opacity: LIGHT ? 0.15 : 0.35, blur: 18, offset: 8, angle: 90 } });
     s.addShape(pres.shapes.RECTANGLE, { x, y, w: px(w), h: px(h), fill: { type: "none" }, line: { color: K.border, width: 1.5 } });
     T(s, cap, { x, y: y + px(h + 24), w: px(w), h: px(50), align: "center", fontSize: pt(29) });
   });
@@ -311,7 +341,7 @@ function gridCards(s, items) {
   stats.forEach(([b, p], i) => {
     const x = px(1010 + (i % 2) * (w + 30)), y = px(290 + Math.floor(i / 2) * (h + 30));
     card(s, x, y, px(w), px(h));
-    T(s, b, { x: x + px(30), y: y + px(34), w: px(w - 60), h: px(80), fontFace: HEAD, fontSize: pt(42), bold: true, color: K.p300 });
+    T(s, b, { x: x + px(30), y: y + px(34), w: px(w - 60), h: px(80), fontFace: HEAD, fontSize: pt(42), bold: true, color: K.accent });
     T(s, p, { x: x + px(30), y: y + px(124), w: px(w - 60), h: px(h - 150), fontSize: pt(27) });
   });
 }
@@ -324,7 +354,7 @@ function gridCards(s, items) {
   stats.forEach(([b, p], i) => {
     const x = px(130 + i * (w + 30)), y = px(270);
     card(s, x, y, px(w), px(220));
-    T(s, b, { x: x + px(30), y: y + px(28), w: px(w - 60), h: px(76), fontFace: HEAD, fontSize: pt(54), bold: true, color: K.p300 });
+    T(s, b, { x: x + px(30), y: y + px(28), w: px(w - 60), h: px(76), fontFace: HEAD, fontSize: pt(54), bold: true, color: K.accent });
     T(s, p, { x: x + px(30), y: y + px(112), w: px(w - 60), h: px(90), fontSize: pt(27) });
   });
   table(s, ["Same 57 s meeting", "Size", "Processing time", "Server peak"], [
@@ -361,4 +391,14 @@ function gridCards(s, items) {
   T(s, "privmeet.olittechnologies.co.in · github.com/kashish1809/PrivMeet", { x: px(140), y: px(714), w: px(1400), h: px(50), fontSize: pt(32) });
 }
 
-pres.writeFile({ fileName: OUT }).then(() => console.log("wrote", OUT, n, "slides"));
+await pres.writeFile({ fileName: fileFor(THEME) });
+console.log("wrote", fileFor(THEME), n, "slides");
+}
+
+(async () => {
+  fs.mkdirSync(OUTDIR, { recursive: true });
+  for (const t of picked.length ? picked : Object.keys(THEMES)) {
+    if (!THEMES[t]) throw new Error("unknown theme " + t);
+    await build(t);
+  }
+})();
