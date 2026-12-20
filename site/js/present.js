@@ -173,6 +173,11 @@
     deck.dataset.style = style;
     var themeRow = document.getElementById("deck-theme-row");
     if (themeRow) themeRow.hidden = style !== "site"; // the official slides are pictures: a theme does not change them
+    var dl = document.getElementById("deck-download"); // each deck downloads as its own .pptx (the PrivMeet style one in Indigo)
+    if (dl) {
+      dl.href = dl.dataset[style];
+      dl.title = style === "site" ? "The PrivMeet-style deck as a PowerPoint file (Indigo theme)" : "The college-template deck as a PowerPoint file";
+    }
     buildThumbs();
     var n = keepSlide ? current : 1;
     current = 0;
