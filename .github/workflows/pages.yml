@@ -25,7 +25,7 @@ on:
       - "docs/ui/logo.svg"
       - "frontend/src/ui/fonts/**"
       - "report/PrivMeet_Final_Presentation.pptx"
-      - "report/PrivMeet_Site_Style_Presentation.pptx"
+      - "report/site-style/**"
       - ".github/workflows/pages.yml"
   workflow_run:
     workflows: ["Build installers"]
@@ -57,7 +57,8 @@ jobs:
           cp docs/ui/logo.svg _site/assets/logo.svg
           cp frontend/src/ui/fonts/monocraft.woff2 frontend/src/ui/fonts/MONOCRAFT-OFL.txt _site/assets/
           cp report/PrivMeet_Final_Presentation.pptx _site/assets/   # the downloads on presentation.html
-          cp report/PrivMeet_Site_Style_Presentation.pptx _site/assets/
+          mkdir -p _site/assets/site-style
+          cp report/site-style/*.pptx _site/assets/site-style/   # the PrivMeet-style deck, one per theme
           # Stamp the site's CSS and JS links with the commit, so a deploy is never hidden behind the
           # host's 4-hour browser cache (Cache-Control: max-age=14400).
           v=${GITHUB_SHA::8}
