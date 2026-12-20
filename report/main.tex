@@ -1,6 +1,6 @@
 % !TEX program = xelatex
 % PrivMeet mini project report (BCI586), in the department's format:
-% Times New Roman 12 pt, 1.5 spacing, justified, 1 in margins on all sides (the outline's unbound option, so pages are centred),
+% Times (TeX Gyre Termes) 12 pt, 1.5 spacing, justified, 1 in margins on all sides (the outline's unbound option, so pages are centred),
 % roman page numbers from the Acknowledgement, header and footer from Chapter 1 on.
 % Build: xelatex main, three times (for the contents and references). See README.md.
 \documentclass[12pt,a4paper,oneside]{report}
@@ -15,11 +15,12 @@
 % ---------------------------------------------------------------- page and type
 \usepackage[a4paper,top=1in,bottom=1in,left=1in,right=1in,headheight=15pt,headsep=18pt,footskip=30pt]{geometry}
 \usepackage{fontspec}
-% Times New Roman where installed (Windows); otherwise TeX Gyre Termes, a Times clone that ships
-% with TeX Live, loaded by file name because XeTeX on Linux does not see TeX's own fonts by name.
-\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{%
-  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
-    ItalicFont=*-italic, BoldItalicFont=*-bolditalic]}
+% TeX Gyre Termes, the Times clone that ships with TeX Live and MiKTeX, on every machine: the final
+% report's front pages were laid out with it, and Times New Roman's slightly different widths move
+% line breaks (the Certificate's signature block) and add a page. Loaded by file name because XeTeX
+% on Linux does not see TeX's own fonts by name.
+\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
 \IfFontExistsTF{Latin Modern Mono}{\setmonofont{Latin Modern Mono}[Scale=0.95]}{%
   \setmonofont{lmmono10}[Extension=.otf, UprightFont=*-regular, ItalicFont=lmmonoslant10-regular,
     BoldFont=lmmonolt10-bold, Scale=0.95]}
