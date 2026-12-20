@@ -165,6 +165,33 @@
     deck.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
+  // ---- the Download .pptx button: the college-template deck, or the PrivMeet-style deck in the
+  // current theme (report/site-style/, copied to assets/site-style/ by the Pages workflow; every path
+  // is written out in full so the workflow's asset check sees each one)
+  var SITE_PPTX = {
+    indigo: ["Indigo", "assets/site-style/PrivMeet_Site_Style_Indigo.pptx"],
+    teal: ["Teal", "assets/site-style/PrivMeet_Site_Style_Teal.pptx"],
+    amber: ["Amber", "assets/site-style/PrivMeet_Site_Style_Amber.pptx"],
+    slate: ["Slate", "assets/site-style/PrivMeet_Site_Style_Slate.pptx"],
+    rose: ["Sakura", "assets/site-style/PrivMeet_Site_Style_Sakura.pptx"],
+    forest: ["Pine", "assets/site-style/PrivMeet_Site_Style_Pine.pptx"],
+    dawn: ["Dawn", "assets/site-style/PrivMeet_Site_Style_Dawn.pptx"],
+    glacier: ["Glacier", "assets/site-style/PrivMeet_Site_Style_Glacier.pptx"],
+    neon: ["Neon Drive", "assets/site-style/PrivMeet_Site_Style_Neon_Drive.pptx"],
+    meadow: ["Meadow", "assets/site-style/PrivMeet_Site_Style_Meadow.pptx"],
+    nether: ["Nether Gate", "assets/site-style/PrivMeet_Site_Style_Nether_Gate.pptx"],
+    overworld: ["Overworld", "assets/site-style/PrivMeet_Site_Style_Overworld.pptx"],
+    ancient: ["Ancient City", "assets/site-style/PrivMeet_Site_Style_Ancient_City.pptx"]
+  };
+  function setDownload() {
+    var dl = document.getElementById("deck-download");
+    if (!dl) return;
+    var t = SITE_PPTX[document.documentElement.dataset.theme] || SITE_PPTX.indigo;
+    dl.href = style === "site" ? t[1] : dl.dataset.official;
+    dl.title = style === "site" ? "The PrivMeet-style deck as a PowerPoint file, in the " + t[0] + " theme"
+      : "The college-template deck as a PowerPoint file";
+  }
+
   // ---- deck style switch
   function setStyle(s, keepSlide) {
     style = s === "site" && siteSlides.length ? "site" : "official";
@@ -173,11 +200,7 @@
     deck.dataset.style = style;
     var themeRow = document.getElementById("deck-theme-row");
     if (themeRow) themeRow.hidden = style !== "site"; // the official slides are pictures: a theme does not change them
-    var dl = document.getElementById("deck-download"); // each deck downloads as its own .pptx (the PrivMeet style one in Indigo)
-    if (dl) {
-      dl.href = dl.dataset[style];
-      dl.title = style === "site" ? "The PrivMeet-style deck as a PowerPoint file (Indigo theme)" : "The college-template deck as a PowerPoint file";
-    }
+    setDownload();
     buildThumbs();
     var n = keepSlide ? current : 1;
     current = 0;
@@ -321,7 +344,7 @@
   });
 
   // the theme can change (site.js); site slides follow it, landscapes redraw
-  new MutationObserver(function () { if (style === "site") { paint(frame); buildThumbs(); } })
+  new MutationObserver(function () { if (style === "site") { paint(frame); buildThumbs(); setDownload(); } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-font"] });
 
   window.addEventListener("hashchange", function () { show(parseInt(location.hash.slice(1), 10) || 1, { fromHash: true, instant: true }); });
