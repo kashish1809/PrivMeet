@@ -6,25 +6,19 @@ Online and in-person meetings produce hours of speech, but the notes taken durin
 incomplete, because the note taker cannot listen, speak and write at the same time. Commercial meeting
 assistants solve this by uploading recordings to a third-party cloud, where private discussions are
 processed on hardware the user does not control. They also charge a subscription and need a stable internet
-connection.
-
-This project presents PrivMeet, a self-hosted system that turns a meeting recording into a transcript
+connection. This project presents PrivMeet, a self-hosted system that turns a meeting recording into a transcript
 with speaker labels, a summary, key points, and action items with owners and due dates. By default,
 everything runs on the user's own computer. A single Rust server runs a sequential pipeline of FFmpeg,
 Whisper speech recognition (whisper.cpp), sherpa-onnx speaker diarization and a local Qwen2.5 language model
 served by Ollama. Only one heavy model is kept in memory at a time, and model sizes are chosen from the
 detected hardware, so the system runs on a laptop with about 6~GB of RAM and no GPU, and uses an NVIDIA GPU
 when one is present. Users who prefer a hosted language model can turn on an optional, clearly marked cloud
-mode.
-
-A React web interface lets the user upload a file or record a meeting in the browser, including the sound of
+mode. A React web interface lets the user upload a file or record a meeting in the browser, including the sound of
 a shared tab, and then review and edit the transcript and notes. Meetings can be transcribed in the spoken language or
 translated to English, and note templates steer what the summary focuses on. Full-text search covers all meetings, and
 questions about a meeting are answered with timestamped citations that jump to that moment in the audio.
 Notes can be exported to PDF, Word, Markdown, subtitle and calendar formats. The system is packaged as Docker
-images and as a Tauri desktop application for Windows and Linux.
-
-The system was tested at the unit, API, user interface and end-to-end levels, with 68 automated
+images and as a Tauri desktop application for Windows and Linux. The system was tested at the unit, API, user interface and end-to-end levels, with 68 automated
 tests for the server and 18 for the desktop application. On a low-end laptop, a
 57-second meeting is processed in about one minute with a peak server memory under 400~MB, and rewriting the
 backend in Rust reduced its idle memory from 263~MB to 20~MB. The results show that useful meeting notes can
